@@ -7,7 +7,7 @@
 import { nowMs } from '../lib/clock.js';
 import { KEY_FIELD, isTombstone, mergeRecord, nextStamp, purgeExpired, stableStringify, tombstone } from '../lib/merge.js';
 import { defaultCategories } from '../lib/categories.js';
-import { DATA_STORES, PRE_MIGRATION_KEY, done, openDB, req } from './db.js';
+import { DATA_STORES, PRE_MIGRATION_KEY, done, req, withDB } from './db.js';
 
 const live = (records) => records.filter((r) => !isTombstone(r));
 
@@ -21,10 +21,11 @@ function stamped(value, at = nowMs()) {
 const tombstoneAt = (record, at) => tombstone(record, nextStamp(record, at));
 
 async function readAll(storeNames) {
-  const db = await openDB();
-  const tx = db.transaction(storeNames, 'readonly');
-  const entries = await Promise.all(storeNames.map(async (name) => [name, await req(tx.objectStore(name).getAll())]));
-  return Object.fromEntries(entries);
+  return withDB(async (db) => {
+    const tx = db.transaction(storeNames, 'readonly');
+    const entries = await Promise.all(storeNames.map(async (name) => [name, await req(tx.objectStore(name).getAll())]));
+    return Object.fromEntries(entries);
+  });
 }
 
 /** Todos los registros, tombstones incluidos. */
@@ -37,36 +38,39 @@ export async function loadAll() {
 }
 
 export async function put(store, value) {
-  const db = await openDB();
-  const tx = db.transaction(store, 'readwrite');
-  const os = tx.objectStore(store);
-  const existing = await req(os.get(value[KEY_FIELD[store]]));
-  const record = stamped(value, nextStamp(existing, nowMs()));
-  os.put(record);
-  await done(tx);
-  return record;
+  return withDB(async (db) => {
+    const tx = db.transaction(store, 'readwrite');
+    const os = tx.objectStore(store);
+    const existing = await req(os.get(value[KEY_FIELD[store]]));
+    const record = stamped(value, nextStamp(existing, nowMs()));
+    os.put(record);
+    await done(tx);
+    return record;
+  });
 }
 
 export async function putMany(store, values) {
   const at = nowMs();
-  const db = await openDB();
-  const tx = db.transaction(store, 'readwrite');
-  const os = tx.objectStore(store);
-  for (const v of values) {
-    const existing = await req(os.get(v[KEY_FIELD[store]]));
-    os.put(stamped(v, nextStamp(existing, at)));
-  }
-  await done(tx);
+  return withDB(async (db) => {
+    const tx = db.transaction(store, 'readwrite');
+    const os = tx.objectStore(store);
+    for (const v of values) {
+      const existing = await req(os.get(v[KEY_FIELD[store]]));
+      os.put(stamped(v, nextStamp(existing, at)));
+    }
+    await done(tx);
+  });
 }
 
 /** Borra (tombstone) un registro por clave. */
 export async function remove(store, key) {
-  const db = await openDB();
-  const tx = db.transaction(store, 'readwrite');
-  const os = tx.objectStore(store);
-  const existing = await req(os.get(key));
-  if (existing && !isTombstone(existing)) os.put(tombstoneAt(existing, nowMs()));
-  await done(tx);
+  return withDB(async (db) => {
+    const tx = db.transaction(store, 'readwrite');
+    const os = tx.objectStore(store);
+    const existing = await req(os.get(key));
+    if (existing && !isTombstone(existing)) os.put(tombstoneAt(existing, nowMs()));
+    await done(tx);
+  });
 }
 
 /** Tombstone de todos los vivos de un conjunto de registros (dentro de una transacción abierta). */
@@ -77,40 +81,43 @@ function killAll(os, records, at) {
 /** Borra una asignatura y TODO lo que depende de ella (clases, excepciones de esas clases y eventos con ella). */
 export async function removeSubjectCascade(subjectId) {
   const at = nowMs();
-  const db = await openDB();
-  const tx = db.transaction(['subjects', 'blocks', 'exceptions', 'events'], 'readwrite');
-  const blocks = await req(tx.objectStore('blocks').index('subjectId').getAll(subjectId));
-  for (const block of blocks) {
-    killAll(tx.objectStore('exceptions'), await req(tx.objectStore('exceptions').index('blockId').getAll(block.id)), at);
-  }
-  killAll(tx.objectStore('blocks'), blocks, at);
-  killAll(tx.objectStore('events'), await req(tx.objectStore('events').index('subjectId').getAll(subjectId)), at);
-  const subject = await req(tx.objectStore('subjects').get(subjectId));
-  if (subject) killAll(tx.objectStore('subjects'), [subject], at);
-  await done(tx);
+  return withDB(async (db) => {
+    const tx = db.transaction(['subjects', 'blocks', 'exceptions', 'events'], 'readwrite');
+    const blocks = await req(tx.objectStore('blocks').index('subjectId').getAll(subjectId));
+    for (const block of blocks) {
+      killAll(tx.objectStore('exceptions'), await req(tx.objectStore('exceptions').index('blockId').getAll(block.id)), at);
+    }
+    killAll(tx.objectStore('blocks'), blocks, at);
+    killAll(tx.objectStore('events'), await req(tx.objectStore('events').index('subjectId').getAll(subjectId)), at);
+    const subject = await req(tx.objectStore('subjects').get(subjectId));
+    if (subject) killAll(tx.objectStore('subjects'), [subject], at);
+    await done(tx);
+  });
 }
 
 /** Borra una clase y sus excepciones. */
 export async function removeBlockCascade(blockId) {
   const at = nowMs();
-  const db = await openDB();
-  const tx = db.transaction(['blocks', 'exceptions'], 'readwrite');
-  killAll(tx.objectStore('exceptions'), await req(tx.objectStore('exceptions').index('blockId').getAll(blockId)), at);
-  const block = await req(tx.objectStore('blocks').get(blockId));
-  if (block) killAll(tx.objectStore('blocks'), [block], at);
-  await done(tx);
+  return withDB(async (db) => {
+    const tx = db.transaction(['blocks', 'exceptions'], 'readwrite');
+    killAll(tx.objectStore('exceptions'), await req(tx.objectStore('exceptions').index('blockId').getAll(blockId)), at);
+    const block = await req(tx.objectStore('blocks').get(blockId));
+    if (block) killAll(tx.objectStore('blocks'), [block], at);
+    await done(tx);
+  });
 }
 
 /** Borra una actividad recurrente y sus excepciones. */
 export async function removeActivityCascade(activityId) {
   const at = nowMs();
-  const db = await openDB();
-  const tx = db.transaction(['activities', 'exceptions'], 'readwrite');
-  const exceptions = (await req(tx.objectStore('exceptions').getAll())).filter((x) => x.activityId === activityId);
-  killAll(tx.objectStore('exceptions'), exceptions, at);
-  const activity = await req(tx.objectStore('activities').get(activityId));
-  if (activity) killAll(tx.objectStore('activities'), [activity], at);
-  await done(tx);
+  return withDB(async (db) => {
+    const tx = db.transaction(['activities', 'exceptions'], 'readwrite');
+    const exceptions = (await req(tx.objectStore('exceptions').getAll())).filter((x) => x.activityId === activityId);
+    killAll(tx.objectStore('exceptions'), exceptions, at);
+    const activity = await req(tx.objectStore('activities').get(activityId));
+    if (activity) killAll(tx.objectStore('activities'), [activity], at);
+    await done(tx);
+  });
 }
 
 /**
@@ -119,19 +126,46 @@ export async function removeActivityCascade(activityId) {
  */
 export async function removeCategory(categoryId, reassignTo = null) {
   const at = nowMs();
-  const db = await openDB();
-  const tx = db.transaction(['categories', 'events', 'activities'], 'readwrite');
-  if (reassignTo) {
-    for (const name of ['events', 'activities']) {
-      const os = tx.objectStore(name);
-      for (const record of await req(os.index('categoryId').getAll(categoryId))) {
-        if (!isTombstone(record)) os.put(stamped({ ...record, categoryId: reassignTo }, nextStamp(record, at)));
+  return withDB(async (db) => {
+    const tx = db.transaction(['categories', 'events', 'activities'], 'readwrite');
+    if (reassignTo) {
+      for (const name of ['events', 'activities']) {
+        const os = tx.objectStore(name);
+        for (const record of await req(os.index('categoryId').getAll(categoryId))) {
+          if (!isTombstone(record)) os.put(stamped({ ...record, categoryId: reassignTo }, nextStamp(record, at)));
+        }
       }
     }
-  }
-  const category = await req(tx.objectStore('categories').get(categoryId));
-  if (category) killAll(tx.objectStore('categories'), [category], at);
-  await done(tx);
+    const category = await req(tx.objectStore('categories').get(categoryId));
+    if (category) killAll(tx.objectStore('categories'), [category], at);
+    await done(tx);
+  });
+}
+
+/** Orden de restauración: los padres antes que los hijos. */
+const RESTORE_ORDER = ['categories', 'subjects', 'activities', 'blocks', 'events', 'exceptions'];
+
+/**
+ * Deshace un borrado: vuelve a escribir los registros de `snapshot` ({ store: [registro vivo previo] }) con un
+ * sello MAYOR que el del tombstone (nextStamp), de modo que la restauración también se propaga a la nube.
+ * Todo en una transacción; los que ya estén vivos de nuevo no se tocan.
+ */
+export async function restore(snapshot) {
+  const at = nowMs();
+  const names = RESTORE_ORDER.filter((name) => snapshot[name]?.length);
+  if (!names.length) return;
+  return withDB(async (db) => {
+    const tx = db.transaction(names, 'readwrite');
+    for (const name of names) {
+      const os = tx.objectStore(name);
+      for (const record of snapshot[name]) {
+        const existing = await req(os.get(record[KEY_FIELD[name]]));
+        if (existing && !isTombstone(existing)) continue;
+        os.put(stamped(record, nextStamp(existing, at)));
+      }
+    }
+    await done(tx);
+  });
 }
 
 /**
@@ -140,19 +174,20 @@ export async function removeCategory(categoryId, reassignTo = null) {
  */
 export async function replaceAll(data) {
   const at = nowMs();
-  const db = await openDB();
-  const tx = db.transaction(DATA_STORES, 'readwrite');
-  for (const name of DATA_STORES) {
-    const os = tx.objectStore(name);
-    const key = KEY_FIELD[name];
-    const incoming = data[name] ?? [];
-    const keep = new Set(incoming.map((r) => r[key]));
-    const existing = await req(os.getAll());
-    killAll(os, existing.filter((r) => !keep.has(r[key])), at);
-    const previous = new Map(existing.map((r) => [r[key], r]));
-    for (const record of incoming) os.put(stamped(record, nextStamp(previous.get(record[key]), at)));
-  }
-  await done(tx);
+  return withDB(async (db) => {
+    const tx = db.transaction(DATA_STORES, 'readwrite');
+    for (const name of DATA_STORES) {
+      const os = tx.objectStore(name);
+      const key = KEY_FIELD[name];
+      const incoming = data[name] ?? [];
+      const keep = new Set(incoming.map((r) => r[key]));
+      const existing = await req(os.getAll());
+      killAll(os, existing.filter((r) => !keep.has(r[key])), at);
+      const previous = new Map(existing.map((r) => [r[key], r]));
+      for (const record of incoming) os.put(stamped(record, nextStamp(previous.get(record[key]), at)));
+    }
+    await done(tx);
+  });
 }
 
 /** Borra todo (tombstones, para que la nube también se vacíe) y vuelve a crear las categorías por defecto. */
@@ -163,15 +198,17 @@ export async function clearAll() {
 // ---------- Copia previa a la migración (meta) ----------
 
 export async function readPreMigrationBackup() {
-  const db = await openDB();
-  return (await req(db.transaction('meta', 'readonly').objectStore('meta').get(PRE_MIGRATION_KEY))) ?? null;
+  return withDB(async (db) => {
+    return (await req(db.transaction('meta', 'readonly').objectStore('meta').get(PRE_MIGRATION_KEY))) ?? null;
+  });
 }
 
 export async function clearPreMigrationBackup() {
-  const db = await openDB();
-  const tx = db.transaction('meta', 'readwrite');
-  tx.objectStore('meta').delete(PRE_MIGRATION_KEY);
-  await done(tx);
+  return withDB(async (db) => {
+    const tx = db.transaction('meta', 'readwrite');
+    tx.objectStore('meta').delete(PRE_MIGRATION_KEY);
+    await done(tx);
+  });
 }
 
 /**
@@ -180,34 +217,36 @@ export async function clearPreMigrationBackup() {
  * @returns {Promise<boolean>} true si cambió algo
  */
 export async function applyDoc(doc) {
-  const db = await openDB();
-  const tx = db.transaction(DATA_STORES, 'readwrite');
-  let changed = false;
-  for (const name of DATA_STORES) {
-    const os = tx.objectStore(name);
-    const key = KEY_FIELD[name];
-    for (const incoming of doc[name] ?? []) {
-      const existing = await req(os.get(incoming[key]));
-      const chosen = mergeRecord(existing, incoming);
-      if (existing && stableStringify(existing) === stableStringify(chosen)) continue;
-      os.put(chosen);
-      changed = true;
+  return withDB(async (db) => {
+    const tx = db.transaction(DATA_STORES, 'readwrite');
+    let changed = false;
+    for (const name of DATA_STORES) {
+      const os = tx.objectStore(name);
+      const key = KEY_FIELD[name];
+      for (const incoming of doc[name] ?? []) {
+        const existing = await req(os.get(incoming[key]));
+        const chosen = mergeRecord(existing, incoming);
+        if (existing && stableStringify(existing) === stableStringify(chosen)) continue;
+        os.put(chosen);
+        changed = true;
+      }
     }
-  }
-  await done(tx);
-  return changed;
+    await done(tx);
+    return changed;
+  });
 }
 
 /** Elimina físicamente los tombstones con más de 90 días. */
 export async function purgeExpiredTombstones(now = nowMs()) {
-  const db = await openDB();
-  const tx = db.transaction(DATA_STORES, 'readwrite');
-  for (const name of DATA_STORES) {
-    const os = tx.objectStore(name);
-    const key = KEY_FIELD[name];
-    const records = await req(os.getAll());
-    const keep = new Set(purgeExpired(records, now).map((r) => r[key]));
-    for (const record of records) if (!keep.has(record[key])) os.delete(record[key]);
-  }
-  await done(tx);
+  return withDB(async (db) => {
+    const tx = db.transaction(DATA_STORES, 'readwrite');
+    for (const name of DATA_STORES) {
+      const os = tx.objectStore(name);
+      const key = KEY_FIELD[name];
+      const records = await req(os.getAll());
+      const keep = new Set(purgeExpired(records, now).map((r) => r[key]));
+      for (const record of records) if (!keep.has(record[key])) os.delete(record[key]);
+    }
+    await done(tx);
+  });
 }

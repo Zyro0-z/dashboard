@@ -7,11 +7,13 @@ import {
   CATEGORY_COLORS, CATEGORY_ICONS, CATEGORY_ICON_LABELS, CLASS_TYPE_LABELS,
 } from '../lib/constants.js';
 import { now } from '../lib/clock.js';
+import { changedSince } from '../lib/merge.js';
 import { isoWeekday } from '../lib/dates.js';
 import { formatNumber, parseDecimal } from '../lib/format.js';
 import { newId } from '../lib/ids.js';
 import {
-  normalizeActivity, normalizeBlock, normalizeCategory, normalizeEvent, normalizeException, normalizeSubject,
+  findDuplicateException, normalizeActivity, normalizeBlock, normalizeCategory, normalizeEvent, normalizeException,
+  normalizeSubject,
   validateActivity, validateBlock, validateCategory, validateEvent, validateException, validateSubject,
 } from '../lib/model.js';
 import * as store from '../state/store.js';
@@ -19,13 +21,37 @@ import {
   bindChoice, bindMore, bindMulti, bindSwitch, bindTimeSwitch, chipList,
 } from '../ui/chips.js';
 import { byId, clone, role, setData, setVisible } from '../ui/dom.js';
+import { attempt, showFormErrors, watchInvalid } from '../ui/guard.js';
 import { closeSheet, confirmDialog, openSheet } from '../ui/sheets.js';
 import { showToast } from '../ui/toast.js';
 
-function showError(sheet, messages) {
+/**
+ * CC-005: si el registro cambió desde que se abrió el sheet (otra pestaña o la nube), el primer «Guardar» avisa
+ * y el siguiente sobrescribe. Devuelve true si hay que detener este guardado.
+ */
+function staleCheck(sheet, draft, current) {
+  if (!draft.existing || !changedSince(draft.stamp, current)) return false;
+  draft.stamp = current.updatedAt;
   const el = role(sheet, 'error');
-  el.textContent = [...new Set(messages)].join(' ');
-  el.hidden = messages.length === 0;
+  el.textContent = 'Ha cambiado en otro sitio. Guardar de nuevo para sobrescribir.';
+  el.hidden = false;
+  return true;
+}
+
+/** Guarda y cierra; si falla el sheet sigue abierto con el motivo en su pie. */
+async function save(sheet, sheetId, action) {
+  const result = await attempt(sheet, action);
+  if (!result.ok) return;
+  closeSheet(sheetId);
+  showToast('Guardado.');
+}
+
+/** Borra sin confirmar y ofrece «Deshacer» (los borrados son tombstones: se pueden restaurar). */
+async function removeUndoable(sheet, sheetId, action, text) {
+  const result = await attempt(sheet, action, 'No se pudo eliminar.');
+  if (!result.ok) return;
+  closeSheet(sheetId);
+  showToast(text, { action: { label: 'Deshacer', onClick: result.value } });
 }
 
 const field = (form, name) => form.elements.namedItem(name);
@@ -48,6 +74,7 @@ const categoryItems = (list) => sortCategories(list).map((c) => ({ value: c.id, 
 export function initEventForm() {
   const sheet = byId('sheet-event');
   const form = byId('form-event');
+  watchInvalid(form);
   const status = bindChoice(form, 'status');
   const more = bindMore(form);
   const time = bindTimeSwitch(form, 'time', { onChange: syncEnd });
@@ -111,16 +138,7 @@ export function initEventForm() {
 
   role(sheet, 'delete').addEventListener('click', async () => {
     if (!draft?.existing) return;
-    const ok = await confirmDialog({
-      title: 'Eliminar evento',
-      message: '¿Eliminar este evento? No se puede deshacer.',
-      confirmLabel: 'Eliminar',
-      variant: 'danger',
-    });
-    if (!ok) return;
-    await store.deleteEvent(draft.id);
-    closeSheet('sheet-event');
-    showToast('Evento eliminado.');
+    await removeUndoable(sheet, 'sheet-event', () => store.deleteEvent(draft.id), 'Evento eliminado.');
   });
 
   form.addEventListener('submit', async (event) => {
@@ -145,12 +163,11 @@ export function initEventForm() {
     const errors = validateEvent(record);
     if (weightText.trim() !== '' && parseDecimal(weightText) === null) errors.push('Peso no válido.');
     if (gradeText.trim() !== '' && parseDecimal(gradeText) === null) errors.push('Nota no válida.');
-    showError(sheet, errors);
+    showFormErrors(sheet, form, 'event', errors);
     if (errors.length) return;
+    if (staleCheck(sheet, draft, store.state.events.find((r) => r.id === draft.id))) return;
     store.setUi({ lastCategoryId: record.categoryId });
-    await store.saveEvent(record);
-    closeSheet('sheet-event');
-    showToast('Guardado.');
+    await save(sheet, 'sheet-event', () => store.saveEvent(record));
   });
 
   /** event: existente o null. preset: {date, categoryId} al crear. */
@@ -163,6 +180,7 @@ export function initEventForm() {
     draft = {
       id: existingEvent?.id ?? newId('e'),
       existing,
+      stamp: existingEvent?.updatedAt,
       checklist: (existingEvent?.checklist ?? []).map((i) => ({ ...i })),
     };
     byId('event-title').textContent = existing ? 'Evento' : 'Nuevo evento';
@@ -182,7 +200,7 @@ export function initEventForm() {
     renderChecklist();
     syncGraded();
     more.set(false);
-    showError(sheet, []);
+    showFormErrors(sheet, form, 'event', []);
     setVisible(role(sheet, 'delete'), existing);
     openSheet('sheet-event', { trigger });
     categories.reveal();
@@ -196,6 +214,7 @@ export function initEventForm() {
 export function initSubjectForm() {
   const sheet = byId('sheet-subject');
   const form = byId('form-subject');
+  watchInvalid(form);
   const color = bindChoice(form, 'color');
   const term = bindChoice(form, 'term');
   const more = bindMore(form);
@@ -213,9 +232,7 @@ export function initSubjectForm() {
       variant: 'danger',
     });
     if (!ok) return;
-    await store.deleteSubject(draft.id);
-    closeSheet('sheet-subject');
-    showToast('Asignatura eliminada.');
+    await removeUndoable(sheet, 'sheet-subject', () => store.deleteSubject(draft.id), 'Asignatura eliminada.');
   });
 
   form.addEventListener('submit', async (event) => {
@@ -230,11 +247,10 @@ export function initSubjectForm() {
       term: term.get(),
     });
     const errors = validateSubject(subject);
-    showError(sheet, errors);
+    showFormErrors(sheet, form, 'subject', errors);
     if (errors.length) return;
-    await store.saveSubject(subject);
-    closeSheet('sheet-subject');
-    showToast('Guardado.');
+    if (staleCheck(sheet, draft, store.state.subjects.find((r) => r.id === draft.id))) return;
+    await save(sheet, 'sheet-subject', () => store.saveSubject(subject));
   });
 
   return function open(subject, trigger) {
@@ -242,7 +258,7 @@ export function initSubjectForm() {
     // Color sugerido: el primero libre.
     const used = new Set(store.state.subjects.map((s) => s.color));
     const free = [1, 2, 3, 4, 5, 6, 7, 8].find((c) => !used.has(c)) ?? 1;
-    draft = { id: subject?.id ?? newId('s'), existing };
+    draft = { id: subject?.id ?? newId('s'), existing, stamp: subject?.updatedAt };
     byId('subject-title').textContent = existing ? 'Asignatura' : 'Nueva asignatura';
     field(form, 'name').value = subject?.name ?? '';
     field(form, 'code').value = subject?.code ?? '';
@@ -251,7 +267,7 @@ export function initSubjectForm() {
     color.set(String(subject?.color ?? free));
     term.set(subject?.term ?? store.state.prefs.activeTerm);
     more.set(false);
-    showError(sheet, []);
+    showFormErrors(sheet, form, 'subject', []);
     setVisible(role(sheet, 'delete'), existing);
     openSheet('sheet-subject', { trigger });
   };
@@ -264,6 +280,7 @@ export function initSubjectForm() {
 export function initBlockForm() {
   const sheet = byId('sheet-block');
   const form = byId('form-block');
+  watchInvalid(form);
   const subjects = chipList(byId('blk-subjects'));
   const weekday = bindChoice(form, 'weekday');
   const type = bindChoice(form, 'type');
@@ -271,16 +288,7 @@ export function initBlockForm() {
 
   role(sheet, 'delete').addEventListener('click', async () => {
     if (!draft?.existing) return;
-    const ok = await confirmDialog({
-      title: 'Eliminar clase',
-      message: '¿Eliminar la clase y sus excepciones?',
-      confirmLabel: 'Eliminar',
-      variant: 'danger',
-    });
-    if (!ok) return;
-    await store.deleteBlock(draft.id);
-    closeSheet('sheet-block');
-    showToast('Clase eliminada.');
+    await removeUndoable(sheet, 'sheet-block', () => store.deleteBlock(draft.id), 'Clase eliminada.');
   });
 
   form.addEventListener('submit', async (event) => {
@@ -295,11 +303,10 @@ export function initBlockForm() {
       type: type.get(),
     });
     const errors = validateBlock(block);
-    showError(sheet, errors);
+    showFormErrors(sheet, form, 'block', errors);
     if (errors.length) return;
-    await store.saveBlock(block);
-    closeSheet('sheet-block');
-    showToast('Guardado.');
+    if (staleCheck(sheet, draft, store.state.blocks.find((r) => r.id === draft.id))) return;
+    await save(sheet, 'sheet-block', () => store.saveBlock(block));
   });
 
   return function open(block, trigger, defaults = {}) {
@@ -309,7 +316,7 @@ export function initBlockForm() {
       showToast('Crea una asignatura.', { kind: 'error' });
       return;
     }
-    draft = { id: block?.id ?? newId('b'), existing };
+    draft = { id: block?.id ?? newId('b'), existing, stamp: block?.updatedAt };
     byId('block-title').textContent = existing ? 'Clase' : 'Nueva clase';
     subjects.render(items, block?.subjectId ?? items[0].value);
     weekday.set(String(block?.weekday ?? defaults.weekday ?? isoWeekday(now().date)));
@@ -317,7 +324,7 @@ export function initBlockForm() {
     field(form, 'end').value = block?.end ?? '11:00';
     field(form, 'room').value = block?.room ?? '';
     type.set(block?.type ?? 'theory');
-    showError(sheet, []);
+    showFormErrors(sheet, form, 'block', []);
     setVisible(role(sheet, 'delete'), existing);
     openSheet('sheet-block', { trigger });
     subjects.reveal();
@@ -331,22 +338,14 @@ export function initBlockForm() {
 export function initActivityForm() {
   const sheet = byId('sheet-activity');
   const form = byId('form-activity');
+  watchInvalid(form);
   const categories = chipList(byId('act-categories'));
   const days = bindMulti(form, 'weekdays');
   let draft = null;
 
   role(sheet, 'delete').addEventListener('click', async () => {
     if (!draft?.existing) return;
-    const ok = await confirmDialog({
-      title: 'Eliminar actividad',
-      message: '¿Eliminar la actividad y sus excepciones?',
-      confirmLabel: 'Eliminar',
-      variant: 'danger',
-    });
-    if (!ok) return;
-    await store.deleteActivity(draft.id);
-    closeSheet('sheet-activity');
-    showToast('Actividad eliminada.');
+    await removeUndoable(sheet, 'sheet-activity', () => store.deleteActivity(draft.id), 'Actividad eliminada.');
   });
 
   form.addEventListener('submit', async (event) => {
@@ -361,11 +360,10 @@ export function initActivityForm() {
       room: field(form, 'room').value,
     });
     const errors = validateActivity(activity);
-    showError(sheet, errors);
+    showFormErrors(sheet, form, 'activity', errors);
     if (errors.length) return;
-    await store.saveActivity(activity);
-    closeSheet('sheet-activity');
-    showToast('Guardado.');
+    if (staleCheck(sheet, draft, store.state.activities.find((r) => r.id === draft.id))) return;
+    await save(sheet, 'sheet-activity', () => store.saveActivity(activity));
   });
 
   return function open(activity, trigger, defaults = {}) {
@@ -373,7 +371,7 @@ export function initActivityForm() {
     const ctx = store.context();
     const last = store.state.ui.lastCategoryId;
     const fallback = ctx.categories.some((c) => c.id === last) ? last : ctx.categories[0]?.id ?? null;
-    draft = { id: activity?.id ?? newId('a'), existing };
+    draft = { id: activity?.id ?? newId('a'), existing, stamp: activity?.updatedAt };
     byId('activity-title').textContent = existing ? 'Actividad' : 'Nueva actividad';
     categories.render(categoryItems(ctx.categories), activity?.categoryId ?? fallback);
     days.set(activity?.weekdays ?? [defaults.weekday ?? isoWeekday(now().date)]);
@@ -381,7 +379,7 @@ export function initActivityForm() {
     field(form, 'start').value = activity?.start ?? '18:00';
     field(form, 'end').value = activity?.end ?? '19:00';
     field(form, 'room').value = activity?.room ?? '';
-    showError(sheet, []);
+    showFormErrors(sheet, form, 'activity', []);
     setVisible(role(sheet, 'delete'), existing);
     openSheet('sheet-activity', { trigger });
     categories.reveal();
@@ -395,6 +393,7 @@ export function initActivityForm() {
 export function initExceptionForm() {
   const sheet = byId('sheet-exception');
   const form = byId('form-exception');
+  watchInvalid(form);
   const targets = chipList(byId('exc-targets'));
   let draft = null;
 
@@ -435,16 +434,7 @@ export function initExceptionForm() {
 
   role(sheet, 'delete').addEventListener('click', async () => {
     if (!draft?.existing) return;
-    const ok = await confirmDialog({
-      title: 'Eliminar excepción',
-      message: '¿Eliminar la excepción? Vuelve el horario normal.',
-      confirmLabel: 'Eliminar',
-      variant: 'danger',
-    });
-    if (!ok) return;
-    await store.deleteException(draft.id);
-    closeSheet('sheet-exception');
-    showToast('Excepción eliminada.');
+    await removeUndoable(sheet, 'sheet-exception', () => store.deleteException(draft.id), 'Excepción eliminada.');
   });
 
   form.addEventListener('submit', async (event) => {
@@ -463,18 +453,25 @@ export function initExceptionForm() {
     });
     const errors = validateException(exception);
     if ((exception.kind === 'cancel' || exception.kind === 'move') && !target) errors.push('Nada ese día.');
-    showError(sheet, errors);
+    showFormErrors(sheet, form, 'exception', errors);
     if (errors.length) return;
-    await store.saveException(exception);
-    closeSheet('sheet-exception');
-    showToast('Guardado.');
+    if (staleCheck(sheet, draft, store.state.exceptions.find((r) => r.id === draft.id))) return;
+    // Una sola excepción por clase/actividad y día: si ya hay una, se abre para editarla en vez de crear otra.
+    const duplicate = findDuplicateException(store.state.exceptions, exception);
+    if (duplicate) {
+      closeSheet('sheet-exception');
+      open(duplicate, draft.trigger);
+      showToast('Ya existía: se abre para editarla.');
+      return;
+    }
+    await save(sheet, 'sheet-exception', () => store.saveException(exception));
   });
 
   /** exception: existente o null. preset: {date, blockId, activityId, kind} al crear desde un día concreto. */
-  return function open(exception, trigger, preset = {}) {
+  function open(exception, trigger, preset = {}) {
     const existing = Boolean(exception);
     const source = exception ?? preset;
-    draft = { id: exception?.id ?? newId('x'), existing };
+    draft = { id: exception?.id ?? newId('x'), existing, trigger, stamp: exception?.updatedAt };
     byId('exception-title').textContent = existing ? 'Excepción' : 'Nueva excepción';
     kind.set(source.kind ?? 'cancel');
     field(form, 'date').value = source.date ?? now().date;
@@ -485,11 +482,12 @@ export function initExceptionForm() {
     field(form, 'end').value = exception?.end ?? '';
     field(form, 'label').value = exception?.label ?? '';
     syncKind();
-    showError(sheet, []);
+    showFormErrors(sheet, form, 'exception', []);
     setVisible(role(sheet, 'delete'), existing);
     openSheet('sheet-exception', { trigger });
     targets.reveal();
-  };
+  }
+  return open;
 }
 
 // =====================================================================
@@ -531,6 +529,7 @@ function askReassign({ from, usage, others, trigger }) {
 export function initCategoryForm() {
   const sheet = byId('sheet-category');
   const form = byId('form-category');
+  watchInvalid(form);
   const colors = chipList(byId('cat-colors'));
   const icons = chipList(byId('cat-icons'));
   const emphasis = bindChoice(form, 'emphasis');
@@ -543,23 +542,13 @@ export function initCategoryForm() {
     const category = store.state.categories.find((c) => c.id === draft.id);
     if (!category) return;
     const usage = categoryUsage(draft.id, { events: store.state.events, activities: store.state.activities });
-    if (usage.total === 0) {
-      const ok = await confirmDialog({
-        title: 'Eliminar categoría',
-        message: `¿Eliminar «${category.name}»?`,
-        confirmLabel: 'Eliminar',
-        variant: 'danger',
-      });
-      if (!ok) return;
-      await store.deleteCategory(draft.id);
-    } else {
+    let target = null;
+    if (usage.total > 0) {
       const others = ctx.categories.filter((c) => c.id !== draft.id);
-      const target = await askReassign({ from: category, usage, others, trigger: event.currentTarget });
+      target = await askReassign({ from: category, usage, others, trigger: event.currentTarget });
       if (!target) return;
-      await store.deleteCategory(draft.id, target);
     }
-    closeSheet('sheet-category');
-    showToast('Categoría eliminada.');
+    await removeUndoable(sheet, 'sheet-category', () => store.deleteCategory(draft.id, target), 'Categoría eliminada.');
   });
 
   form.addEventListener('submit', async (event) => {
@@ -574,11 +563,10 @@ export function initCategoryForm() {
       order: draft.order,
     });
     const errors = validateCategory(record);
-    showError(sheet, errors);
+    showFormErrors(sheet, form, 'category', errors);
     if (errors.length) return;
-    await store.saveCategory(record);
-    closeSheet('sheet-category');
-    showToast('Guardado.');
+    if (staleCheck(sheet, draft, store.state.categories.find((r) => r.id === draft.id))) return;
+    await save(sheet, 'sheet-category', () => store.saveCategory(record));
   });
 
   return function open(category, trigger) {
@@ -588,6 +576,7 @@ export function initCategoryForm() {
     draft = {
       id: category?.id ?? newId('cat'),
       existing,
+      stamp: category?.updatedAt,
       order: category?.order ?? nextCategoryOrder(store.state.categories),
     };
     byId('category-title').textContent = existing ? 'Categoría' : 'Nueva categoría';
@@ -602,7 +591,7 @@ export function initCategoryForm() {
     );
     emphasis.set(category?.emphasis ?? 'normal');
     graded.set(category?.graded ?? false);
-    showError(sheet, []);
+    showFormErrors(sheet, form, 'category', []);
     setVisible(role(sheet, 'delete'), existing);
     openSheet('sheet-category', { trigger });
     colors.reveal();

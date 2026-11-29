@@ -95,7 +95,7 @@ function createRealEngine() {
     localStamp,
     isOnline: () => navigator.onLine !== false,
     onChange: emit,
-    onApplied: () => store.refresh(),
+    onApplied: () => store.afterRemoteApply(),
     onSynced: () => local.afterSync(),
   });
 }

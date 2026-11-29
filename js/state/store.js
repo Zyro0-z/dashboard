@@ -8,6 +8,7 @@ import { loadPrefs, savePref, savePrefs, writeGymUrlFromRemote } from '../db/pre
 import * as repo from '../db/repo.js';
 import { now } from '../lib/clock.js';
 import { startOfMonth } from '../lib/dates.js';
+import { createTabSync } from './tabsync.js';
 
 export const state = {
   subjects: [],
@@ -42,9 +43,25 @@ export function onMutation(fn) {
   return () => mutationListeners.delete(fn);
 }
 
+let tabs = { notify() {} };
+
+/** Activa el aviso entre pestañas: los cambios de otra pestaña refrescan esta. Llamar una vez al arrancar. */
+export function startTabSync(Channel) {
+  tabs.close?.();
+  tabs = createTabSync({ onChange: () => refresh().catch((error) => console.error(error)), Channel });
+  return tabs;
+}
+
 async function mutated() {
   await refresh();
+  tabs.notify();
   for (const fn of mutationListeners) fn();
+}
+
+/** Tras aplicar datos llegados de la nube: refresca y avisa a las demás pestañas (no cuenta como mutación local). */
+export async function afterRemoteApply() {
+  await refresh();
+  tabs.notify();
 }
 
 function notify() {
@@ -83,14 +100,34 @@ export function context() {
 }
 
 // ---------- Acciones de datos ----------
+// Los `deleteX` devuelven una función `undo()` asíncrona que restaura lo borrado (los tombstones lo permiten:
+// la restauración se vuelve a escribir con un sello mayor y se propaga a la nube).
+
+const snapshotOf = (parts) => structuredClone(parts);
+
+function undoer(snapshot) {
+  return async () => {
+    await repo.restore(snapshot);
+    await mutated();
+  };
+}
 
 export async function saveSubject(subject) {
   await repo.put('subjects', subject);
   await mutated();
 }
 export async function deleteSubject(id) {
+  const blocks = state.blocks.filter((b) => b.subjectId === id);
+  const blockIds = new Set(blocks.map((b) => b.id));
+  const snapshot = snapshotOf({
+    subjects: state.subjects.filter((s) => s.id === id),
+    blocks,
+    exceptions: state.exceptions.filter((x) => blockIds.has(x.blockId)),
+    events: state.events.filter((m) => m.subjectId === id),
+  });
   await repo.removeSubjectCascade(id);
   await mutated();
+  return undoer(snapshot);
 }
 
 export async function saveBlock(block) {
@@ -98,8 +135,13 @@ export async function saveBlock(block) {
   await mutated();
 }
 export async function deleteBlock(id) {
+  const snapshot = snapshotOf({
+    blocks: state.blocks.filter((b) => b.id === id),
+    exceptions: state.exceptions.filter((x) => x.blockId === id),
+  });
   await repo.removeBlockCascade(id);
   await mutated();
+  return undoer(snapshot);
 }
 
 export async function saveException(exception) {
@@ -107,8 +149,10 @@ export async function saveException(exception) {
   await mutated();
 }
 export async function deleteException(id) {
+  const snapshot = snapshotOf({ exceptions: state.exceptions.filter((x) => x.id === id) });
   await repo.remove('exceptions', id);
   await mutated();
+  return undoer(snapshot);
 }
 
 export async function saveActivity(activity) {
@@ -116,8 +160,13 @@ export async function saveActivity(activity) {
   await mutated();
 }
 export async function deleteActivity(id) {
+  const snapshot = snapshotOf({
+    activities: state.activities.filter((a) => a.id === id),
+    exceptions: state.exceptions.filter((x) => x.activityId === id),
+  });
   await repo.removeActivityCascade(id);
   await mutated();
+  return undoer(snapshot);
 }
 
 export async function saveEvent(event) {
@@ -125,8 +174,22 @@ export async function saveEvent(event) {
   await mutated();
 }
 export async function deleteEvent(id) {
+  const snapshot = snapshotOf({ events: state.events.filter((m) => m.id === id) });
   await repo.remove('events', id);
   await mutated();
+  return undoer(snapshot);
+}
+
+/** Cambia solo el estado de un evento. Devuelve `undo()`, que restaura el estado anterior (y vuelve a sellar). */
+export async function setEventStatus(id, status) {
+  const current = state.events.find((m) => m.id === id);
+  if (!current) return async () => {};
+  const previous = current.status;
+  await saveEvent({ ...current, status });
+  return async () => {
+    const latest = state.events.find((m) => m.id === id);
+    if (latest) await saveEvent({ ...latest, status: previous });
+  };
 }
 
 export async function saveCategory(category) {
@@ -135,8 +198,20 @@ export async function saveCategory(category) {
 }
 /** Borra una categoría; `reassignTo` (id) recoloca antes sus eventos y actividades. */
 export async function deleteCategory(id, reassignTo = null) {
+  const snapshot = snapshotOf({
+    categories: state.categories.filter((c) => c.id === id),
+    events: reassignTo ? state.events.filter((m) => m.categoryId === id) : [],
+    activities: reassignTo ? state.activities.filter((a) => a.categoryId === id) : [],
+  });
   await repo.removeCategory(id, reassignTo);
   await mutated();
+  return async () => {
+    await repo.restore({ categories: snapshot.categories });
+    // Los recolocados siguen vivos (no hay tombstone que superar): se les devuelve su categoría original.
+    await repo.putMany('events', snapshot.events);
+    await repo.putMany('activities', snapshot.activities);
+    await mutated();
+  };
 }
 
 export async function saveGymDay(entry) {

@@ -11,6 +11,7 @@ import { buildDay } from '../state/day.js';
 import * as store from '../state/store.js';
 import { byId, role, setData, setText, setVisible } from '../ui/dom.js';
 import { renderDayList } from '../ui/daylist.js';
+import { guarded } from '../ui/guard.js';
 import { setIcon } from '../ui/icons.js';
 import { setView } from '../ui/tabs.js';
 import { openers } from './openers.js';
@@ -31,7 +32,7 @@ export function dayListHandlers() {
       openers.exception(existing ?? null, trigger, { date: item.date, activityId: item.ref.activityId, kind: 'cancel' });
     },
     onEvent: (event, trigger) => openers.event(event, trigger),
-    onGymToggle: (date, done) => store.setGymDone(date, done),
+    onGymToggle: (date, done) => guarded(() => store.setGymDone(date, done)),
   };
 }
 

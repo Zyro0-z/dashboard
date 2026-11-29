@@ -9,6 +9,7 @@ import { normalizeEvent, validateEvent } from '../lib/model.js';
 import * as store from '../state/store.js';
 import { bindChoice, bindTimeSwitch, chipList } from '../ui/chips.js';
 import { byId, role, setVisible } from '../ui/dom.js';
+import { attempt, showFormErrors, watchInvalid } from '../ui/guard.js';
 import { closeSheet, openSheet } from '../ui/sheets.js';
 import { showToast } from '../ui/toast.js';
 
@@ -24,11 +25,8 @@ export function initQuickAdd() {
   const sheet = byId('sheet-quickadd');
   const form = byId('form-quickadd');
   const field = (name) => form.elements.namedItem(name);
-  const errorEl = role(sheet, 'error');
-  const showError = (text) => {
-    errorEl.textContent = text;
-    errorEl.hidden = !text;
-  };
+  watchInvalid(form);
+  const showError = (messages) => showFormErrors(sheet, form, 'quickadd', messages);
 
   const time = bindTimeSwitch(form, 'time');
   const subjects = chipList(byId('qa-subjects'), { allowEmpty: true });
@@ -80,10 +78,11 @@ export function initQuickAdd() {
       checklist: [],
     });
     const errors = validateEvent(record);
-    showError(errors.join(' '));
+    showError(errors);
     if (errors.length) return;
     store.setUi({ lastCategoryId: record.categoryId });
-    await store.saveEvent(record);
+    const saved = await attempt(sheet, () => store.saveEvent(record));
+    if (!saved.ok) return;
     closeSheet('sheet-quickadd');
     showToast('Evento creado.');
   });
@@ -101,7 +100,7 @@ export function initQuickAdd() {
     dateInput.value = shortcutDate('tomorrow');
     field('title').value = '';
     time.set('');
-    showError(categories.length ? '' : 'Crea una categoría.');
+    showError(categories.length ? [] : ['Crea una categoría.']);
     openSheet('sheet-quickadd', { trigger });
     categoryChips.reveal();
   }

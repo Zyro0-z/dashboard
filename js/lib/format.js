@@ -9,14 +9,15 @@ export function formatNumber(n, maxDecimals = 2) {
   return String(Math.round(n * f) / f).replace('.', ',');
 }
 
-/** Acepta '7,5' o '7.5'. Devuelve null si está vacío o no es número. */
+const DECIMAL_RE = /^[0-9]+([.,][0-9]+)?$/;
+
+/** Acepta '7,5' o '7.5' (solo dígitos, sin notación científica ni hexadecimal). Devuelve null si no es número. */
 export function parseDecimal(str) {
   if (typeof str === 'number') return Number.isFinite(str) ? str : null;
   if (typeof str !== 'string') return null;
-  const s = str.trim().replace(',', '.');
-  if (s === '') return null;
-  const n = Number(s);
-  return Number.isFinite(n) ? n : null;
+  const s = str.trim();
+  if (!DECIMAL_RE.test(s)) return null;
+  return Number(s.replace(',', '.'));
 }
 
 /** 45 → '45 min'; 195 → '3 h 15 min'; 3000 → '2 d 2 h'. */

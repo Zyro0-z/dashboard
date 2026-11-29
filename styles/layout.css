@@ -647,3 +647,59 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
     min-height: min(100lvh, calc(100% + env(safe-area-inset-top)));
   }
 }
+
+/* WIREFRAME-V3: a sustituir por agy */
+#toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+#toast[data-state="open"] {
+  pointer-events: auto;
+}
+
+#toast [data-role="action"] {
+  flex: none;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: var(--fw-semibold, 600);
+}
+
+#toast [data-role="action"][hidden] {
+  display: none;
+}
+
+#boot-error {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background: var(--bg, #000);
+  color: var(--text-primary, #fff);
+  text-align: center;
+}
+
+#boot-error[hidden] {
+  display: none;
+}
+
+#boot-error [data-role="reload"] {
+  min-height: 44px;
+  padding: 0 var(--space-5, 20px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}

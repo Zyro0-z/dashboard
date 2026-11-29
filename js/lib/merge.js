@@ -14,7 +14,7 @@ import { SYNC_APP_ID, SYNC_SCHEMA_VERSION, TOMBSTONE_RETENTION_DAYS } from './co
 import { isValidDate } from './dates.js';
 import { migrateDocV2ToV3 } from './migrate.js';
 import {
-  isValidUrl, validateActivity, validateBlock, validateCategory, validateEvent, validateException, validateGymDay,
+  firstNonObject, isValidUrl, validateActivity, validateBlock, validateCategory, validateEvent, validateException, validateGymDay,
   validateGymLog, validateSubject,
 } from './model.js';
 
@@ -60,6 +60,9 @@ export function tombstone(record, at) {
  * dispositivo que lo escribió, esté congelado (?now=) o dos escrituras caigan en el mismo milisegundo.
  */
 export const nextStamp = (existing, at) => Math.max(at, stampOf(existing) + 1);
+
+/** ¿El registro vivo `current` cambió (otra pestaña, sincronización) desde que se leyó con sello `baseStamp`? */
+export const changedSince = (baseStamp, current) => Boolean(current) && !isTombstone(current) && stampOf(current) !== (baseStamp ?? 0);
 
 /** Gana el updatedAt mayor; en empate, el remoto. */
 export function mergeRecord(local, remote) {
@@ -291,6 +294,14 @@ export function validateRemoteDoc(raw) {
  * @returns {{ok:boolean, tooNew:boolean, migrated:boolean, version:number|null, errors:string[], doc:object|null}}
  */
 export function readRemoteDoc(raw) {
+  try {
+    return readRemoteDocUnsafe(raw);
+  } catch {
+    return { tooNew: false, migrated: false, version: null, doc: null, ok: false, errors: ['El contenido tiene una estructura no válida.'] };
+  }
+}
+
+function readRemoteDocUnsafe(raw) {
   const base = { tooNew: false, migrated: false, version: null, doc: null };
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { ...base, ok: false, errors: ['El contenido no es un objeto JSON.'] };
@@ -303,6 +314,8 @@ export function readRemoteDoc(raw) {
   if (version === 2) {
     const missing = V2_COLLECTIONS.find((name) => !Array.isArray(raw[name]));
     if (missing) return { ...base, ok: false, version, errors: [`Falta la lista «${missing}».`] };
+    const shape = firstNonObject(raw, V2_COLLECTIONS);
+    if (shape) return { ...base, ok: false, version, errors: [shape] };
     return { ...validateRemoteDoc(migrateDocV2ToV3(raw)), tooNew: false, migrated: true, version };
   }
   return { ...validateRemoteDoc(raw), tooNew: false, migrated: false, version };

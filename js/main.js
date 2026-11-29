@@ -3,7 +3,9 @@
 import { isSimulated, now } from './lib/clock.js';
 import { THEMES } from './lib/constants.js';
 import * as store from './state/store.js';
+import { onDbUnavailable } from './db/db.js';
 import { byId, role } from './ui/dom.js';
+import { installGlobalErrorHandlers, reportError } from './ui/guard.js';
 import { hydrateIcons } from './ui/icons.js';
 import { initSheets } from './ui/sheets.js';
 import { initViewport } from './ui/viewport.js';
@@ -32,10 +34,21 @@ const REFRESH_MS = 30_000;
 
 /** Vistas con datos desactualizados (se repintan al mostrarlas). */
 const dirty = new Set(Object.keys(RENDERERS));
+/** Qué se pintó por última vez en cada vista: versión de los datos + minuto. Si no cambia, no se repinta. */
+const painted = new Map();
+let dataVersion = 0;
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Repinta conservando el foco: si el elemento enfocado se sustituye, se enfoca el que ocupa su mismo lugar (CC-009). */
 function renderView(view) {
   dirty.delete(view);
+  const panel = byId(`panel-${view}`);
+  const active = document.activeElement;
+  const index = active && panel.contains(active) ? [...panel.querySelectorAll(FOCUSABLE)].indexOf(active) : -1;
   RENDERERS[view]();
+  painted.set(view, `${dataVersion}|${now().date}T${now().time}`);
+  if (index >= 0 && !active.isConnected) [...panel.querySelectorAll(FOCUSABLE)][index]?.focus({ preventScroll: true });
 }
 
 function applyTheme() {
@@ -52,6 +65,7 @@ function applyDatasetState() {
 }
 
 function onStoreChange() {
+  dataVersion += 1;
   applyTheme();
   applyDatasetState();
   for (const view of Object.keys(RENDERERS)) dirty.add(view);
@@ -81,10 +95,22 @@ function setupServiceWorker() {
 function tick() {
   if (document.hidden) return;
   const view = currentView();
-  if (view !== 'settings') renderView(view); // en Ajustes no se repinta para no interrumpir la edición
+  if (view === 'settings') return; // en Ajustes no se repinta para no interrumpir la edición
+  // Solo si cambió el minuto mostrado o los datos (antes se repintaba cada 30 s y se perdía el foco del teclado).
+  if (painted.get(view) !== `${dataVersion}|${now().date}T${now().time}`) renderView(view);
 }
 
 async function boot() {
+  installGlobalErrorHandlers();
+  onDbUnavailable((error) => {
+    reportError('base de datos', error);
+    showToast('No se puede guardar. Recarga la app.', {
+      kind: 'error',
+      ms: 0,
+      action: { label: 'Recargar', onClick: () => location.reload() },
+    });
+  });
+
   // Pide almacenamiento persistente (evita que iOS/Safari purgue los datos).
   navigator.storage?.persist?.().catch(() => {});
 
@@ -121,6 +147,7 @@ async function boot() {
     console.error(error);
     showToast('No se pudo abrir el almacenamiento local.', { kind: 'error', ms: 8000 });
   }
+  store.startTabSync();
   store.subscribe(onStoreChange);
   onStoreChange();
 
@@ -134,9 +161,11 @@ async function boot() {
 
   startSync();
   setupServiceWorker();
+  document.dispatchEvent(new Event('app:booted'));
 }
 
 boot().catch((error) => {
   console.error(error);
   document.body.dataset.bootError = 'true';
+  document.dispatchEvent(new Event('app:boot-failed'));
 });

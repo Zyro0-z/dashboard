@@ -132,6 +132,31 @@ export function minutesBetween(dateA, timeA, dateB, timeB) {
   return diffDays(dateA, dateB) * 1440 + (timeToMinutes(timeB) - timeToMinutes(timeA));
 }
 
+/** Último domingo del mes (YYYY-MM-DD). */
+export function lastSunday(y, m) {
+  const last = formatDate({ y, m, d: daysInMonth(y, m) });
+  return addDays(last, -(isoWeekday(last) % 7));
+}
+
+/**
+ * ¿Rige el horario de verano de Europa/Madrid a esa hora civil? Desde el último domingo de marzo (02:00 → 03:00)
+ * hasta el último de octubre (03:00 → 02:00). Una hora ambigua (02:00–03:00 de octubre) cuenta como verano.
+ */
+export function isDstMadrid(date, time) {
+  const { y } = parseDate(date);
+  const stamp = `${date}T${time}`;
+  return stamp >= `${lastSunday(y, 3)}T02:00` && stamp < `${lastSunday(y, 10)}T03:00`;
+}
+
+/**
+ * Minutos REALES entre dos instantes civiles de Europa/Madrid: como minutesBetween pero descontando la hora que
+ * falta (marzo) o sobra (octubre) entre ambos. Solo para cuentas atrás: la aritmética civil sigue siendo la base.
+ */
+export function realMinutesBetween(dateA, timeA, dateB, timeB) {
+  const shift = (Number(isDstMadrid(dateB, timeB)) - Number(isDstMadrid(dateA, timeA))) * 60;
+  return minutesBetween(dateA, timeA, dateB, timeB) - shift;
+}
+
 /** Suma minutos a una fecha+hora, desbordando al día siguiente/anterior si hace falta. */
 export function addMinutes(date, time, mins) {
   const total = timeToMinutes(time) + mins;

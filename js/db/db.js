@@ -118,27 +118,76 @@ function runMigrations(db, tx, from, to) {
 }
 
 let dbPromise = null;
+const BLOCKED_MS = 8000;
+const unavailableListeners = new Set();
+
+/** Registra un aviso para cuando la base de datos no se puede (re)abrir. Devuelve la función para quitarlo. */
+export function onDbUnavailable(fn) {
+  unavailableListeners.add(fn);
+  return () => unavailableListeners.delete(fn);
+}
 
 export function openDB() {
   if (dbPromise) return dbPromise;
-  dbPromise = new Promise((resolve, reject) => {
+  const promise = new Promise((resolve, reject) => {
+    let blockedTimer = null;
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     request.onupgradeneeded = (event) => {
       const db = request.result;
       runMigrations(db, request.transaction, event.oldVersion, event.newVersion);
     };
     request.onsuccess = () => {
+      clearTimeout(blockedTimer);
       const db = request.result;
-      db.onversionchange = () => db.close();
+      // Una conexión cerrada (otra pestaña o versión, o el navegador la mata) no se reutiliza nunca:
+      // la siguiente operación abre una nueva.
+      const drop = () => {
+        if (dbPromise === promise) dbPromise = null;
+      };
+      db.onversionchange = () => {
+        db.close();
+        drop();
+      };
+      db.onclose = drop;
       resolve(db);
     };
-    request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error('La base de datos está bloqueada por otra pestaña.'));
+    request.onerror = () => {
+      clearTimeout(blockedTimer);
+      reject(request.error);
+    };
+    // Bloqueada por otra pestaña: esa pestaña recibe `versionchange` y se cierra sola; si no lo hace, se abandona.
+    request.onblocked = () => {
+      blockedTimer = setTimeout(() => reject(new Error('La base de datos está bloqueada por otra pestaña.')), BLOCKED_MS);
+    };
   });
-  dbPromise.catch(() => {
+  dbPromise = promise;
+  promise.catch(() => {
+    if (dbPromise === promise) dbPromise = null;
+  });
+  return promise;
+}
+
+const CONNECTION_ERRORS = new Set(['InvalidStateError', 'UnknownError']);
+
+/**
+ * Ejecuta `fn(db)` con la conexión vigente. Si falla por la conexión (cerrada, perdida), la reabre UNA vez y
+ * reintenta; las operaciones de repo son idempotentes (put, tombstone). Otros errores (cuota, datos) se propagan.
+ */
+export async function withDB(fn) {
+  try {
+    return await fn(await openDB());
+  } catch (error) {
+    if (!CONNECTION_ERRORS.has(error?.name)) throw error;
     dbPromise = null;
-  });
-  return dbPromise;
+    try {
+      return await fn(await openDB());
+    } catch (retryError) {
+      if (CONNECTION_ERRORS.has(retryError?.name) || retryError?.name === 'VersionError') {
+        for (const listener of unavailableListeners) listener(retryError);
+      }
+      throw retryError;
+    }
+  }
 }
 
 /** Promisifica un IDBRequest. */

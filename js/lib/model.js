@@ -10,6 +10,18 @@ const isNonEmpty = (v) => isStr(v) && v.trim() !== '';
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const trimOr = (v, fallback = '') => (isStr(v) ? v.trim() : fallback);
 
+export const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+/** Primer mensaje «el elemento N de la lista no es un objeto», o null si todas las listas contienen solo objetos. */
+export function firstNonObject(source, names) {
+  for (const name of names) {
+    if (!Array.isArray(source[name])) continue;
+    const index = source[name].findIndex((record) => !isPlainObject(record));
+    if (index !== -1) return `«${name}»: el elemento ${index + 1} no es un objeto.`;
+  }
+  return null;
+}
+
 export function isValidUrl(s) {
   if (!isStr(s) || s.trim() === '') return false;
   try {
@@ -105,6 +117,17 @@ export function validateException(x) {
     }
   }
   return e;
+}
+
+/**
+ * Otra excepción (distinta de `exception`) para la misma clase/actividad y el mismo día, o null.
+ * Los festivos no tienen objetivo y no cuentan.
+ */
+export function findDuplicateException(list, exception) {
+  if (exception.kind === 'holiday') return null;
+  const target = exception.blockId ? ['blockId', exception.blockId] : exception.activityId ? ['activityId', exception.activityId] : null;
+  if (!target) return null;
+  return list.find((x) => x.id !== exception.id && x.kind !== 'holiday' && x.date === exception.date && x[target[0]] === target[1]) ?? null;
 }
 
 // ---------- Evento ----------

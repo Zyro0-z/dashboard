@@ -26,9 +26,15 @@
 
   <!-- Aplica el tema guardado antes del primer pintado (evita parpadeo). Valida después main.js. -->
   <script src="./js/boot-theme.js"></script>
+  <script src="./js/boot-guard.js"></script>
   <script type="module" src="./js/main.js"></script>
 </head>
 <body>
+<!-- Aviso de arranque fallido (lo muestra js/boot-guard.js; el diseño lo estiliza) -->
+<div id="boot-error" role="alert" hidden>
+  <p data-role="text">No se pudo cargar la app.</p>
+  <button type="button" data-role="reload">Recargar</button>
+</div>
 <div id="shell">
 
   <!-- Capa para la legibilidad del texto blanco de la barra de estado (black-translucent). Estilo: --statusbar-scrim -->
@@ -876,6 +882,7 @@
 <!-- Aviso breve -->
 <div id="toast" role="status" aria-live="polite" data-state="closed" data-kind="info" hidden>
   <span data-role="text"></span>
+  <button type="button" data-role="action" hidden></button>
 </div>
 
 <!-- ======================= PLANTILLAS ======================= -->

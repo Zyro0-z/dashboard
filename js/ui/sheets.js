@@ -12,7 +12,7 @@ import { byId, role } from './dom.js';
 
 export const EXIT_MS = 250;
 
-const stack = []; // [{ id, el, trigger, onClose }]
+const stack = []; // [{ id, el, trigger, onClose, baseline }]
 const timers = new Map();
 let keyboardOpen = false;
 
@@ -64,6 +64,27 @@ export function isOpen(id) {
   return stack.some((s) => s.id === id);
 }
 
+/**
+ * Huella del contenido editable de un sheet: valores de los controles y estado de los chips/interruptores
+ * (aria-checked/pressed/selected). Comparada con la de la apertura, dice si hay cambios sin guardar.
+ */
+function signature(el) {
+  const parts = [];
+  for (const c of el.querySelectorAll('input, textarea, select')) {
+    parts.push(`${c.name || c.id}=${c.type === 'checkbox' || c.type === 'radio' ? c.checked : c.value}`);
+  }
+  for (const c of el.querySelectorAll('[aria-checked], [aria-pressed], [aria-selected]')) {
+    parts.push(`${c.getAttribute('aria-checked')}${c.getAttribute('aria-pressed')}${c.getAttribute('aria-selected')}`);
+  }
+  return parts.join('|');
+}
+
+/** ¿El sheet abierto `id` tiene cambios sin guardar? (solo los sheets con formulario) */
+export function isDirty(id) {
+  const entry = stack.find((s) => s.id === id);
+  return Boolean(entry && entry.baseline !== null && signature(entry.el) !== entry.baseline);
+}
+
 export function openSheet(id, { trigger = document.activeElement, onClose = null } = {}) {
   if (isOpen(id)) return;
   const el = byId(id);
@@ -74,7 +95,7 @@ export function openSheet(id, { trigger = document.activeElement, onClose = null
   el.dataset.state = 'closed';
   void el.offsetWidth; // reflow: permite animar la entrada
   el.dataset.state = openState();
-  stack.push({ id, el, trigger, onClose });
+  stack.push({ id, el, trigger, onClose, baseline: el.querySelector('form') ? signature(el) : null });
   if (wasEmpty) setScrim(true);
   syncLock();
 
@@ -112,13 +133,33 @@ export function closeTopSheet() {
   if (top) closeSheet(top.id);
 }
 
+/**
+ * Cierre «accidental» (toque en el scrim o Escape): si el formulario tiene cambios sin guardar pide confirmación.
+ * Los botones de cerrar/cancelar del propio sheet son deliberados y cierran siempre.
+ */
+export async function requestCloseTopSheet() {
+  const top = stack.at(-1);
+  if (!top) return;
+  if (isDirty(top.id)) {
+    const discard = await confirmDialog({
+      title: 'Descartar cambios',
+      message: '¿Cerrar sin guardar?',
+      confirmLabel: 'Descartar',
+      cancelLabel: 'Seguir editando',
+      variant: 'danger',
+    });
+    if (!discard) return;
+  }
+  if (isOpen(top.id)) closeSheet(top.id);
+}
+
 export function initSheets() {
   document.addEventListener('keydown', (event) => {
     const top = stack.at(-1);
     if (!top) return;
     if (event.key === 'Escape') {
       event.preventDefault();
-      closeTopSheet();
+      requestCloseTopSheet();
     } else if (event.key === 'Tab') {
       const items = focusables(top.el);
       if (!items.length) return;
@@ -134,7 +175,7 @@ export function initSheets() {
     }
   });
 
-  byId('scrim').addEventListener('click', closeTopSheet);
+  byId('scrim').addEventListener('click', requestCloseTopSheet);
 
   // Botones data-role="close" dentro de cualquier sheet.
   document.addEventListener('click', (event) => {
@@ -151,6 +192,8 @@ export function initSheets() {
  */
 export function confirmDialog({ title, message, details = [], confirmLabel = 'Aceptar', cancelLabel = 'Cancelar', variant = 'default', trigger } = {}) {
   const sheet = byId('sheet-confirm');
+  // Un segundo diálogo con otro abierto cierra el primero (resuelve false) en vez de dejar su promesa colgada.
+  if (isOpen('sheet-confirm')) closeSheet('sheet-confirm');
   sheet.dataset.variant = variant;
   role(sheet, 'title').textContent = title;
   role(sheet, 'message').textContent = message;

@@ -3,7 +3,7 @@
 // Urgencias: 'overdue' < 'today' < 'soon' (≤48 h) < 'week' (≤7 d) < 'later' < 'done'.
 // Un evento sin hora vence a las 23:59 de su fecha.
 
-import { diffDays, minutesBetween } from './dates.js';
+import { diffDays, realMinutesBetween } from './dates.js';
 import { deadlineText } from './format.js';
 
 export const URGENCY_ORDER = ['overdue', 'today', 'soon', 'week', 'later', 'done'];
@@ -11,7 +11,7 @@ const SOON_MINUTES = 48 * 60;
 
 /** Minutos hasta el vencimiento (negativo si ya pasó). */
 export function minutesUntil(event, now) {
-  return minutesBetween(now.date, now.time, event.date, event.time || '23:59');
+  return realMinutesBetween(now.date, now.time, event.date, event.time || '23:59');
 }
 
 export function classifyUrgency(event, now) {

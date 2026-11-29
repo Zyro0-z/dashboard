@@ -7,8 +7,8 @@ import { APP_ID, DEFAULT_PREFS, LEGACY_BACKUP_VERSIONS, SCHEMA_VERSION } from '.
 import { stripSyncFields } from './merge.js';
 import { migrateBackupToV3 } from './migrate.js';
 import {
-  normalizeActivity, normalizeBlock, normalizeCategory, normalizeEvent, normalizeException, normalizeSubject,
-  validateActivity, validateBlock, validateCategory, validateEvent, validateException, validateGymDay, validateGymLog,
+  firstNonObject, normalizeActivity, normalizeBlock, normalizeCategory, normalizeEvent, normalizeException,
+  normalizeSubject, validateActivity, validateBlock, validateCategory, validateEvent, validateException, validateGymDay, validateGymLog,
   validatePrefs, validateSubject,
 } from './model.js';
 
@@ -46,10 +46,19 @@ export function migrateBackup(obj) {
 }
 
 /**
- * Valida un backup ya parseado (de cualquier formato soportado). No modifica el original.
+ * Valida un backup ya parseado (de cualquier formato soportado). No modifica el original y NUNCA lanza:
+ * un archivo con una estructura inesperada es un backup no válido, no una excepción.
  * @returns {{ok:boolean, errors:string[], data:object|null, counts:object|null, migrated:boolean}}
  */
 export function validateBackup(input) {
+  try {
+    return validateBackupUnsafe(input);
+  } catch {
+    return { ok: false, errors: ['El archivo tiene una estructura no válida.'], data: null, counts: null, migrated: false };
+  }
+}
+
+function validateBackupUnsafe(input) {
   const errors = [];
   const fail = () => ({ ok: false, errors: errors.slice(0, MAX_ERRORS), data: null, counts: null, migrated: false });
 
@@ -71,6 +80,8 @@ export function validateBackup(input) {
   for (const name of legacy ? LEGACY_COLLECTIONS : COLLECTIONS) {
     if (!Array.isArray(input[name])) errors.push(`Falta la lista «${name}».`);
   }
+  const shape = firstNonObject(input, legacy ? LEGACY_COLLECTIONS : COLLECTIONS);
+  if (shape) errors.push(shape);
   if (errors.length) return fail();
 
   const src = migrateBackup(input);

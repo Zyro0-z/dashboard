@@ -21,6 +21,7 @@ import * as store from '../state/store.js';
 import { bindChoice, bindSwitch } from '../ui/chips.js';
 import { byId, clone, role, roles, setData, setText, setVisible } from '../ui/dom.js';
 import { setIcon } from '../ui/icons.js';
+import { guarded } from '../ui/guard.js';
 import { confirmDialog } from '../ui/sheets.js';
 import { shareOrDownload } from '../ui/share.js';
 import { showToast } from '../ui/toast.js';
@@ -149,7 +150,7 @@ function initGymRoutine() {
       const errors = validateGymDay(entry);
       setData(row, { state: errors.length ? 'invalid' : entry.rest ? 'rest' : 'training' });
       if (errors.length) return;
-      await store.saveGymDay(entry);
+      await guarded(() => store.saveGymDay(entry));
     };
     const rest = bindSwitch(role(row, 'rest'), { onChange: save });
     for (const name of ['name', 'time']) role(row, name).addEventListener('change', save);
@@ -261,8 +262,8 @@ function initDataButtons() {
     const { prefs, ...data } = generateSeed(now());
     const patch = { activeTerm: prefs.activeTerm };
     if (!store.state.prefs.gymUrl) patch.gymUrl = prefs.gymUrl;
-    await store.replaceData(data, patch);
-    showToast('Cargados.');
+    const result = await guarded(() => store.replaceData(data, patch), 'No se pudo cargar.');
+    if (result.ok) showToast('Cargados.');
   });
 
   byId('btn-clear').addEventListener('click', async (event) => {
@@ -276,8 +277,8 @@ function initDataButtons() {
       trigger: event.currentTarget,
     });
     if (!ok) return;
-    await store.clearData();
-    showToast('Vaciado.');
+    const result = await guarded(() => store.clearData(), 'No se pudo vaciar.');
+    if (result.ok) showToast('Vaciado.');
   });
 }
 
@@ -319,8 +320,8 @@ async function importBackup(file) {
   });
   if (!ok) return;
   const { prefs, ...data } = result.data;
-  await store.replaceData(data, prefs);
-  showToast('Importado.');
+  const imported = await guarded(() => store.replaceData(data, prefs), 'No se pudo importar.');
+  if (imported.ok) showToast('Importado.');
 }
 
 // ---------- Render ----------

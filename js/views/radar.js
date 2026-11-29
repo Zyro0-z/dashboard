@@ -11,7 +11,9 @@ import { sortRadar } from '../lib/urgency.js';
 import * as store from '../state/store.js';
 import { byId, clone, role, setData, setText, setVar, setVisible } from '../ui/dom.js';
 import { STATUS_ICON, catAttrs } from '../ui/daylist.js';
+import { guarded } from '../ui/guard.js';
 import { setIcon } from '../ui/icons.js';
+import { showToast } from '../ui/toast.js';
 import { openers } from './openers.js';
 
 export function initRadar() {
@@ -97,7 +99,10 @@ function renderRow({ event: m, urgency, text }, ctx) {
   setIcon(role(row, 'status-icon'), STATUS_ICON[m.status]);
   setText(row, 'status-label', STATUS_LABELS[m.status]);
   statusBtn.setAttribute('aria-label', `${STATUS_LABELS[m.status]}. Pasar a ${STATUS_LABELS[nextStatus]}`);
-  statusBtn.addEventListener('click', () => store.saveEvent({ ...m, status: nextStatus }));
+  statusBtn.addEventListener('click', async () => {
+    const result = await guarded(() => store.setEventStatus(m.id, nextStatus));
+    if (result.ok) showToast(`${STATUS_LABELS[nextStatus]}.`, { action: { label: 'Deshacer', onClick: result.value } });
+  });
   return row;
 }
 

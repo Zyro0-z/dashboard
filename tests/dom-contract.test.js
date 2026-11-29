@@ -362,3 +362,18 @@ test('teclado: el JS fija --vv-height, --vv-offset y data-state="keyboard"', () 
   const sheets = sources.find((s) => s.file.endsWith('ui/sheets.js')).text;
   assert.ok(sheets.includes("'keyboard'"));
 });
+
+test('CC-008: boot-guard.js es un script clásico previo a main.js y #boot-error tiene su botón', () => {
+  const guard = html.indexOf('src="./js/boot-guard.js"');
+  const main = html.indexOf('type="module" src="./js/main.js"');
+  assert.ok(guard > 0 && main > guard, 'boot-guard.js debe cargarse antes que main.js');
+  assert.doesNotMatch(html.slice(guard - 30, guard + 40), /type="module"/);
+  assert.match(html, /<div id="boot-error" role="alert" hidden>[\s\S]*?data-role="reload"/);
+  const source = readFileSync(join(root, 'js/boot-guard.js'), 'utf8');
+  assert.doesNotMatch(source, /\bimport\b|\bexport\b/, 'debe ser un script clásico');
+  assert.match(readFileSync(join(root, 'js/main.js'), 'utf8'), /app:booted/);
+});
+
+test('CC-018: el aviso tiene un botón de acción para «Deshacer»', () => {
+  assert.match(html, /<div id="toast"[\s\S]*?<button type="button" data-role="action" hidden>/);
+});
