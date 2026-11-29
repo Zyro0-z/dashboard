@@ -1,6 +1,7 @@
 /* ==========================================================================
-   LAYOUT — Estructura iPhone (390×844, standalone), safe areas, cabeceras
-   translúcidas, tab bar nativa, FAB, sheets, toast e indicador global de sync.
+   LAYOUT — Shell iOS sin hueco inferior (#shell > #app-scroll + #tabbar),
+   safe areas, cabeceras translúcidas, subpáginas de Ajustes, sheets con pie
+   fijo y soporte de teclado visualViewport.
    ========================================================================== */
 
 *,
@@ -16,14 +17,13 @@
 html,
 body {
   height: 100%;
-  height: 100dvh;
   margin: 0;
   background: var(--bg);
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: var(--fs-m);
   font-weight: var(--fw-regular);
-  line-height: 1.45;
+  line-height: 1.44;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-text-size-adjust: 100%;
@@ -46,7 +46,10 @@ h2,
 h3,
 p,
 ul,
-ol {
+ol,
+dl,
+dt,
+dd {
   margin: 0;
 }
 
@@ -56,12 +59,12 @@ ol {
   list-style: none;
 }
 
-/* ---------- Contenedor raíz ---------- */
+/* WIREFRAME-V2: a sustituir por agy */
+/* ---------- Shell v3: cero hueco bajo #tabbar por construcción ---------- */
 
-#app-shell {
+#shell {
   position: fixed;
   inset: 0;
-  height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -80,34 +83,59 @@ ol {
   z-index: 40;
 }
 
-#app {
-  flex: 1;
+/* Única zona con scroll de la aplicación */
+#app-scroll {
+  flex: 1 1 auto;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  padding:
-    0
-    calc(env(safe-area-inset-right) + var(--space-4))
-    calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-8) + var(--space-7))
-    calc(env(safe-area-inset-left) + var(--space-4));
 }
 
-body[data-scroll-lock] #app {
+body[data-scroll-lock] #app-scroll {
   overflow: hidden;
 }
 
-/* ---------- Vistas y cabecera editorial ---------- */
+#app {
+  flex: none;
+  overflow: visible;
+  padding:
+    0
+    calc(env(safe-area-inset-right) + var(--space-4))
+    calc(64px + var(--space-5))
+    calc(env(safe-area-inset-left) + var(--space-4));
+}
+
+#app[data-view="settings"] {
+  padding-bottom: var(--space-6);
+}
+
+/* ---------- Vistas, cabeceras y transiciones ---------- */
 
 .view {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
   min-width: 0;
   max-width: 560px;
   margin-inline: auto;
   width: 100%;
+}
+
+.view:not([hidden]) {
+  animation: view-enter var(--dur-base) var(--ease-out) both;
+}
+
+@keyframes view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .view-header {
@@ -121,7 +149,7 @@ body[data-scroll-lock] #app {
   margin-left: calc(-1 * (env(safe-area-inset-left) + var(--space-4)));
   margin-right: calc(-1 * (env(safe-area-inset-right) + var(--space-4)));
   padding:
-    calc(env(safe-area-inset-top) + var(--space-4))
+    calc(env(safe-area-inset-top) + var(--space-3))
     calc(env(safe-area-inset-right) + var(--space-4))
     var(--space-3)
     calc(env(safe-area-inset-left) + var(--space-4));
@@ -145,22 +173,74 @@ body[data-scroll-lock] #app {
   min-width: 0;
 }
 
-/* ---------- Tab bar inferior (glass iOS) ---------- */
+/* ---------- Ajustes: contenedor y subpáginas ---------- */
+
+#settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+#settings > [data-role="settings-header"] {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(env(safe-area-inset-top) + 56px);
+}
+
+#settings:not([data-subview="home"]) #settings-title {
+  font-size: var(--fs-xl);
+  letter-spacing: -0.02em;
+}
+
+#settings-back {
+  flex: none;
+  margin-left: -10px;
+  color: var(--accent);
+}
+
+[data-role="settings-page"] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+[data-role="settings-page"]:not([hidden]) {
+  animation: page-slide var(--dur-base) var(--ease-out) both;
+}
+
+[data-role="settings-page"][data-page="home"]:not([hidden]) {
+  animation: view-enter var(--dur-fast) var(--ease-out) both;
+}
+
+@keyframes page-slide {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ---------- Tab bar inferior (hermana de #app-scroll, nunca fija) ---------- */
 
 #tabbar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  position: relative;
+  flex: none;
   z-index: 20;
   display: flex;
   align-items: stretch;
-  height: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
-  padding: 2px env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  background: var(--surface-glass);
+  min-height: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+  padding: 4px env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--surface-tabbar);
   -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(180%);
   backdrop-filter: blur(var(--blur-surface)) saturate(180%);
   border-top: 1px solid var(--border-hairline);
+  box-shadow: var(--highlight-top);
 }
 
 #tabbar [role="tab"] {
@@ -172,8 +252,8 @@ body[data-scroll-lock] #app {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: var(--space-1) var(--space-1) 2px;
+  gap: 2px;
+  padding: 4px var(--space-1) 4px;
   border: 0;
   background: transparent;
   color: var(--text-tertiary);
@@ -188,9 +268,16 @@ body[data-scroll-lock] #app {
   transform: scale(0.92);
 }
 
+#tabbar [role="tab"] [data-icon] {
+  width: 44px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
 #tabbar [role="tab"] .icon {
-  width: 22px;
-  height: 22px;
+  width: 21px;
+  height: 21px;
 }
 
 #tabbar [role="tab"][aria-selected="true"] {
@@ -198,19 +285,11 @@ body[data-scroll-lock] #app {
   font-weight: var(--fw-semibold);
 }
 
-#tabbar [role="tab"][aria-selected="true"]::before {
-  content: "";
-  position: absolute;
-  top: -2px;
-  left: 50%;
-  width: 22px;
-  height: 2px;
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-  transform: translateX(-50%);
+#tabbar [role="tab"][aria-selected="true"] [data-icon] {
+  background: var(--accent-soft);
 }
 
-/* Indicador global discreto de sincronización en la pestaña Ajustes (<html data-sync>) */
+/* Indicador global discreto de sincronización en Ajustes (<html data-sync>) */
 #tab-settings [data-icon="tab-settings"] {
   position: relative;
 }
@@ -218,13 +297,13 @@ body[data-scroll-lock] #app {
 #tab-settings [data-icon="tab-settings"]::after {
   content: "";
   position: absolute;
-  top: -2px;
-  right: -4px;
+  top: 2px;
+  right: 7px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: transparent;
-  box-shadow: 0 0 0 2px var(--bg);
+  box-shadow: 0 0 0 2px var(--surface-tabbar);
   opacity: 0;
   transform: scale(0.5);
   transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
@@ -250,7 +329,7 @@ html[data-sync="pending"] #tab-settings [data-icon="tab-settings"]::after {
 }
 
 html[data-sync="offline"] #tab-settings [data-icon="tab-settings"]::after {
-  background: var(--bg);
+  background: var(--surface-tabbar);
   border: 1.5px solid var(--text-tertiary);
   opacity: 1;
   transform: scale(1);
@@ -264,26 +343,26 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
 
 @keyframes sync-pulse {
   0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(0.82); }
+  50% { opacity: 0.38; transform: scale(0.8); }
 }
 
-/* ---------- Botón flotante + (Quick Add) ---------- */
+/* ---------- Botón flotante + (dentro de #shell, oculto en Ajustes) ---------- */
 
 #fab-add {
-  position: fixed;
+  position: absolute;
   right: calc(env(safe-area-inset-right) + var(--space-4));
   bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-4));
   z-index: 15;
-  width: 52px;
-  height: 52px;
+  width: 54px;
+  height: 54px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 50%;
   background: var(--accent);
   color: var(--accent-contrast);
-  box-shadow: var(--shadow-fab);
+  box-shadow: var(--highlight-top), var(--shadow-fab);
   transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
 }
 
@@ -294,6 +373,12 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
 #fab-add .icon {
   width: 24px;
   height: 24px;
+}
+
+#shell:has(#app[data-view="settings"]) #fab-add {
+  opacity: 0;
+  transform: scale(0.8);
+  pointer-events: none;
 }
 
 /* ---------- Reloj simulado y aviso de actualización ---------- */
@@ -312,6 +397,7 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
   background: var(--surface-sheet);
   -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(180%);
   backdrop-filter: blur(var(--blur-surface)) saturate(180%);
+  box-shadow: var(--highlight-top), var(--shadow-card);
   color: var(--text-secondary);
   font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
@@ -348,7 +434,7 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
   background: var(--surface-sheet);
   -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(180%);
   backdrop-filter: blur(var(--blur-surface)) saturate(180%);
-  box-shadow: var(--shadow-toast);
+  box-shadow: var(--highlight-top), var(--shadow-toast);
   font-size: var(--fs-s);
 }
 
@@ -364,7 +450,7 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
 }
 
 #update-banner [data-role="reload"] {
-  min-height: 36px;
+  min-height: var(--hit-min);
   padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-s);
@@ -374,7 +460,7 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
   font-weight: var(--fw-semibold);
 }
 
-/* ---------- Sheets y scrim ---------- */
+/* ---------- Sheets (header + scrollable body + always-visible footer) ---------- */
 
 #scrim {
   position: fixed;
@@ -399,25 +485,31 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
   flex-direction: column;
   max-width: 560px;
   margin-inline: auto;
-  max-height: 92dvh;
+  max-height: 92%;
   overflow: hidden;
-  padding-bottom: env(safe-area-inset-bottom);
   background: var(--surface-sheet);
   -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(180%);
   backdrop-filter: blur(var(--blur-surface)) saturate(180%);
   border-top: 1px solid var(--border-strong);
   border-radius: var(--radius-l) var(--radius-l) 0 0;
-  box-shadow: var(--shadow-elevated);
+  box-shadow: var(--highlight-top), var(--shadow-elevated);
   transform: translateY(100%);
   transition: transform var(--dur-base) var(--ease-out);
 }
 
-.sheet[data-state="open"] {
+.sheet[data-state="open"],
+.sheet[data-state="keyboard"] {
   transform: translateY(0);
 }
 
-/* El sheet de confirmación se apila sobre el resto. */
-#sheet-confirm {
+.sheet[data-state="keyboard"] {
+  bottom: calc(var(--vv-offset, 0) * 1px);
+  max-height: calc(var(--vv-height, 600) * 0.96px);
+}
+
+/* Confirmación y reasignación se apilan sobre otros sheets. */
+#sheet-confirm,
+#sheet-reassign {
   z-index: 70;
 }
 
@@ -432,11 +524,12 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
 }
 
 .sheet-header {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-4) var(--space-3);
+  padding: 6px var(--space-4) 10px;
   border-bottom: 1px solid var(--border-hairline);
 }
 
@@ -447,14 +540,30 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
 }
 
 .sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-4) var(--space-5);
+  gap: 10px;
+  padding: 12px var(--space-4);
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
+}
+
+.sheet-footer {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 10px var(--space-4) calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border-hairline);
+  background: var(--surface-sheet);
+}
+
+.sheet[data-state="keyboard"] .sheet-footer {
+  padding-bottom: 10px;
 }
 
 .sheet-actions {
@@ -462,7 +571,6 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
-  padding-top: var(--space-2);
 }
 
 /* ---------- Toast ---------- */
@@ -473,13 +581,13 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
   top: calc(env(safe-area-inset-top) + var(--space-3));
   z-index: 80;
   max-width: calc(100vw - var(--space-6));
-  padding: 10px var(--space-4);
+  padding: 10px 18px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-pill);
   background: var(--surface-sheet);
   -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(180%);
   backdrop-filter: blur(var(--blur-surface)) saturate(180%);
-  box-shadow: var(--shadow-toast);
+  box-shadow: var(--highlight-top), var(--shadow-toast);
   color: var(--text-primary);
   font-size: var(--fs-s);
   font-weight: var(--fw-medium);
@@ -510,7 +618,8 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
 @media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 2dppx) {
   .view-header,
   #tabbar,
-  .sheet-header {
+  .sheet-header,
+  .sheet-footer {
     border-width: 0.5px;
   }
 }
@@ -524,309 +633,9 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
     --dur-base: 0ms;
   }
 
+  .view:not([hidden]),
+  [data-role="settings-page"]:not([hidden]),
   html[data-sync="syncing"] #tab-settings [data-icon="tab-settings"]::after {
     animation: none;
   }
-}
-
-/* WIREFRAME-V2: a sustituir por agy */
-/* Esqueleto mínimo de la ronda 3 (shell sin hueco inferior, sheets con pie fijo, teclado). Solo estructura:
-   agy lo sustituye por el diseño final respetando el contrato (DESIGN_CONTRACT.md §2, §8, §11). */
-
-/* ---------- Shell: #shell > #app-scroll (scroll) + #tabbar (hermana, no fija) ---------- */
-
-html,
-body {
-  height: 100%;
-  background: var(--bg);
-}
-
-#shell {
-  position: fixed;
-  inset: 0;
-  height: auto;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--bg);
-}
-
-#app-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior-y: contain;
-}
-
-body[data-scroll-lock] #app-scroll {
-  overflow: hidden;
-}
-
-#app,
-body[data-scroll-lock] #app {
-  flex: none;
-  min-height: auto;
-  overflow: visible;
-  padding-bottom: calc(52px + var(--space-6));
-}
-
-#tabbar {
-  position: relative;
-  left: auto;
-  right: auto;
-  bottom: auto;
-  flex: none;
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-#fab-add {
-  position: absolute;
-}
-
-/* ---------- Sheets: cabecera + cuerpo (único scroll) + pie siempre visible ---------- */
-
-.sheet-header {
-  flex: none;
-}
-
-.sheet-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-}
-
-.sheet-footer {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-4) var(--space-3);
-  border-top: 1px solid var(--border-hairline);
-}
-
-.sheet-footer .sheet-actions {
-  padding-top: 0;
-}
-
-.sheet-footer [data-role="error"] {
-  color: var(--danger);
-  font-size: var(--fs-s);
-}
-
-.sheet[data-state="keyboard"] {
-  transform: translateY(0);
-  bottom: calc(var(--vv-offset, 0) * 1px);
-  max-height: calc(var(--vv-height, 600) * 0.96px);
-  padding-bottom: 0;
-}
-
-/* ---------- Ajustes: inicio y subpáginas ---------- */
-
-#settings {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  min-width: 0;
-}
-
-#settings > [data-role="settings-header"] {
-  flex-direction: row;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-[data-role="settings-page"] {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-/* ---------- Filas agrupadas (inicio de Ajustes y bloques de valores) ---------- */
-
-[data-role="group"] {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-m);
-  background: var(--surface);
-}
-
-[data-role="group"] > [data-role="row"] {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  min-height: var(--hit-min);
-  padding: var(--space-2) var(--space-4);
-  border: 0;
-  border-bottom: 1px solid var(--border-hairline);
-  background: transparent;
-  color: var(--text-primary);
-  text-align: left;
-}
-
-[data-role="group"] > [data-role="row"]:last-child {
-  border-bottom: 0;
-}
-
-[data-role="row"] > [data-slot="label"] {
-  flex: 1;
-  min-width: 0;
-}
-
-[data-role="row"] > [data-slot="value"] {
-  flex: none;
-  max-width: 55%;
-  color: var(--text-secondary);
-  font-size: var(--fs-s);
-  text-align: right;
-}
-
-[data-role="row"] > input[data-slot="value"] {
-  width: 55%;
-  min-height: 36px;
-}
-
-[data-role="row"] > [data-slot="icon"] .icon,
-[data-role="row"] > [data-slot="chevron"] .icon {
-  width: 20px;
-  height: 20px;
-}
-
-[data-role="row"] > [data-slot="chevron"] {
-  color: var(--text-tertiary);
-}
-
-/* ---------- Controles: segmentado, interruptor, fila de chips con scroll, «Más» ---------- */
-
-.segmented {
-  display: flex;
-  min-width: 0;
-  padding: 2px;
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-s);
-  background: var(--surface-subtle);
-}
-
-.segmented > [role="radio"] {
-  flex: 1;
-  min-width: 0;
-  min-height: 38px;
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: var(--fs-s);
-  font-weight: var(--fw-medium);
-  white-space: nowrap;
-}
-
-.segmented > [role="radio"][aria-checked="true"] {
-  background: var(--surface-elevated);
-  color: var(--text-primary);
-  box-shadow: 0 0 0 1px var(--border-strong);
-}
-
-[role="switch"] {
-  position: relative;
-  flex: none;
-  width: 51px;
-  height: 31px;
-  padding: 0;
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-pill);
-  background: var(--surface-subtle);
-  transition: background var(--dur-fast) var(--ease-out);
-}
-
-[role="switch"]::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 25px;
-  height: 25px;
-  border-radius: 50%;
-  background: var(--text-secondary);
-  transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
-}
-
-[role="switch"][aria-checked="true"] {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
-
-[role="switch"][aria-checked="true"]::after {
-  background: var(--accent);
-  transform: translateX(20px);
-}
-
-[data-role="time-control"] {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--hit-min);
-}
-
-[data-role="time-control"] input {
-  flex: 1;
-  min-width: 0;
-}
-
-.chips[data-scroll] {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-}
-
-.chips[data-scroll]::-webkit-scrollbar {
-  display: none;
-}
-
-.chips[data-scroll] > .chip {
-  scroll-snap-align: start;
-}
-
-[data-role="more-panel"] {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-[data-role="more-panel"][hidden] {
-  display: none;
-}
-
-#settings-back {
-  flex: none;
-}
-
-/* Diagnóstico */
-[data-role="debug"] dl {
-  display: flex;
-  flex-direction: column;
-}
-
-[data-role="debug"] [data-role="root"] {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--border-hairline);
-  font-size: var(--fs-s);
-}
-
-[data-role="debug"] dd {
-  margin: 0;
-  color: var(--text-secondary);
-  text-align: right;
 }
