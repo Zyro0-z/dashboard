@@ -5,16 +5,18 @@ import { CLASS_TYPE_LABELS } from '../lib/constants.js';
 import { now } from '../lib/clock.js';
 import { backupReminder } from '../lib/storageinfo.js';
 import { loadBackupDismissed, loadLastBackup, saveBackupDismissed } from '../db/prefs.js';
-import { addDays, capitalize, diffDays, formatLongDate } from '../lib/dates.js';
-import { expandEvents } from '../lib/events.js';
+import { addDays, capitalize, diffDays, formatLongDate, WEEKDAY_NAMES } from '../lib/dates.js';
+import { expandEvents, radarInstances } from '../lib/events.js';
 import { formatDuration } from '../lib/format.js';
 import { periodOn } from '../lib/periods.js';
 import { nextAttendance } from '../lib/stats.js';
+import { gymStreak, gymWeek } from '../lib/gym.js';
+import { gymDayState, nextImportant, todayEventCounts } from '../lib/summary.js';
 import { findNext } from '../lib/timeline.js';
 import { alertInfo } from '../lib/urgency.js';
 import { buildDay } from '../state/day.js';
 import * as store from '../state/store.js';
-import { byId, role, setData, setText, setVisible } from '../ui/dom.js';
+import { byId, clone, role, setData, setText, setVisible } from '../ui/dom.js';
 import { renderDayList } from '../ui/daylist.js';
 import { guarded } from '../ui/guard.js';
 import { setIcon } from '../ui/icons.js';
@@ -39,6 +41,10 @@ export function initToday() {
     store.setUi({ backupAt: `dismissed-${now().date}` });
   });
   role(byId('alert-banner'), 'go').addEventListener('click', () => setView('radar'));
+  const importantKpi = byId('kpi-strip').querySelector('[data-kpi="important"]');
+  role(importantKpi, 'open').addEventListener('click', (event) => {
+    if (importantEvent) openers.event(importantEvent, event.currentTarget);
+  });
 }
 
 /** Acciones comunes a las listas de día (Hoy y Calendario). */
@@ -116,6 +122,51 @@ function renderNext(ctx, n) {
   );
 }
 
+let importantEvent = null; // el evento que muestra el KPI (lo abre su botón)
+
+function setKpi(article, { state, value, label, cat = null, emphasis = null }) {
+  setData(article, { state, cat, emphasis });
+  setText(article, 'kpi-value', value);
+  setText(article, 'kpi-label', label);
+}
+
+function renderKpis(ctx, n, items) {
+  const strip = byId('kpi-strip');
+  const [eventsKpi, importantKpi, gymKpi] = [...strip.querySelectorAll('[data-role="kpi"]')];
+
+  const counts = todayEventCounts(items);
+  setKpi(eventsKpi, { state: counts.total ? 'filled' : 'empty', value: counts.total ? `${counts.done}/${counts.total}` : '0', label: 'Eventos' });
+
+  const important = nextImportant(radarInstances(ctx.events, ctx.exceptions, n.date), ctx.categoriesById, n);
+  if (important) {
+    const category = categoryOf(ctx.categoriesById, important.event.categoryId);
+    setKpi(importantKpi, { state: 'filled', value: important.event.title, label: important.text, cat: category.color, emphasis: category.emphasis });
+    setIcon(role(importantKpi, 'icon'), category.icon);
+  } else {
+    setKpi(importantKpi, { state: 'empty', value: '—', label: 'Nada importante' });
+    setIcon(role(importantKpi, 'icon'), 'target');
+  }
+  importantEvent = important?.event ?? null;
+
+  const streak = gymStreak(ctx.gymRoutine, ctx.gymDone, n.date);
+  setKpi(gymKpi, { state: streak.current ? 'filled' : 'empty', value: String(streak.current), label: 'Racha' });
+  setData(gymKpi, { today: streak.todayPending ? 'pending' : null });
+
+  const week = gymWeek(ctx.gymRoutine, ctx.gymDone, n.date);
+  const widget = byId('gym-week');
+  setVisible(widget, week.planned > 0);
+  setData(widget, { state: week.planned ? 'filled' : 'empty' });
+  setText(widget, 'gym-week-count', `${week.done}/${week.planned}`);
+  role(widget, 'gym-week-days').replaceChildren(
+    ...week.days.map((d) => {
+      const li = clone('tpl-gym-week-day');
+      setData(li, { state: gymDayState(d), today: d.today ? 'yes' : null });
+      setText(li, 'label', WEEKDAY_NAMES[d.weekday - 1].slice(0, 1).toUpperCase());
+      return li;
+    }),
+  );
+}
+
 function renderAlert(ctx, n) {
   const banner = byId('alert-banner');
   const info = alertInfo(expandEvents(ctx.events, ctx.exceptions, n.date, addDays(n.date, 3)), n);
@@ -146,6 +197,7 @@ export function renderToday() {
   renderBackupBanner(n);
   renderAlert(ctx, n);
   renderNext(ctx, n);
+  renderKpis(ctx, n, items);
 
   const timeline = byId('timeline');
   const hasContent = items.some((i) => i.kind !== 'now');

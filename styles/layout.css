@@ -864,3 +864,19 @@ html[data-density-mode="compact"] { --space-2: 6px; --space-3: 9px; --space-4: 1
 #sheet-onboarding [data-role="dots"] > li[data-state="current"] { background: var(--accent); }
 #sheet-onboarding [data-role="dots"] > li[data-state="done"] { background: var(--text-tertiary); }
 #sheet-onboarding [data-role="back"][hidden], #sheet-onboarding [data-role="next"][hidden], #sheet-onboarding [data-role="skip"][hidden] { display: none; }
+
+/* WIREFRAME-V3: a sustituir por agy (ronda 3 · bloque 8: franja de KPIs y semana de gimnasio en Hoy) */
+#kpi-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+#kpi-strip > [data-role="kpi"] { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--space-3); border: 1px solid var(--border-hairline); border-radius: var(--radius-m); background: var(--surface); }
+#kpi-strip > [data-kpi="important"] { padding: 0; }
+#kpi-strip > [data-kpi="important"] > button { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); width: 100%; min-height: var(--hit-min); padding: var(--space-3); border: 0; background: transparent; color: inherit; font: inherit; text-align: start; }
+#kpi-strip [data-slot="value"] { margin: 0; font-size: var(--fs-l); font-weight: var(--fw-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+#kpi-strip [data-slot="label"] { margin: 0; font-size: var(--fs-xs); color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+#kpi-strip [data-state="empty"] [data-slot="value"] { color: var(--text-tertiary); }
+#gym-week[hidden] { display: none; }
+#gym-week { display: flex; align-items: center; gap: var(--space-3); }
+#gym-week [data-role="gym-week-days"] { display: flex; flex: 1 1 0; min-width: 0; justify-content: flex-end; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+#gym-week [data-role="gym-week-days"] > li { display: grid; place-items: center; flex: 1 1 0; min-width: 0; max-width: 28px; aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--border-hairline); font-size: var(--fs-xs); color: var(--text-tertiary); }
+#gym-week [data-role="gym-week-days"] > li[data-state="done"] { background: var(--success-soft); border-color: var(--success); color: var(--success); }
+#gym-week [data-role="gym-week-days"] > li[data-state="missed"] { border-color: var(--danger); color: var(--danger); }
+#gym-week [data-role="gym-week-days"] > li[data-today="yes"] { box-shadow: 0 0 0 2px var(--accent); }

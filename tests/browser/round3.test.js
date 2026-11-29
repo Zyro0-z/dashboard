@@ -454,3 +454,39 @@ test('bloque 7: onboarding: 3 pasos con salto, se muestra una sola vez y lleva a
   noErrors(used.errors);
   await used.context.close();
 });
+
+test('bloque 8: Hoy: franja de 3 KPIs (eventos, evento importante con cuenta atrás, racha) y semana de gimnasio', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage({ viewport: { width: 390, height: 800 }, query: '?now=2031-05-07T12:00' });
+  const kpi = (name) => page.locator(`#kpi-strip [data-kpi="${name}"]`);
+  // Vacío: 0 eventos, sin hitos, racha 0 y sin widget de gimnasio.
+  assert.equal((await kpi('events').locator('[data-role="kpi-value"]').textContent()).trim(), '0');
+  assert.equal(await kpi('important').getAttribute('data-state'), 'empty');
+  assert.equal(await kpi('gym').getAttribute('data-state'), 'empty');
+  assert.equal(await page.evaluate(() => document.getElementById('gym-week').hidden), true);
+
+  await act(page, 'saveEvent', EVENT('a', { title: 'Hoy uno', categoryId: 'cat-delivery', date: '2031-05-07' }));
+  await act(page, 'saveEvent', EVENT('b', { title: 'Hoy dos', categoryId: 'cat-delivery', date: '2031-05-07', status: 'done' }));
+  await act(page, 'saveEvent', EVENT('x', { title: 'Examen de Redes', categoryId: 'cat-exam', date: '2031-05-12' }));
+  for (const weekday of [1, 2, 3, 4, 5]) await act(page, 'saveGymDay', { weekday, name: 'Torso', time: '18:00', rest: false });
+  await act(page, 'setGymDone', '2031-05-05', true);
+  await act(page, 'setGymDone', '2031-05-06', true);
+  await page.waitForFunction(() => document.querySelector('#kpi-strip [data-kpi="gym"]').dataset.state === 'filled');
+
+  assert.equal((await kpi('events').locator('[data-role="kpi-value"]').textContent()).trim(), '1/2');
+  assert.equal(await kpi('important').getAttribute('data-state'), 'filled');
+  assert.equal(await kpi('important').getAttribute('data-emphasis'), 'high');
+  assert.equal((await kpi('important').locator('[data-role="kpi-value"]').textContent()).trim(), 'Examen de Redes');
+  assert.ok((await kpi('important').locator('[data-role="kpi-label"]').textContent()).trim().length > 0);
+  assert.equal((await kpi('gym').locator('[data-role="kpi-value"]').textContent()).trim(), '2');
+  assert.equal(await kpi('gym').getAttribute('data-today'), 'pending');
+
+  assert.equal(await page.evaluate(() => document.getElementById('gym-week').hidden), false);
+  const days = await page.locator('#gym-week [data-role="gym-week-days"] > li').evaluateAll((els) => els.map((e) => [e.dataset.state, e.dataset.today ?? null]));
+  assert.deepEqual(days, [['done', null], ['done', null], ['pending', 'yes'], ['pending', null], ['pending', null], ['rest', null], ['rest', null]]);
+  assert.equal((await page.locator('#gym-week [data-role="gym-week-count"]').textContent()).trim(), '2/5');
+
+  await kpi('important').locator('[data-role="open"]').click();
+  await page.waitForSelector('#sheet-event[data-state="open"]');
+  noErrors(errors);
+  await context.close();
+});

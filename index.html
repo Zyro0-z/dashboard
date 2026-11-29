@@ -106,6 +106,33 @@
           <button type="button" class="btn" data-role="go">Ver</button>
         </section>
 
+        <!-- Resumen de hoy: 3 mini-KPIs (cada uno data-state="filled|empty") y la semana de gimnasio (oculta sin sesiones planificadas). -->
+        <section id="kpi-strip" aria-label="Resumen">
+          <article data-role="kpi" data-kpi="events" data-state="empty">
+            <span data-slot="icon" data-icon="tab-calendar"></span>
+            <p data-role="kpi-value" data-slot="value" data-numeric></p>
+            <p data-role="kpi-label" data-slot="label">Eventos</p>
+          </article>
+          <article data-role="kpi" data-kpi="important" data-state="empty" data-cat="" data-emphasis="">
+            <button type="button" data-role="open" aria-label="Siguiente importante">
+              <span data-role="icon" data-slot="icon" data-icon="target"></span>
+              <p data-role="kpi-value" data-slot="value"></p>
+              <p data-role="kpi-label" data-slot="label" data-numeric></p>
+            </button>
+          </article>
+          <article data-role="kpi" data-kpi="gym" data-state="empty">
+            <span data-slot="icon" data-icon="gym"></span>
+            <p data-role="kpi-value" data-slot="value" data-numeric></p>
+            <p data-role="kpi-label" data-slot="label">Racha</p>
+          </article>
+        </section>
+
+        <section id="gym-week" class="card" data-state="empty" aria-label="Gimnasio" hidden>
+          <p data-role="label">Gimnasio</p>
+          <p data-role="gym-week-count" data-slot="value" data-numeric></p>
+          <ol data-role="gym-week-days" aria-label="Semana"></ol>
+        </section>
+
         <section id="next-card" class="card" data-state="empty" data-kind="none" aria-label="Siguiente">
           <span data-slot="accent" aria-hidden="true"></span>
           <p data-role="label">Siguiente</p>
