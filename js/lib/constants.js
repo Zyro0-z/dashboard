@@ -9,7 +9,9 @@ export const LEGACY_BACKUP_VERSIONS = [1, 2, 3];
 export const APP_ID = 'dashboard-personal';
 
 export const THEMES = ['obsidian', 'paper', 'slate-glass', 'sand', 'nordic-moss'];
+export const THEME_MODES = ['auto', ...THEMES];
 export const THEME_LABELS = {
+  auto: 'Auto',
   obsidian: 'Obsidian',
   paper: 'Paper',
   'slate-glass': 'Slate Glass',

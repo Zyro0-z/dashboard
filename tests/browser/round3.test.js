@@ -366,3 +366,38 @@ test('bloque 5: estado de conflicto de sincronización en #sync-status y <html d
   noErrors(errors);
   await context.close();
 });
+
+test('bloque 6: tema Auto sigue prefers-color-scheme, acento y densidad persisten y se aplican al arrancar', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage({ viewport: { width: 390, height: 800 } });
+  const attr = (name) => page.evaluate((n) => document.documentElement.getAttribute(n), name);
+  await page.click('#tab-settings');
+  await page.click('[data-target="appearance"]');
+  await page.click('#theme-options [data-value="auto"]');
+  await page.waitForFunction(() => !document.getElementById('theme-auto').hidden);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'paper');
+  await page.click('#theme-auto-light [data-value="sand"]');
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'sand');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'obsidian');
+  assert.equal(await page.getAttribute('#meta-theme-color', 'content'), await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()));
+
+  await page.click('#accent-options [data-value="teal"]');
+  await page.click('#density-options [data-value="compact"]');
+  assert.equal(await attr('data-accent'), 'teal');
+  assert.equal(await attr('data-density-mode'), 'compact');
+  const accentColor = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
+  assert.equal(accentColor, '#4fd1c5');
+
+  // Recarga: el atributo está puesto ANTES de que arranque la app (sin parpadeo) y se conserva.
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      window.__early = [document.documentElement.dataset.theme, document.documentElement.dataset.accent, document.documentElement.dataset.densityMode];
+    });
+  });
+  await page.reload();
+  await page.waitForFunction(() => window.__booted === true);
+  assert.deepEqual(await page.evaluate(() => window.__early), ['obsidian', 'teal', 'compact']);
+  noErrors(errors);
+  await context.close();
+});

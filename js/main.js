@@ -1,7 +1,6 @@
 // Arranque de la app.
 
 import { isSimulated, now } from './lib/clock.js';
-import { THEMES } from './lib/constants.js';
 import * as store from './state/store.js';
 import { onDbUnavailable } from './db/db.js';
 import { ensurePersistence } from './db/persistence.js';
@@ -33,6 +32,7 @@ import { initDetail, renderDetail } from './views/detail.js';
 import { initLayout, isRegular, onLayoutChange } from './ui/layout.js';
 import { initShortcuts } from './ui/shortcuts.js';
 import { initPullSync } from './ui/pullsync.js';
+import { applyAppearance, initAppearance } from './ui/appearance.js';
 import { initSheetDrag } from './ui/sheetdrag.js';
 
 const RENDERERS = {
@@ -63,12 +63,6 @@ function renderView(view) {
   if (index >= 0 && !active.isConnected) [...panel.querySelectorAll(FOCUSABLE)][index]?.focus({ preventScroll: true });
 }
 
-function applyTheme() {
-  const { theme } = store.state.prefs;
-  if (THEMES.includes(theme) && document.documentElement.dataset.theme !== theme) {
-    document.documentElement.dataset.theme = theme;
-  }
-}
 
 function applyDatasetState() {
   const { subjects, events, activities } = store.state;
@@ -78,7 +72,7 @@ function applyDatasetState() {
 
 function onStoreChange() {
   dataVersion += 1;
-  applyTheme();
+  applyAppearance(store.state.prefs.theme);
   applyDatasetState();
   for (const view of Object.keys(RENDERERS)) dirty.add(view);
   renderView(currentView());
@@ -163,6 +157,7 @@ async function boot() {
   initCalendar();
   initRadar();
   initSettings();
+  initAppearance(() => store.state.prefs.theme);
   initDiagnostics();
   initSync();
 

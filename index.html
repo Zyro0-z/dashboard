@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Panel">
-  <meta name="theme-color" content="#090a0d">
+  <meta name="theme-color" content="#090a0d" id="meta-theme-color">
   <meta name="referrer" content="no-referrer">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./assets/icons/icon-180.png">
@@ -405,13 +405,51 @@
 
           <!-- Apariencia -->
           <div data-role="settings-page" data-page="appearance" hidden>
-            <div id="theme-options" class="chips" role="group" aria-label="Tema">
-              <button type="button" class="chip" data-role="chip" data-group="theme" data-value="obsidian" aria-pressed="false">Obsidian</button>
-              <button type="button" class="chip" data-role="chip" data-group="theme" data-value="paper" aria-pressed="false">Paper</button>
-              <button type="button" class="chip" data-role="chip" data-group="theme" data-value="slate-glass" aria-pressed="false">Slate Glass</button>
-              <button type="button" class="chip" data-role="chip" data-group="theme" data-value="sand" aria-pressed="false">Sand</button>
-              <button type="button" class="chip" data-role="chip" data-group="theme" data-value="nordic-moss" aria-pressed="false">Nordic Moss</button>
-            </div>
+            <section data-role="group" data-section="theme" aria-label="Tema">
+              <p data-slot="label">Tema</p>
+              <div id="theme-options" class="chips" role="group" aria-label="Tema">
+                <button type="button" class="chip" data-role="chip" data-group="theme" data-value="auto" aria-pressed="false">Auto</button>
+                <button type="button" class="chip" data-role="chip" data-group="theme" data-value="obsidian" aria-pressed="false">Obsidian</button>
+                <button type="button" class="chip" data-role="chip" data-group="theme" data-value="paper" aria-pressed="false">Paper</button>
+                <button type="button" class="chip" data-role="chip" data-group="theme" data-value="slate-glass" aria-pressed="false">Slate Glass</button>
+                <button type="button" class="chip" data-role="chip" data-group="theme" data-value="sand" aria-pressed="false">Sand</button>
+                <button type="button" class="chip" data-role="chip" data-group="theme" data-value="nordic-moss" aria-pressed="false">Nordic Moss</button>
+              </div>
+              <!-- Solo con tema Auto (data-state=on): qué tema oscuro y cuál claro usa según el sistema. -->
+              <div id="theme-auto" data-state="off" hidden>
+                <p data-slot="label">Oscuro</p>
+                <div id="theme-auto-dark" class="chips" role="group" aria-label="Tema oscuro">
+                  <button type="button" class="chip" data-role="chip" data-group="theme-dark" data-value="obsidian" aria-pressed="false">Obsidian</button>
+                  <button type="button" class="chip" data-role="chip" data-group="theme-dark" data-value="slate-glass" aria-pressed="false">Slate Glass</button>
+                  <button type="button" class="chip" data-role="chip" data-group="theme-dark" data-value="nordic-moss" aria-pressed="false">Nordic Moss</button>
+                </div>
+                <p data-slot="label">Claro</p>
+                <div id="theme-auto-light" class="chips" role="group" aria-label="Tema claro">
+                  <button type="button" class="chip" data-role="chip" data-group="theme-light" data-value="paper" aria-pressed="false">Paper</button>
+                  <button type="button" class="chip" data-role="chip" data-group="theme-light" data-value="sand" aria-pressed="false">Sand</button>
+                </div>
+              </div>
+            </section>
+            <section data-role="group" data-section="accent" aria-label="Acento">
+              <p data-slot="label">Acento</p>
+              <div id="accent-options" class="chips" role="group" aria-label="Acento">
+                <button type="button" class="chip" data-role="chip" data-group="accent" data-value="theme" aria-pressed="false"><span data-slot="swatch" aria-hidden="true"></span>Tema</button>
+                <button type="button" class="chip" data-role="chip" data-group="accent" data-value="azure" aria-pressed="false"><span data-slot="swatch" aria-hidden="true"></span>Azul</button>
+                <button type="button" class="chip" data-role="chip" data-group="accent" data-value="teal" aria-pressed="false"><span data-slot="swatch" aria-hidden="true"></span>Turquesa</button>
+                <button type="button" class="chip" data-role="chip" data-group="accent" data-value="green" aria-pressed="false"><span data-slot="swatch" aria-hidden="true"></span>Verde</button>
+                <button type="button" class="chip" data-role="chip" data-group="accent" data-value="amber" aria-pressed="false"><span data-slot="swatch" aria-hidden="true"></span>Ámbar</button>
+                <button type="button" class="chip" data-role="chip" data-group="accent" data-value="coral" aria-pressed="false"><span data-slot="swatch" aria-hidden="true"></span>Coral</button>
+                <button type="button" class="chip" data-role="chip" data-group="accent" data-value="rose" aria-pressed="false"><span data-slot="swatch" aria-hidden="true"></span>Rosa</button>
+                <button type="button" class="chip" data-role="chip" data-group="accent" data-value="violet" aria-pressed="false"><span data-slot="swatch" aria-hidden="true"></span>Violeta</button>
+              </div>
+            </section>
+            <section data-role="group" data-section="density" aria-label="Densidad">
+              <p data-slot="label">Densidad</p>
+              <div id="density-options" class="chips" role="group" aria-label="Densidad">
+                <button type="button" class="chip" data-role="chip" data-group="density" data-value="comfortable" aria-pressed="false">Cómoda</button>
+                <button type="button" class="chip" data-role="chip" data-group="density" data-value="compact" aria-pressed="false">Compacta</button>
+              </div>
+            </section>
             <button type="button" id="btn-shortcuts" class="btn" hidden><span data-icon="info"></span><span>Atajos</span></button>
           </div>
 

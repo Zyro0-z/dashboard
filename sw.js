@@ -106,6 +106,8 @@ const PRECACHE = [
   './js/ui/sheetdrag.js',
   './js/ui/swipe.js',
   './js/ui/pullsync.js',
+  './js/lib/appearance.js',
+  './js/ui/appearance.js',
 ];
 
 const scopeUrl = new URL(self.registration.scope);

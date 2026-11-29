@@ -1,6 +1,6 @@
 // Preferencias rápidas en localStorage (tema, cuatrimestre activo, URL del gimnasio, objetivos de nota).
 
-import { ALARM_OPTIONS, BACKUP_DAYS_OPTIONS, DEFAULT_PREFS, TERMS, THEMES } from '../lib/constants.js';
+import { ALARM_OPTIONS, BACKUP_DAYS_OPTIONS, DEFAULT_PREFS, TERMS, THEME_MODES } from '../lib/constants.js';
 import { nowMs } from '../lib/clock.js';
 import { isValidUrl } from '../lib/model.js';
 
@@ -44,7 +44,7 @@ export function loadPrefs() {
   return {
     alarmMin: numeric('alarmMin', ALARM_OPTIONS, DEFAULT_PREFS.alarmMin),
     backupDays: numeric('backupDays', BACKUP_DAYS_OPTIONS, DEFAULT_PREFS.backupDays),
-    theme: THEMES.includes(theme) ? theme : DEFAULT_PREFS.theme,
+    theme: THEME_MODES.includes(theme) ? theme : DEFAULT_PREFS.theme,
     activeTerm: TERMS.includes(term) ? term : DEFAULT_PREFS.activeTerm,
     gymUrl: gymUrl && isValidUrl(gymUrl) ? gymUrl : '',
     targets,

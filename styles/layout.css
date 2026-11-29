@@ -824,3 +824,32 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
 html[data-sync="conflict"] #tab-settings [data-icon="tab-settings"]::after { background: var(--warning); opacity: 1; transform: scale(1); }
 html[data-sync="conflict"] [data-page="home"] [data-target="sync"] > [data-slot="icon"] { --tile-color: var(--warning); }
 html[data-sync="conflict"] #sync-section > [data-role="group"] { border-color: color-mix(in srgb, var(--warning) 45%, transparent); }
+
+/* WIREFRAME-V3: a sustituir por agy (ronda 3 · bloque 6: tema Auto, acento y densidad) */
+/* Acento: <html data-accent>. `theme` no toca nada (cada tema usa el suyo). Variante clara (temas paper/sand) y oscura (resto). */
+html[data-accent="azure"] { --accent: #6aa6ff; --accent-contrast: #0b0d12; --accent-soft: color-mix(in srgb, #6aa6ff 16%, transparent); }
+html[data-accent="azure"]:is([data-theme="paper"], [data-theme="sand"]) { --accent: #1c54c4; --accent-contrast: #ffffff; --accent-soft: color-mix(in srgb, #1c54c4 11%, transparent); }
+html[data-accent="teal"] { --accent: #4fd1c5; --accent-contrast: #0b0d12; --accent-soft: color-mix(in srgb, #4fd1c5 16%, transparent); }
+html[data-accent="teal"]:is([data-theme="paper"], [data-theme="sand"]) { --accent: #0b655e; --accent-contrast: #ffffff; --accent-soft: color-mix(in srgb, #0b655e 11%, transparent); }
+html[data-accent="green"] { --accent: #5ad190; --accent-contrast: #0b0d12; --accent-soft: color-mix(in srgb, #5ad190 16%, transparent); }
+html[data-accent="green"]:is([data-theme="paper"], [data-theme="sand"]) { --accent: #146a38; --accent-contrast: #ffffff; --accent-soft: color-mix(in srgb, #146a38 11%, transparent); }
+html[data-accent="amber"] { --accent: #f2bc5e; --accent-contrast: #0b0d12; --accent-soft: color-mix(in srgb, #f2bc5e 16%, transparent); }
+html[data-accent="amber"]:is([data-theme="paper"], [data-theme="sand"]) { --accent: #845300; --accent-contrast: #ffffff; --accent-soft: color-mix(in srgb, #845300 11%, transparent); }
+html[data-accent="coral"] { --accent: #f5876a; --accent-contrast: #0b0d12; --accent-soft: color-mix(in srgb, #f5876a 16%, transparent); }
+html[data-accent="coral"]:is([data-theme="paper"], [data-theme="sand"]) { --accent: #ad3b1b; --accent-contrast: #ffffff; --accent-soft: color-mix(in srgb, #ad3b1b 11%, transparent); }
+html[data-accent="rose"] { --accent: #f27ba8; --accent-contrast: #0b0d12; --accent-soft: color-mix(in srgb, #f27ba8 16%, transparent); }
+html[data-accent="rose"]:is([data-theme="paper"], [data-theme="sand"]) { --accent: #b3245f; --accent-contrast: #ffffff; --accent-soft: color-mix(in srgb, #b3245f 11%, transparent); }
+html[data-accent="violet"] { --accent: #b79cf7; --accent-contrast: #0b0d12; --accent-soft: color-mix(in srgb, #b79cf7 16%, transparent); }
+html[data-accent="violet"]:is([data-theme="paper"], [data-theme="sand"]) { --accent: #6d3fd1; --accent-contrast: #ffffff; --accent-soft: color-mix(in srgb, #6d3fd1 11%, transparent); }
+/* Muestras de los chips de acento (solo color; el chip «Tema» usa el acento activo). */
+[data-slot="swatch"] { display: inline-block; width: 12px; height: 12px; margin-inline-end: var(--space-2); border-radius: 50%; background: var(--swatch, var(--accent)); vertical-align: middle; }
+[data-group="accent"][data-value="azure"] { --swatch: #6aa6ff; }
+[data-group="accent"][data-value="teal"] { --swatch: #4fd1c5; }
+[data-group="accent"][data-value="green"] { --swatch: #5ad190; }
+[data-group="accent"][data-value="amber"] { --swatch: #f2bc5e; }
+[data-group="accent"][data-value="coral"] { --swatch: #f5876a; }
+[data-group="accent"][data-value="rose"] { --swatch: #f27ba8; }
+[data-group="accent"][data-value="violet"] { --swatch: #b79cf7; }
+/* Densidad: <html data-density-mode>. Compacta reduce separaciones, nunca el área táctil (--hit-min). */
+html[data-density-mode="compact"] { --space-2: 6px; --space-3: 9px; --space-4: 12px; --space-5: 15px; --space-6: 18px; }
+#theme-auto[hidden] { display: none; }

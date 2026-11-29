@@ -2,7 +2,7 @@
 
 import {
   ALARM_OPTIONS, BACKUP_DAYS_OPTIONS, CATEGORY_COLORS, CATEGORY_ICONS, CLASS_TYPES, EMPHASES, EXCEPTION_KINDS, MAX_SPAN_DAYS,
-  REPEAT_FREQS, REPEAT_MAX_EVERY, STATUSES, SUBJECT_COLORS, TERMS, THEMES,
+  REPEAT_FREQS, REPEAT_MAX_EVERY, STATUSES, SUBJECT_COLORS, TERMS, THEME_MODES,
 } from './constants.js';
 import { diffDays, isValidDate, isValidTime } from './dates.js';
 
@@ -400,7 +400,7 @@ export function validateGymLog(g) {
 export function validatePrefs(p) {
   const e = [];
   if (!p || typeof p !== 'object') return ['Las preferencias no son válidas.'];
-  if (!THEMES.includes(p.theme)) e.push('Tema no válido.');
+  if (!THEME_MODES.includes(p.theme)) e.push('Tema no válido.');
   if (!TERMS.includes(p.activeTerm)) e.push('Cuatrimestre activo no válido.');
   if (!isStr(p.gymUrl) || (p.gymUrl !== '' && !isValidUrl(p.gymUrl))) e.push('La URL del gimnasio no es válida.');
   if (!Array.isArray(p.targets) || p.targets.length !== 2 || p.targets.some((t) => !isNum(t) || t < 0 || t > 10)) {

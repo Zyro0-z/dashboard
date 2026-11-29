@@ -16,7 +16,7 @@ test('CC-027: el manifiesto tiene id, rutas relativas y el mismo color que la me
   assert.equal(manifest.id, './');
   assert.equal(manifest.start_url, './');
   assert.equal(manifest.scope, './');
-  const meta = html.match(/<meta name="theme-color" content="(#[0-9a-f]{6})">/i)?.[1];
+  const meta = html.match(/<meta name="theme-color" content="(#[0-9a-f]{6})"(?: id="meta-theme-color")?>/i)?.[1];
   assert.ok(meta);
   assert.equal(manifest.theme_color.toLowerCase(), meta.toLowerCase());
   assert.equal(manifest.background_color.toLowerCase(), meta.toLowerCase());
