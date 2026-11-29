@@ -3,7 +3,8 @@
 import { categoryOf } from '../lib/categories.js';
 import { CLASS_TYPE_LABELS } from '../lib/constants.js';
 import { now } from '../lib/clock.js';
-import { capitalize, diffDays, formatLongDate } from '../lib/dates.js';
+import { addDays, capitalize, diffDays, formatLongDate } from '../lib/dates.js';
+import { expandEvents } from '../lib/events.js';
 import { formatDuration } from '../lib/format.js';
 import { findNext } from '../lib/timeline.js';
 import { alertInfo } from '../lib/urgency.js';
@@ -96,7 +97,7 @@ function renderNext(ctx, n) {
 
 function renderAlert(ctx, n) {
   const banner = byId('alert-banner');
-  const info = alertInfo(ctx.events, n);
+  const info = alertInfo(expandEvents(ctx.events, ctx.exceptions, n.date, addDays(n.date, 3)), n);
   setVisible(banner, Boolean(info));
   if (!info) return;
   setData(banner, { state: info.state });

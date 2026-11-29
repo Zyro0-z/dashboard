@@ -68,7 +68,12 @@ function renderEvent(item, ctx) {
   const root = clone('tpl-timeline-item');
   setData(root, {
     kind: 'event', state: item.state, phase: item.phase, status: m.status, allday: item.allDay, subject: subject?.color, ...catAttrs(category),
+    span: m.span && m.span !== 'single' ? m.span : null, repeat: m.occurrence?.recurring ? 'yes' : null,
   });
+  const multi = m.span && m.span !== 'single';
+  setText(root, 'span-count', multi ? `${m.spanIndex}/${m.spanTotal}` : '');
+  role(root, 'span-count').hidden = !multi;
+  role(root, 'repeat-mark').hidden = !m.occurrence?.recurring;
   setIcon(role(root, 'icon'), category.icon);
   role(root, 'start').hidden = item.allDay;
   role(root, 'end').hidden = !m.endTime;

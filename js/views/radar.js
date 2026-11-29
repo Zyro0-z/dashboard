@@ -7,9 +7,11 @@ import { now } from '../lib/clock.js';
 import { formatShortDate } from '../lib/dates.js';
 import { formatNumber } from '../lib/format.js';
 import { subjectGrade } from '../lib/grades.js';
+import { radarInstances, undatedEvents } from '../lib/events.js';
+import { bindChoice } from '../ui/chips.js';
 import { limitRadar, sortRadar } from '../lib/urgency.js';
 import * as store from '../state/store.js';
-import { byId, clone, role, setData, setText, setVar, setVisible } from '../ui/dom.js';
+import { byId, clone, role, roles, setData, setText, setVar, setVisible } from '../ui/dom.js';
 import { STATUS_ICON, catAttrs } from '../ui/daylist.js';
 import { guarded } from '../ui/guard.js';
 import { setIcon } from '../ui/icons.js';
@@ -17,6 +19,8 @@ import { showToast } from '../ui/toast.js';
 import { openers } from './openers.js';
 
 export function initRadar() {
+  const scope = bindChoice(byId('radar-scope'), 'radarScope', { onChange: (value) => store.setUi({ radarScope: value }) });
+  scope.set(store.state.ui.radarScope);
   byId('radar-more').addEventListener('click', () => store.setUi({ radarAll: true }));
   const toggle = byId('grades-toggle');
   toggle.addEventListener('click', () => {
@@ -74,7 +78,14 @@ function renderRow({ event: m, urgency, text }, ctx) {
   setText(row, 'subject', subject?.code ?? '');
   role(row, 'subject').hidden = !subject;
   setText(row, 'type', category.name);
-  setText(row, 'date', formatShortDate(m.date));
+  const dated = Boolean(m.date);
+  setText(row, 'date', dated ? formatShortDate(m.date) : '');
+  role(row, 'date').hidden = !dated;
+  setData(row, { repeat: m.occurrence?.recurring ? 'yes' : null, span: m.endDate && m.endDate > m.date ? 'multi' : null });
+  role(row, 'countdown').hidden = !dated;
+  setText(row, 'until', m.endDate && m.endDate > m.date ? formatShortDate(m.endDate) : '');
+  role(row, 'until').hidden = !(m.endDate && m.endDate > m.date);
+  role(row, 'repeat-mark').hidden = !m.occurrence?.recurring;
   setText(row, 'time', m.time ?? '');
   role(row, 'time').hidden = !m.time;
   setText(row, 'countdown', text);
@@ -101,14 +112,14 @@ function renderRow({ event: m, urgency, text }, ctx) {
   setText(row, 'status-label', STATUS_LABELS[m.status]);
   statusBtn.setAttribute('aria-label', `${STATUS_LABELS[m.status]}. Pasar a ${STATUS_LABELS[nextStatus]}`);
   statusBtn.addEventListener('click', async () => {
-    const result = await guarded(() => store.setEventStatus(m.id, nextStatus));
+    const result = await guarded(() => store.setEventStatus(m.id, nextStatus, m.occurrence?.baseDate ?? null));
     if (result.ok) showToast(`${STATUS_LABELS[nextStatus]}.`, { action: { label: 'Deshacer', onClick: result.value } });
   });
   return row;
 }
 
 function renderGrades(ctx) {
-  const graded = gradedEvents(ctx.events, ctx.categories);
+  const graded = gradedEvents(ctx.events.filter((e) => e.date), ctx.categories);
   const cards = [];
   for (const subject of ctx.termSubjects) {
     const list = graded.filter((m) => m.subjectId === subject.id);
@@ -159,7 +170,27 @@ export function renderRadar() {
 
   renderFilters(ctx);
 
-  const visible = ctx.events.filter(
+  const scope = store.state.ui.radarScope;
+  const inbox = undatedEvents(ctx.events);
+  const inboxCount = role(byId('radar-scope'), 'inbox-count');
+  inboxCount.textContent = String(inbox.filter((e) => e.status !== 'done').length);
+  inboxCount.hidden = inbox.every((e) => e.status === 'done');
+  bindScopeState(scope);
+  setData(byId('panel-radar'), { scope });
+  if (scope === 'inbox') {
+    const rows = inbox
+      .filter((m) => (filterCategories.size === 0 || filterCategories.has(m.categoryId)) && (filterSubjects.size === 0 || filterSubjects.has(m.subjectId)))
+      .map((m) => renderRow({ event: m, urgency: m.status === 'done' ? 'done' : 'later', text: '' }, ctx));
+    byId('radar-list').replaceChildren(...rows);
+    setData(byId('radar-list'), { state: rows.length ? 'filled' : 'empty' });
+    setVisible(byId('radar-more'), false);
+    setVisible(byId('radar-empty'), rows.length === 0);
+    setText(byId('radar-empty'), 'text', 'Vacía');
+    byId('grades-section').hidden = true;
+    return;
+  }
+  const dated = radarInstances(ctx.events, ctx.exceptions, n.date);
+  const visible = dated.filter(
     (m) => (filterCategories.size === 0 || filterCategories.has(m.categoryId)) && (filterSubjects.size === 0 || filterSubjects.has(m.subjectId)),
   );
   const sorted = sortRadar(visible, n);
@@ -175,7 +206,14 @@ export function renderRadar() {
 
   const empty = byId('radar-empty');
   setVisible(empty, rows.length === 0);
-  setText(empty, 'text', ctx.events.length ? 'Sin resultados' : 'Sin eventos');
+  setText(empty, 'text', dated.length ? 'Sin resultados' : 'Sin eventos');
 
   renderGrades(ctx);
+}
+
+/** Refleja el ámbito activo en los botones del selector (por si otro código cambió `ui.radarScope`). */
+function bindScopeState(scope) {
+  for (const chip of roles(byId('radar-scope'), 'chip')) {
+    chip.setAttribute('aria-checked', String(chip.dataset.value === scope));
+  }
 }

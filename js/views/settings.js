@@ -93,7 +93,7 @@ function renderSummaries(ctx) {
   const text = {
     subjects: String(ctx.termSubjects.length),
     schedule: `${ctx.blocks.length} + ${ctx.activities.length}`,
-    exceptions: String(store.state.exceptions.length),
+    exceptions: String(store.state.exceptions.filter((x) => !x.eventId).length),
     grades: `${formatNumber(store.state.prefs.targets[0])} · ${formatNumber(store.state.prefs.targets[1])}`,
     categories: String(ctx.categories.length),
     gym: trainingDays ? `${trainingDays} días` : '',
@@ -301,7 +301,7 @@ function initDataButtons() {
       showToast('Sin eventos.', { kind: 'error' });
       return;
     }
-    const content = buildICS(events, { subjects, categories }, { stamp: utcStamp() });
+    const content = buildICS(events, { subjects, categories, exceptions: store.state.exceptions }, { stamp: utcStamp(), alarmMin: store.state.prefs.alarmMin });
     const result = await shareOrDownload({ filename: `eventos-${now().date}.ics`, mime: 'text/calendar', content });
     if (result !== 'cancelled') showToast(result === 'shared' ? 'Compartido.' : 'Descargado.');
   });

@@ -1,5 +1,6 @@
 // Calendario mensual (lógica pura): rejilla de semanas y resumen por día.
 
+import { eventViewsOn } from './events.js';
 import { daysInMonth, formatDate, isoWeekday, parseDate, addDays } from './dates.js';
 import { gymForDate } from './gym.js';
 import { isActiveClass, resolveDay } from './schedule.js';
@@ -46,7 +47,7 @@ export function dayInfo(date, { blocks = [], activities = [], exceptions = [], e
   const classes = day.classes.filter(isActiveClass);
   const recurring = day.activities.filter(isActiveClass);
   const gym = gymForDate(date, gymRoutine, gymDone);
-  const dayEvents = events.filter((m) => m.date === date);
+  const dayEvents = eventViewsOn(date, events, exceptions);
 
   const markers = [];
   if (classes.length) markers.push({ kind: 'class', cat: null });

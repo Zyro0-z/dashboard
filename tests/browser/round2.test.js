@@ -39,3 +39,69 @@ test('CC-035: papelera: lista lo borrado, restaura y vacía', { skip: skip() }, 
   noErrors(errors);
   await context.close();
 });
+
+test('CC-037/039/040: recurrente (saltar una ocurrencia), varios días y sin fecha desde el formulario', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage();
+  const today = await page.evaluate(async () => (await import('/js/lib/clock.js')).now().date);
+  const plus = (n) => page.evaluate(async ([d, k]) => (await import('/js/lib/dates.js')).addDays(d, k), [today, n]);
+  await act(page, 'saveEvent', EVENT('w', { title: 'Semanal', date: await plus(1), repeat: { freq: 'weekly', every: 1, until: null } }));
+  await act(page, 'saveEvent', EVENT('t', { title: 'Viaje', date: await plus(2), endDate: await plus(4) }));
+  await page.click('#tab-radar');
+  const rows = page.locator('#radar-list > li');
+  await rows.first().waitFor();
+  assert.equal(await rows.count(), 2, 'una fila por evento (la recurrente solo con su próxima vez)');
+  await rows.filter({ hasText: 'Semanal' }).locator('[data-role="open"]').click();
+  await page.waitForSelector('#sheet-event[data-state="open"]');
+  await page.click('#sheet-event [data-role="more"]');
+  assert.equal(await page.locator('#form-event [data-role="occurrence"]').isVisible(), true);
+  await page.click('#form-event [data-role="occ-skip"]');
+  await page.waitForFunction(() => document.getElementById('sheet-event').dataset.state !== 'open');
+  const skipped = await read(page, 'exceptions');
+  assert.deepEqual(skipped.map((x) => [x.eventId, x.kind]), [['w', 'cancel']]);
+  assert.equal(await page.locator('#radar-list > li', { hasText: 'Semanal' }).locator('[data-slot="time"]').first().textContent() !== '', true);
+  // El «Viaje» ocupa 3 días en el calendario.
+  assert.equal(await page.evaluate(async ([a, b]) => {
+    const { eventViewsOn } = await import('/js/lib/events.js');
+    const s = (await import('/js/state/store.js')).state;
+    return [a, b].map((d) => eventViewsOn(d, s.events, s.exceptions).some((v) => v.id === 't'));
+  }, [await plus(3), await plus(4)]).then((r) => r.every(Boolean)), true);
+  // Sin fecha: desde el formulario.
+  await rows.filter({ hasText: 'Viaje' }).locator('[data-role="open"]').click();
+  await page.waitForSelector('#sheet-event[data-state="open"]');
+  await page.click('#form-event [data-role="undated-switch"]');
+  assert.equal(await page.locator('#form-event [data-role="dated-fields"]').isVisible(), false);
+  await page.click('#sheet-event [data-role="submit"]');
+  await page.waitForFunction(() => document.getElementById('sheet-event').dataset.state !== 'open');
+  const viaje = (await read(page, 'events')).find((e) => e.id === 't');
+  assert.deepEqual([viaje.date, viaje.endDate, viaje.repeat], [null, null, null]);
+  noErrors(errors);
+  await context.close();
+});
+
+test('CC-040: bandeja: Quick Add «Sin fecha», filtro en Próximos y asignar fecha', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage();
+  await page.click('#tab-radar');
+  await page.click('#fab-add');
+  await page.waitForSelector('#sheet-quickadd[data-state="open"]');
+  await page.fill('#form-quickadd [name="title"]', 'Pendiente');
+  await page.click('#form-quickadd [data-group="shortcut"][data-value="none"]');
+  assert.equal(await page.locator('#form-quickadd [data-role="time-row"]').isVisible(), false);
+  await page.click('#sheet-quickadd [data-role="submit"]');
+  await page.waitForFunction(() => document.getElementById('sheet-quickadd').dataset.state !== 'open');
+  const [saved] = await read(page, 'events');
+  assert.deepEqual([saved.title, saved.date, saved.time], ['Pendiente', null, null]);
+  assert.equal(await page.locator('#radar-list > li').count(), 0, 'no sale en la lista con fechas');
+  await page.click('#radar-scope [data-value="inbox"]');
+  await page.waitForSelector('#radar-list > li');
+  assert.equal(await page.locator('#radar-scope [data-role="inbox-count"]').textContent(), '1');
+  await page.locator('#radar-list > li [data-role="open"]').click();
+  await page.waitForSelector('#sheet-event[data-state="open"]');
+  await page.click('#form-event [data-role="undated-switch"]');
+  await page.fill('#form-event [name="date"]', '2031-06-15');
+  await page.click('#sheet-event [data-role="submit"]');
+  await page.waitForFunction(() => document.getElementById('sheet-event').dataset.state !== 'open');
+  assert.equal((await read(page, 'events'))[0].date, '2031-06-15');
+  assert.equal(await page.locator('#radar-list > li').count(), 0, 'ya no está en la bandeja');
+  noErrors(errors);
+  await context.close();
+});

@@ -38,13 +38,16 @@ export function formatDuration(minutes) {
 /** Texto relativo de un evento: 'Hace 2 d', 'Hoy · en 3 h', 'Mañana', 'En 5 d'. */
 export function deadlineText(event, now, minutesUntil, urgency) {
   if (urgency === 'done') return '';
+  const multi = Boolean(event.endDate) && event.endDate > event.date;
   const days = diffDays(now.date, event.date);
-  const timed = Boolean(event.time);
+  const timed = Boolean(event.time) && !multi;
   if (urgency === 'overdue') {
+    const lateDays = diffDays(now.date, multi ? event.endDate : event.date);
     return timed && days === 0
       ? `Hace ${formatDuration(-minutesUntil)}`
-      : `Hace ${Math.max(1, -days)} d`;
+      : `Hace ${Math.max(1, -lateDays)} d`;
   }
+  if (days < 0) return 'En curso';
   if (days === 0) return timed ? `Hoy · en ${formatDuration(minutesUntil)}` : 'Hoy';
   if (urgency === 'soon' && timed) return `En ${formatDuration(minutesUntil)}`;
   if (days === 1) return 'Mañana';

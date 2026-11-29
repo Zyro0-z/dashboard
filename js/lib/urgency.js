@@ -9,17 +9,25 @@ import { deadlineText } from './format.js';
 export const URGENCY_ORDER = ['overdue', 'today', 'soon', 'week', 'later', 'done'];
 const SOON_MINUTES = 48 * 60;
 
+/** Fecha y hora de vencimiento: un evento de varios días vence al terminar (su hora de fin, o el final del día). */
+export function dueOf(event) {
+  const multi = Boolean(event.endDate) && event.endDate > event.date;
+  return multi ? { date: event.endDate, time: event.endTime || '23:59' } : { date: event.date, time: event.time || '23:59' };
+}
+
 /** Minutos hasta el vencimiento (negativo si ya pasó). */
 export function minutesUntil(event, now) {
-  return realMinutesBetween(now.date, now.time, event.date, event.time || '23:59');
+  const due = dueOf(event);
+  return realMinutesBetween(now.date, now.time, due.date, due.time);
 }
 
 export function classifyUrgency(event, now) {
   if (event.status === 'done') return 'done';
   const mins = minutesUntil(event, now);
   if (mins < 0) return 'overdue';
-  if (event.date === now.date) return 'today';
-  if (mins <= SOON_MINUTES) return 'soon';
+  // En curso (varios días que ya empezaron) o que vence hoy.
+  if (event.date <= now.date && dueOf(event).date >= now.date) return 'today';
+  if (realMinutesBetween(now.date, now.time, event.date, event.time || '23:59') <= SOON_MINUTES) return 'soon';
   if (diffDays(now.date, event.date) <= 7) return 'week';
   return 'later';
 }
@@ -32,7 +40,7 @@ export function sortRadar(events, now) {
     return { event, urgency, minutes: mins, text: deadlineText(event, now, mins, urgency) };
   });
 
-  const key = (r) => `${r.event.date}T${r.event.time || '23:59'}`;
+  const key = (r) => `${dueOf(r.event).date}T${dueOf(r.event).time}`;
   rows.sort((a, b) => {
     const byUrgency = URGENCY_ORDER.indexOf(a.urgency) - URGENCY_ORDER.indexOf(b.urgency);
     if (byUrgency) return byUrgency;

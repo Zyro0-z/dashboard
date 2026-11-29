@@ -51,6 +51,7 @@ const PRECACHE = [
   './js/lib/migrate.js',
   './js/lib/model.js',
   './js/lib/schedule.js',
+  './js/lib/events.js',
   './js/lib/syncstate.js',
   './js/lib/trash.js',
   './js/lib/timeline.js',

@@ -7,6 +7,7 @@ import {
   CATEGORY_COLORS, CATEGORY_ICONS, CATEGORY_ICON_LABELS, CLASS_TYPE_LABELS,
 } from '../lib/constants.js';
 import { now } from '../lib/clock.js';
+import { baseOf } from '../lib/events.js';
 import { changedSince } from '../lib/merge.js';
 import { isoWeekday } from '../lib/dates.js';
 import { formatNumber, parseDecimal } from '../lib/format.js';
@@ -78,6 +79,8 @@ export function initEventForm() {
   const status = bindChoice(form, 'status');
   const more = bindMore(form);
   const time = bindTimeSwitch(form, 'time', { onChange: syncEnd });
+  const repeat = bindChoice(form, 'repeat', { onChange: () => syncRepeat() });
+  const undated = bindSwitch(role(form, 'undated-switch'), { onChange: () => syncUndated() });
   let categoryList = [];
   const categories = chipList(byId('ev-categories'), { onChange: syncGraded });
   const subjects = chipList(byId('ev-subjects'), { allowEmpty: true });
@@ -90,6 +93,57 @@ export function initEventForm() {
     end.disabled = !time.isOn();
     if (!time.isOn()) end.value = '';
   }
+
+  function syncRepeat() {
+    setVisible(role(form, 'repeat-options'), (repeat.get() ?? 'none') !== 'none');
+  }
+
+  function syncUndated() {
+    const off = undated.get();
+    setVisible(role(form, 'dated-fields'), !off);
+    setVisible(role(form, 'dated-more'), !off);
+    field(form, 'endTime').disabled = off || !time.isOn();
+  }
+
+  /** Acciones sobre UNA ocurrencia de un evento recurrente: excepciones por fecha original (no tocan la serie). */
+  function occurrenceAction(run, text) {
+    return async () => {
+      const result = await attempt(sheet, run, 'No se pudo guardar.');
+      if (!result.ok) return;
+      closeSheet('sheet-event');
+      showToast(text, { action: { label: 'Deshacer', onClick: result.value } });
+    };
+  }
+
+  function newOccurrenceException(kind, extra = {}) {
+    return {
+      id: newId('x'), eventId: draft.id, date: draft.occurrence.baseDate, kind,
+      blockId: null, activityId: null, toDate: null, room: '', start: '', end: '', label: '', ...extra,
+    };
+  }
+
+  role(form, 'occ-skip').addEventListener('click', occurrenceAction(async () => {
+    const exception = newOccurrenceException('cancel');
+    await store.saveException(exception);
+    return async () => { await store.deleteException(exception.id); };
+  }, 'Saltada.'));
+  role(form, 'occ-done').addEventListener('click', occurrenceAction(
+    () => store.setEventStatus(draft.id, 'done', draft.occurrence.baseDate),
+    'Hecha.',
+  ));
+  role(form, 'occ-move').addEventListener('click', async () => {
+    const toDate = field(form, 'occMove').value;
+    const previous = store.state.exceptions.find((x) => x.eventId === draft.id && x.date === draft.occurrence.baseDate && x.kind === 'move');
+    const exception = { ...(previous ?? newOccurrenceException('move')), toDate };
+    const errors = validateException(exception);
+    if (toDate && toDate === draft.occurrence.baseDate) errors.push('La fecha no cambia.');
+    showFormErrors(sheet, form, 'event', errors);
+    if (errors.length) return;
+    await occurrenceAction(async () => {
+      await store.saveException(exception);
+      return async () => (previous ? store.saveException(previous) : store.deleteException(exception.id));
+    }, 'Movida.')();
+  });
 
   function syncGraded() {
     const category = categoryList.find((c) => c.id === categories.get());
@@ -149,7 +203,11 @@ export function initEventForm() {
       id: draft.id,
       title: field(form, 'title').value,
       categoryId: categories.get(),
-      date: field(form, 'date').value,
+      date: undated.get() ? null : field(form, 'date').value,
+      endDate: undated.get() ? null : field(form, 'endDate').value || null,
+      repeat: undated.get() || (repeat.get() ?? 'none') === 'none' ? null : {
+        freq: repeat.get(), every: Number(field(form, 'repeatEvery').value || 1), until: field(form, 'repeatUntil').value || null,
+      },
       time: time.get(),
       endTime: time.isOn() ? field(form, 'endTime').value : '',
       place: field(form, 'place').value,
@@ -171,7 +229,10 @@ export function initEventForm() {
   });
 
   /** event: existente o null. preset: {date, categoryId} al crear. */
-  return function open(existingEvent, trigger, preset = {}) {
+  return function open(shown, trigger, preset = {}) {
+    // `shown` puede ser una ocurrencia de un evento recurrente: se edita el registro base y se ofrecen acciones por fecha.
+    const existingEvent = shown ? baseOf(shown) : null;
+    const occurrence = shown?.occurrence?.recurring ? shown.occurrence : null;
     const existing = Boolean(existingEvent);
     const ctx = store.context();
     categoryList = ctx.categories;
@@ -180,6 +241,7 @@ export function initEventForm() {
     draft = {
       id: existingEvent?.id ?? newId('e'),
       existing,
+      occurrence,
       stamp: existingEvent?.updatedAt,
       checklist: (existingEvent?.checklist ?? []).map((i) => ({ ...i })),
     };
@@ -187,10 +249,21 @@ export function initEventForm() {
     categories.render(categoryItems(categoryList), existingEvent?.categoryId ?? preset.categoryId ?? defaultCategory);
     subjects.render(subjectItems(existingEvent?.subjectId), existingEvent?.subjectId ?? null);
     field(form, 'title').value = existingEvent?.title ?? '';
-    field(form, 'date').value = existingEvent?.date ?? preset.date ?? now().date;
+    const isUndated = existing ? existingEvent.date === null : preset.date === null;
+    undated.set(isUndated);
+    field(form, 'date').value = existingEvent?.date ?? (isUndated ? '' : preset.date ?? now().date);
+    field(form, 'endDate').value = existingEvent?.endDate ?? '';
+    repeat.set(existingEvent?.repeat?.freq ?? 'none');
+    field(form, 'repeatEvery').value = existingEvent?.repeat?.every ?? 1;
+    field(form, 'repeatUntil').value = existingEvent?.repeat?.until ?? '';
+    field(form, 'occMove').value = '';
+    setVisible(role(form, 'occurrence'), Boolean(occurrence));
     time.set(existingEvent?.time ?? '');
     syncEnd();
+    syncRepeat();
+    syncUndated();
     field(form, 'endTime').value = existingEvent?.endTime ?? '';
+    syncUndated();
     field(form, 'place').value = existingEvent?.place ?? '';
     field(form, 'notes').value = existingEvent?.notes ?? '';
     field(form, 'weight').value = existingEvent?.weight ? formatNumber(existingEvent.weight) : '';

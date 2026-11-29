@@ -42,6 +42,13 @@ export function initQuickAdd() {
   const dateInput = field('date');
   const shortcut = bindChoice(form, 'shortcut', {
     onChange: (value) => {
+      setVisible(role(form, 'time-row'), value !== 'none');
+      if (value === 'none') {
+        dateInput.hidden = true;
+        dateInput.value = '';
+        time.set('');
+        return;
+      }
       if (value === 'other') {
         dateInput.hidden = false;
         dateInput.focus({ preventScroll: true });
@@ -66,7 +73,7 @@ export function initQuickAdd() {
       id: newId('e'),
       title: field('title').value,
       categoryId: categoryChips.get(),
-      date: dateInput.value,
+      date: shortcut.get() === 'none' ? null : dateInput.value,
       time: time.get(),
       endTime: '',
       place: '',
@@ -96,6 +103,7 @@ export function initQuickAdd() {
     subjects.render(ctx.termSubjects.map((s) => ({ value: s.id, label: s.code, subject: s.color })), null);
     syncSubjectRow();
     shortcut.set('tomorrow');
+    setVisible(role(form, 'time-row'), true);
     dateInput.hidden = true;
     dateInput.value = shortcutDate('tomorrow');
     field('title').value = '';

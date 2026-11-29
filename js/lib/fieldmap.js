@@ -6,6 +6,9 @@ const RULES = {
   event: [
     [/categor/i, 'id:ev-categories'],
     [/^(Escribe un título|El título)/, 'name:title'],
+    [/^La fecha de fin de la repetici/, 'name:repeatUntil'],
+    [/^La repetici/, 'name:repeatEvery'],
+    [/^La fecha de fin/, 'name:endDate'],
     [/^La fecha/, 'name:date'],
     [/^(La hora de fin|El fin debe)/, 'name:endTime'],
     [/^La hora no/, 'name:time'],

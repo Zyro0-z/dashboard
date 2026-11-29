@@ -144,6 +144,11 @@
           <h1>Próximos</h1>
         </header>
 
+        <div id="radar-scope" class="segmented" role="radiogroup" aria-label="Ver">
+          <button type="button" role="radio" aria-checked="true" data-role="chip" data-group="radarScope" data-value="dated">Fechas</button>
+          <button type="button" role="radio" aria-checked="false" data-role="chip" data-group="radarScope" data-value="inbox"><span>Sin fecha</span> <span data-role="inbox-count" data-slot="badge" data-numeric hidden></span></button>
+        </div>
+
         <section id="radar-filters" class="filters" aria-label="Filtros">
           <div id="radar-filters-category" class="chips" data-scroll role="group" aria-label="Categoría"></div>
           <div id="radar-filters-subject" class="chips" data-scroll role="group" aria-label="Asignatura"></div>
@@ -460,6 +465,7 @@
         <button type="button" class="chip" data-role="chip" data-group="shortcut" data-value="next-monday" aria-pressed="false">Próx. lunes</button>
         <button type="button" class="chip" data-role="chip" data-group="shortcut" data-value="week" aria-pressed="false">+1 sem</button>
         <button type="button" class="chip" data-role="chip" data-group="shortcut" data-value="other" aria-pressed="false">Otra</button>
+        <button type="button" class="chip" data-role="chip" data-group="shortcut" data-value="none" aria-pressed="false">Sin fecha</button>
       </div>
       <input type="date" name="date" aria-labelledby="qa-date-label" required hidden>
     </div>
@@ -497,7 +503,7 @@
       <span class="field-label" id="ev-cat-label">Categoría</span>
       <div id="ev-categories" class="chips" data-scroll role="group" aria-labelledby="ev-cat-label"></div>
     </div>
-    <div class="field-row">
+    <div class="field-row" data-role="dated-fields">
       <label class="field">
         <span class="field-label">Fecha</span>
         <input type="date" name="date" required>
@@ -510,6 +516,10 @@
         </div>
       </div>
     </div>
+    <div class="field" data-role="undated-field">
+      <span class="field-label" id="ev-undated-label">Sin fecha</span>
+      <button type="button" role="switch" aria-checked="false" aria-labelledby="ev-undated-label" data-role="undated-switch"></button>
+    </div>
     <div class="field">
       <span class="field-label" id="ev-status-label">Estado</span>
       <div class="segmented" role="radiogroup" aria-labelledby="ev-status-label">
@@ -520,6 +530,42 @@
     </div>
     <button type="button" class="disclosure" data-role="more" aria-expanded="false"><span>Más</span><span data-icon="chevron-down"></span></button>
     <div data-role="more-panel" hidden>
+      <div data-role="dated-more">
+        <label class="field">
+          <span class="field-label">Hasta el</span>
+          <input type="date" name="endDate">
+        </label>
+        <div class="field" data-role="repeat-field">
+          <span class="field-label" id="ev-repeat-label">Repetir</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="ev-repeat-label">
+            <button type="button" role="radio" aria-checked="false" data-role="chip" data-group="repeat" data-value="none">No</button>
+            <button type="button" role="radio" aria-checked="false" data-role="chip" data-group="repeat" data-value="weekly">Semanal</button>
+            <button type="button" role="radio" aria-checked="false" data-role="chip" data-group="repeat" data-value="monthly">Mensual</button>
+            <button type="button" role="radio" aria-checked="false" data-role="chip" data-group="repeat" data-value="yearly">Anual</button>
+          </div>
+          <div class="field-row" data-role="repeat-options" hidden>
+            <label class="field">
+              <span class="field-label">Cada</span>
+              <input type="number" name="repeatEvery" min="1" max="99" inputmode="numeric" data-numeric>
+            </label>
+            <label class="field">
+              <span class="field-label">Hasta</span>
+              <input type="date" name="repeatUntil">
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="field" data-role="occurrence" hidden>
+        <span class="field-label">Esta vez</span>
+        <div class="field-row">
+          <button type="button" class="btn" data-role="occ-skip"><span>Saltar</span></button>
+          <button type="button" class="btn" data-role="occ-done"><span>Hecha</span></button>
+        </div>
+        <div class="field-row">
+          <input type="date" name="occMove" aria-label="Mover a">
+          <button type="button" class="btn" data-role="occ-move"><span>Mover</span></button>
+        </div>
+      </div>
       <div class="field-row">
         <label class="field">
           <span class="field-label">Fin</span>
@@ -923,7 +969,7 @@
 <!-- Elemento del timeline. data-kind: class|activity|event · data-state: past|current|upcoming|cancelled|moved|holiday|done
      data-cat (1-12) y data-emphasis (high|normal) en actividades y eventos. -->
 <template id="tpl-timeline-item">
-  <li data-role="root" data-kind="" data-state="" data-phase="">
+  <li data-role="root" data-kind="" data-state="" data-phase="" data-span="" data-repeat="">
     <span data-slot="rail" aria-hidden="true"></span>
     <span data-slot="accent" aria-hidden="true"></span>
     <button type="button" data-role="open">
@@ -937,6 +983,8 @@
       <span data-role="room" data-slot="meta"></span>
       <span data-role="badge" data-slot="badge"></span>
       <span data-role="original" data-numeric hidden></span>
+      <span data-role="span-count" data-slot="span" data-numeric hidden></span>
+      <span data-role="repeat-mark" data-slot="repeat" data-icon="refresh" hidden></span>
       <span data-role="progress" data-slot="progress" data-numeric hidden></span>
       <span data-slot="chevron" data-icon="chevron-right" aria-hidden="true"></span>
     </button>
@@ -988,7 +1036,7 @@
 
 <!-- Fila de «Próximos» -->
 <template id="tpl-event-row">
-  <li data-role="root" data-urgency="" data-cat="" data-emphasis="" data-status="" data-subject="">
+  <li data-role="root" data-urgency="" data-cat="" data-emphasis="" data-status="" data-subject="" data-repeat="" data-span="">
     <span data-slot="accent" aria-hidden="true"></span>
     <button type="button" data-role="open">
       <span data-role="icon" data-slot="icon" data-icon=""></span>
@@ -997,6 +1045,8 @@
       <span data-role="type" data-slot="meta"></span>
       <span data-role="date" data-slot="time" data-numeric></span>
       <span data-role="time" data-numeric hidden></span>
+      <span data-role="until" data-slot="until" data-numeric hidden></span>
+      <span data-role="repeat-mark" data-slot="repeat" data-icon="refresh" hidden></span>
       <span data-role="countdown" data-slot="countdown" data-numeric></span>
       <span data-role="weight" data-numeric hidden></span>
       <span data-role="grade" data-numeric hidden></span>

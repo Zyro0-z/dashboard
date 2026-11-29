@@ -101,3 +101,57 @@ test('sin eventos produce un calendario válido y vacío', () => {
   assert.ok(!ics.includes('BEGIN:VEVENT'));
   assert.ok(ics.includes('END:VCALENDAR'));
 });
+
+// ---------- Ronda 2: varios días, recurrencia, excepciones, alarma y sin fecha ----------
+
+const base = (extra) => ({
+  id: 'r', title: 'T', categoryId: 'cat-exam', date: '2026-01-31', endDate: null, time: null, endTime: null, repeat: null, place: '', notes: '',
+  status: 'pending', subjectId: null, weight: 0, grade: null, checklist: [], ...extra,
+});
+const grab = (ics, re) => ics.split('\r\n').filter((l) => re.test(l));
+
+test('varios días de día completo: DTEND es el día siguiente al último', () => {
+  const ics = buildICS([base({ id: 'v', date: '2026-12-18', endDate: '2026-12-20' })], refs, { stamp });
+  assert.deepEqual(grab(ics, /^DT(START|END)/), ['DTSTART;VALUE=DATE:20261218', 'DTEND;VALUE=DATE:20261221']);
+});
+
+test('nocturno 22:00–01:00 con fin al día siguiente y varios días con hora', () => {
+  const night = buildICS([base({ id: 'n', date: '2026-06-10', endDate: '2026-06-11', time: '22:00', endTime: '01:00' })], refs, { stamp });
+  assert.deepEqual(grab(night, /^DT(START|END)/), ['DTSTART:20260610T220000', 'DTEND:20260611T010000']);
+  const trip = buildICS([base({ id: 't', date: '2026-12-18', endDate: '2026-12-20', time: '07:10' })], refs, { stamp });
+  assert.deepEqual(grab(trip, /^DTEND/), ['DTEND:20261220T235900']);
+});
+
+test('recurrentes: RRULE exacta (con UNTIL) y RDATE cuando el día no existe todos los meses', () => {
+  const weekly = buildICS([base({ id: 'w', date: '2026-03-02', repeat: { freq: 'weekly', every: 2, until: '2026-06-01' } })], refs, { stamp });
+  assert.deepEqual(grab(weekly, /^RRULE/), ['RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20260601']);
+  const monthly = buildICS([base({ id: 'm', date: '2026-01-31', time: '09:00', repeat: { freq: 'monthly', every: 1, until: '2026-04-30' } })], refs, { stamp });
+  assert.deepEqual(grab(monthly, /^RRULE/), []);
+  assert.deepEqual(grab(monthly, /^RDATE/), ['RDATE:20260228T090000,20260331T090000,20260430T090000']);
+  const yearly = buildICS([base({ id: 'y', date: '2026-05-04', repeat: { freq: 'yearly', every: 1, until: null } })], refs, { stamp });
+  assert.deepEqual(grab(yearly, /^RRULE/), ['RRULE:FREQ=YEARLY;INTERVAL=1']);
+});
+
+test('excepciones: saltada → EXDATE; movida → EXDATE y un VEVENT suelto en su nueva fecha', () => {
+  const exceptions = [
+    { id: 'x1', eventId: 'w', date: '2026-03-16', kind: 'cancel' },
+    { id: 'x2', eventId: 'w', date: '2026-03-30', kind: 'move', toDate: '2026-04-01', start: '', end: '', room: 'Aula 2' },
+    { id: 'x3', eventId: 'w', date: '2026-03-09', kind: 'done' },
+  ];
+  const ics = buildICS([base({ id: 'w', date: '2026-03-02', repeat: { freq: 'weekly', every: 1, until: null } })], { ...refs, exceptions }, { stamp });
+  assert.deepEqual(grab(ics, /^EXDATE/), ['EXDATE;VALUE=DATE:20260316,20260330']);
+  assert.equal(grab(ics, /^BEGIN:VEVENT/).length, 2);
+  assert.ok(grab(ics, /^UID/).includes('UID:w-2026-03-30@panel-personal'));
+  assert.ok(grab(ics, /^LOCATION/).includes('LOCATION:Aula 2'));
+});
+
+test('sin fecha no se exporta; la alarma es configurable o se omite', () => {
+  assert.equal(grab(buildICS([base({ id: 'u', date: null })], refs, { stamp }), /^BEGIN:VEVENT/).length, 0);
+  const at = (alarmMin) => grab(buildICS([base({ id: 'a' })], refs, { stamp, alarmMin }), /^TRIGGER/);
+  assert.deepEqual(at(undefined), ['TRIGGER:-P1D']);
+  assert.deepEqual(at(0), ['TRIGGER:PT0S']);
+  assert.deepEqual(at(15), ['TRIGGER:-PT15M']);
+  assert.deepEqual(at(60), ['TRIGGER:-PT1H']);
+  assert.deepEqual(at(2880), ['TRIGGER:-P2D']);
+  assert.deepEqual(at(null), []);
+});

@@ -2727,3 +2727,8 @@ input[type="checkbox"] {
 #trash-list > li > [data-slot="title"] { grid-column: 2; }
 #trash-list > li > [data-role="restore"] { grid-column: 3; grid-row: 1 / span 2; }
 #trash-list > li > [data-slot="meta"], #trash-list > li > [data-slot="time"], #trash-list > li > [data-slot="badge"] { grid-column: 2; font-size: 0.8125rem; opacity: 0.7; }
+
+/* Eventos de varios días, recurrentes y bandeja (Ronda 2) */
+[data-span="middle"], [data-span="end"] { border-left-style: dashed; }
+[data-slot="span"], [data-slot="repeat"], [data-slot="until"] { font-size: 0.75rem; opacity: 0.7; }
+[data-role="occurrence"] .field-row { align-items: center; }

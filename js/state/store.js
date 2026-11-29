@@ -7,6 +7,7 @@ import { filterByTerm, filterEventsByTerm } from '../lib/schedule.js';
 import { loadPrefs, savePref, savePrefs, writeGymUrlFromRemote } from '../db/prefs.js';
 import * as repo from '../db/repo.js';
 import { now, nowMs } from '../lib/clock.js';
+import { newId } from '../lib/ids.js';
 import { startOfMonth } from '../lib/dates.js';
 import { createTabSync } from './tabsync.js';
 import { TRASH_STORES, entrySnapshot, trashEntries } from '../lib/trash.js';
@@ -31,6 +32,7 @@ export const state = {
     filterCategories: new Set(),
     filterSubjects: new Set(),
     radarAll: false, // «Ver todos» en Próximos (solo durante la sesión)
+    radarScope: 'dated', // 'dated' | 'inbox' (eventos sin fecha)
     lastCategoryId: null,
   },
 };
@@ -185,16 +187,38 @@ export async function saveEvent(event) {
   await mutated();
 }
 export async function deleteEvent(id) {
-  const snapshot = snapshotOf({ events: state.events.filter((m) => m.id === id) });
-  await repo.remove('events', id);
+  const snapshot = snapshotOf({
+    events: state.events.filter((m) => m.id === id),
+    exceptions: state.exceptions.filter((x) => x.eventId === id),
+  });
+  await repo.removeEventCascade(id);
   await mutated();
   return undoer(snapshot);
 }
 
-/** Cambia solo el estado de un evento. Devuelve `undo()`, que restaura el estado anterior (y vuelve a sellar). */
-export async function setEventStatus(id, status) {
+/**
+ * Cambia solo el estado de un evento. Devuelve `undo()`, que restaura el estado anterior (y vuelve a sellar).
+ * Con `occurrenceDate` (fecha original de una ocurrencia de un evento recurrente) solo marca esa ocurrencia: «hecha» es
+ * una excepción `done`; cualquier otro estado la quita. El evento base no cambia.
+ */
+export async function setEventStatus(id, status, occurrenceDate = null) {
   const current = state.events.find((m) => m.id === id);
   if (!current) return async () => {};
+  if (occurrenceDate) {
+    const existing = state.exceptions.find((x) => x.eventId === id && x.date === occurrenceDate && x.kind === 'done');
+    if (status === 'done' && !existing) {
+      const created = {
+        id: newId('x'), eventId: id, date: occurrenceDate, kind: 'done', blockId: null, activityId: null, toDate: null, room: '', start: '', end: '', label: '',
+      };
+      await saveException(created);
+      return async () => { await deleteException(created.id); };
+    }
+    if (status !== 'done' && existing) {
+      await deleteException(existing.id);
+      return async () => { await saveException({ ...existing }); };
+    }
+    return async () => {};
+  }
   const previous = current.status;
   await saveEvent({ ...current, status });
   return async () => {

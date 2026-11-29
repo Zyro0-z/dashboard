@@ -3,6 +3,7 @@
 import { buildDayTimeline } from '../lib/timeline.js';
 import { gymForDate } from '../lib/gym.js';
 import { resolveDay } from '../lib/schedule.js';
+import { eventViewsOn } from '../lib/events.js';
 
 /** @returns {{holiday: object|null, items: object[]}} */
 export function buildDay(date, ctx, nowObj) {
@@ -13,7 +14,7 @@ export function buildDay(date, ctx, nowObj) {
     classes: resolved.classes,
     activities: resolved.activities,
     gym: gymForDate(date, ctx.gymRoutine, ctx.gymDone),
-    events: ctx.events.filter((m) => m.date === date),
+    events: eventViewsOn(date, ctx.events, ctx.exceptions),
   });
   return { holiday: resolved.holiday, items };
 }
