@@ -12,7 +12,7 @@ Versión de datos: **v3** (categorías de usuario, eventos, actividades recurren
 |---|---|
 | `styles/tokens.css` · `styles/layout.css` · `styles/components.css` | `js/*` (incluye `js/lib`, `js/ui`, `js/views`, `js/sync`, `js/seed.js`, `js/boot-theme.js`…) |
 | `assets/icons.svg` (sprite) | `index.html` |
-| `assets/icons/*.png` (iconos de la PWA: 180, 192, 512) | `sw.js` · `manifest.json` · `.nojekyll` · `package.json` · `.gitignore` · `README.md` |
+| `assets/icons/*.png` (iconos de la PWA: 180, 192, 512) y `assets/splash/*.png` (imágenes de arranque de iOS: mismo nombre y tamaño en píxeles) | `sw.js` · `manifest.json` · `.nojekyll` · `package.json` · `.gitignore` · `README.md` |
 | Se pueden **añadir** archivos nuevos en `styles/` o `assets/` (para enlazar un CSS nuevo hace falta `@import` desde un CSS existente) | `styles/debug.css` (**sondas del diagnóstico: NO editable**) · `tests/*` · `DESIGN_CONTRACT.md` |
 
 Reglas de oro:
@@ -23,7 +23,7 @@ Reglas de oro:
 4. Los selectores de estado deben basarse en atributos (`[data-state="..."]`), no en clases: las clases (`.card`, `.chip`, `.btn`, `.segmented`…) son ganchos estáticos del HTML y el JS no las toca.
 5. Cero emojis en toda la UI (texto, `aria-label`, `title`).
 6. Las salidas de los sheets duran hasta **250 ms** (el JS pone `hidden` tras 250 ms): las transiciones de salida deben ser ≤ 250 ms.
-7. **Los bloques `/* WIREFRAME-V2: a sustituir por agy */`** al final de `styles/layout.css` y `styles/components.css` son el esqueleto de esta ronda. Sustitúyelos por el diseño final **conservando las garantías de §2.9 (shell sin hueco inferior) y §2.4 (pie del sheet siempre visible)**. Las reglas anteriores a esos bloques son del diseño anterior y siguen en pie; las que apuntan a `data-type` de hito, `li[data-kind="milestone"]` o `--type-color` ya no coinciden con nada y se pueden borrar.
+7. **Los bloques `/* WIREFRAME-V2: a sustituir por agy */`** (esqueleto de la ronda anterior) **y `/* WIREFRAME-V3: a sustituir por agy */`** al final de `styles/layout.css` (aviso con acción, `#boot-error`, y lo que añada la Ronda 1) y de `styles/components.css` (hero de clase con `--subject-color`) (V3: esqueleto mínimo de la lógica nueva) son provisionales. Sustitúyelos por el diseño final **conservando las garantías de §2.9 (shell sin hueco inferior) y §2.4 (pie del sheet siempre visible)**, y conserva el comportamiento: el botón del aviso debe poder pulsarse y `#boot-error` debe quedar por encima de todo. Las reglas anteriores a esos bloques son del diseño anterior y siguen en pie.
 
 ---
 
@@ -40,7 +40,7 @@ Reglas de oro:
 | `#app` (`<main>`) | `data-view` | `today` · `calendar` · `radar` · `settings` |
 | `#app` | `data-dataset` | `empty` (no hay ninguna asignatura **ni** evento **ni** actividad) · `filled` |
 
-`<head>`: `viewport` = `width=device-width, initial-scale=1, viewport-fit=cover`; `apple-mobile-web-app-capable` y `mobile-web-app-capable` = `yes`. `styles/debug.css` va enlazado en `index.html` y no se importa desde otros CSS.
+`<head>`: `viewport` = `width=device-width, initial-scale=1, viewport-fit=cover`; `apple-mobile-web-app-capable` y `mobile-web-app-capable` = `yes`; `<meta name="referrer" content="no-referrer">`; `theme-color` igual que `theme_color` y `background_color` de `manifest.json` (`#090a0d`, el fondo del tema oscuro); `link rel="apple-touch-startup-image"` provisionales en `assets/splash/` (uno por iPhone actual, con `media` exacta, fondo oscuro + icono; **agy debe rediseñarlas respetando los tamaños en píxeles del nombre de archivo**; no van al precache). `styles/debug.css` va enlazado en `index.html` y no se importa desde otros CSS.
 
 Estructura global (orden DOM):
 
@@ -68,7 +68,8 @@ Quedan prohibidos los ids antiguos `#app-shell` y las referencias a `#app` como 
 | `#update-banner` | `hidden` salvo nueva versión. Hijos: `data-icon="refresh"`, `data-role="text"`, `data-role="reload"` (botón). |
 | `#tabbar` | `role="tablist"`. 4 botones `role="tab"` `data-role="tab"` con `id="tab-today|tab-calendar|tab-radar|tab-settings"`, `data-tab="today|calendar|radar|settings"`, `aria-selected`, `tabindex` (0 el activo, -1 el resto). Hijos: `data-icon="tab-…"` y `data-role="label"` («Hoy», «Calendario», «Próximos», «Ajustes»). Los ids técnicos de la pestaña «Próximos» siguen siendo `radar`. |
 | `#fab-add` | Botón `+` (Quick Add). Hijo `data-icon="add"`. `aria-label="Nuevo evento"`. |
-| `#toast` | `role="status"`. `hidden` + `data-state="open|closed"` + `data-kind="info|error"`. Hijo `data-role="text"`. |
+| `#toast` | `role="status"`. `hidden` + `data-state="open|closed"` + `data-kind="info|error"`. Hijos `data-role="text"` y `<button data-role="action" hidden>` (acción del aviso: «Deshacer», «Recargar»; `hidden` si no hay). Con acción dura 6 s y debe poder pulsarse (no `pointer-events: none`); `ms: 0` lo deja fijo hasta pulsar o hasta otro aviso. |
+| `#boot-error` | `role="alert"`, `hidden` salvo que el arranque falle (módulo que no carga, error de script o 8 s sin arrancar). Hijos `data-role="text"` y `data-role="reload"` (botón «Recargar»: borra la caché de la app, no los datos). Lo gestiona `js/boot-guard.js` (script clásico), independiente de `main.js`. |
 | `#scrim` | `hidden` + `data-state="open|closed"`. Compartido por todos los sheets. |
 
 ### 2.2 Paneles (`role="tabpanel"`, `hidden` los inactivos)
@@ -82,7 +83,7 @@ Quedan prohibidos los ids antiguos `#app-shell` y las referencias a `#app` como 
 | `#today-date` | texto numérico | «Martes, 1 de diciembre» |
 | `#today-holiday` | `hidden` | visible solo si hoy es festivo; hijo `data-role="label"` |
 | `#alert-banner` | `hidden`, `data-state` | `today` · `soon`; hijos `data-role="text"`, `data-role="go"` (→ pestaña Próximos) |
-| `#next-card` | `data-state`, `data-kind`, `data-cat`, `data-emphasis` | `data-state`: `filled` · `empty`. `data-kind`: `class` · `activity` · `gym` · `event` · `none`. `data-cat` (1–12) y `data-emphasis` (`high|normal`) solo con `activity` y `event` (ausentes en el resto). Hijos: `data-role="label"`, `icon` (`data-slot="icon"`), `title`, `meta`, `countdown`, `empty-text`; `data-slot="accent"`. |
+| `#next-card` | `data-state`, `data-kind`, `data-cat`, `data-emphasis`, `data-subject` | `data-state`: `filled` · `empty`. `data-kind`: `class` · `activity` · `gym` · `event` · `none`. `data-cat` (1–12) y `data-emphasis` (`high|normal`) solo con `activity` y `event` (ausentes en el resto). `data-subject` (1–8, color de la asignatura) solo con `class`: el hero debe usar `--subject-color` igual que la tarjeta de esa clase en el timeline (AG-015). Hijos: `data-role="label"`, `icon` (`data-slot="icon"`), `title`, `meta`, `countdown`, `empty-text`; `data-slot="accent"`. |
 | `#timeline` (`<ol>`) | `data-state` | `filled` · `empty` |
 | `#today-empty` | `hidden` | visible si no hay nada programado |
 
@@ -193,6 +194,8 @@ Hijos (`data-role`): `open`, `icon`, `start`, `end`, `allday`, `title`, `subject
 
 **Zonas obligatorias en todos los sheets** (en este orden): `[data-slot="grabber"]`, `[data-role="sheet-header"]` (título + cerrar), `[data-role="sheet-body"]` (**única zona con scroll**; en los formularios es el propio `<form>`), `[data-role="sheet-footer"]` (**siempre visible, nunca dentro del scroll**: error `<p data-role="error" role="alert">` + `.sheet-actions`). Los botones de enviar están en el pie con `type="submit" form="form-…"`.
 
+Los campos con error de validación llevan `aria-invalid="true"` (también los grupos de chips por su `id`) junto al mensaje de `[data-role="error"]`; se quita al editar el campo. Tocar fuera (scrim) o pulsar Escape en un formulario **con cambios** pide confirmación en `#sheet-confirm` («Descartar cambios» con «Seguir editando» / «Descartar»); sin cambios cierra. Borrar un registro no pide confirmación (se ofrece «Deshacer» en el aviso) salvo asignaturas, categorías en uso y operaciones masivas.
+
 Ciclo: **abrir** = se quita `hidden`, `data-state="closed"` un frame y luego `data-state="open"`; **cerrar** = `data-state="closed"` y, a los 250 ms, `hidden`. Escape y el scrim cierran el sheet superior. `#sheet-confirm` y `#sheet-reassign` se apilan sobre otros sheets.
 
 **Teclado de iOS**: `js/ui/viewport.js` mantiene sobre `<html>` las custom properties `--vv-height` y `--vv-offset` (px, numéricas; de `visualViewport`) y pone `data-state="keyboard"` en el sheet abierto mientras el teclado está visible. **`keyboard` sustituye a `open`**: el CSS debe tratarlo como `open` (posición visible) y además ajustar `bottom: calc(var(--vv-offset) * 1px)` y `max-height` con `--vv-height` para que el pie quede sobre el teclado.
@@ -256,7 +259,9 @@ Español, sin emojis: días y meses, estados, cuentas atrás, avisos de nota, me
 | `syncing` | petición en curso | «Sincronizando…» |
 | `pending` | cambios locales sin subir | «Hay cambios pendientes de sincronizar.» |
 | `offline` | sin red | «Sin conexión. Los cambios se subirán cuando vuelva la red.» |
-| `error` | último intento fallido (token, permisos, repo, conflicto, datos remotos, **versión**) | texto del error |
+| `error` | último intento fallido (token, permisos, repo, conflicto, datos remotos, **versión**, límite de GitHub con «Reintento en N min») | texto del error |
+
+En `idle` el mensaje pasa a «Sincronizado. N registro(s) ignorado(s).» si la nube contiene registros inválidos (se apartan y se conservan en la nube; no bloquean). Las subidas automáticas se agrupan (30 s tras la última edición, máx. 1/min; inmediatas al salir de la app o con el botón), así que `pending` puede durar hasta ~1 min.
 
 Prioridad: `syncing` > `error` > `pending` > `offline` > `idle`.
 

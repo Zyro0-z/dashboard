@@ -177,6 +177,11 @@ export async function withDB(fn) {
   try {
     return await fn(await openDB());
   } catch (error) {
+    if (error?.name === 'VersionError') {
+      // Otra pestaña ya subió la base de datos a una versión más nueva que este código: reintentar no sirve.
+      for (const listener of unavailableListeners) listener(error);
+      throw error;
+    }
     if (!CONNECTION_ERRORS.has(error?.name)) throw error;
     dbPromise = null;
     try {

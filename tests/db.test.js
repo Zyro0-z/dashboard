@@ -60,6 +60,18 @@ test('CC-001: si la reapertura también falla, avisa y propaga el error', async 
   assert.equal(idb.dump('dashboard', 'events').length, 2);
 });
 
+test('CC-001: una base de datos de versión MÁS NUEVA (otra pestaña la subió) avisa ya en el primer intento', async () => {
+  await store.saveEvent(event('e1'));
+  const seen = [];
+  const off = db.onDbUnavailable((error) => seen.push(error.name));
+  idb.forceClose();
+  idb.faults.open = () => new DOMException('versión menor', 'VersionError');
+  await assert.rejects(() => store.saveEvent(event('e2')), { name: 'VersionError' });
+  assert.deepEqual(seen, ['VersionError'], 'un aviso, sin reintento inútil');
+  idb.faults.open = null;
+  off();
+});
+
 test('CC-001: un error que no es de conexión (validación, cuota) no se reintenta', async () => {
   let calls = 0;
   idb.faults.put = () => {
