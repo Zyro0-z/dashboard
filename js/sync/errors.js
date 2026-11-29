@@ -25,6 +25,8 @@ export class SyncError extends Error {
     this.name = 'SyncError';
     this.code = code;
     this.fatal = FATAL_CODES.has(code);
+    /** Segundos que pidió esperar GitHub (cabecera Retry-After), solo en 'rate-limit'. */
+    this.retryAfter = null;
   }
 }
 

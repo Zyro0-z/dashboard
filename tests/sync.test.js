@@ -7,111 +7,8 @@ import { countLive, docEquals, emptyDoc, mergeDocs, readRemoteDoc, serializeDoc 
 import { deriveStatus, parseSyncSim } from '../js/lib/syncstate.js';
 import { KEYS, MAX_ATTEMPTS, createSyncEngine } from '../js/sync/engine.js';
 import { validateTarget } from '../js/sync/github.js';
+import { NOW, TOKEN, connectArgs, fakeGithub, fakeLocal, memoryStorage, response, setup, subject } from './helpers/sync-doubles.js';
 
-const NOW = 1_800_000_000_000;
-const TOKEN = 'tok_PRUEBA_no_real_0123456789';
-const subject = (id, updatedAt, extra = {}) => ({ id, name: `Asig ${id}`, code: id.toUpperCase(), color: 1, teacher: '', notes: '', term: 'Q1', updatedAt, ...extra });
-
-// ---------- Dobles de prueba ----------
-
-function memoryStorage() {
-  const map = new Map();
-  return {
-    map,
-    getItem: (k) => (map.has(k) ? map.get(k) : null),
-    setItem: (k, v) => void map.set(k, String(v)),
-    removeItem: (k) => void map.delete(k),
-  };
-}
-
-function response(status, body = null, headers = {}) {
-  const h = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
-  return {
-    status,
-    ok: status >= 200 && status < 300,
-    headers: { get: (k) => h[k.toLowerCase()] ?? null, has: (k) => k.toLowerCase() in h },
-    json: async () => body,
-  };
-}
-
-/** GitHub simulado en memoria: un repo con un único data.json. */
-function fakeGithub({ isPrivate = true, doc = null, token = TOKEN } = {}) {
-  const gh = {
-    isPrivate,
-    file: doc ? { text: serializeDoc(doc), sha: 'sha-1', etag: '"e1"' } : null,
-    counter: 1,
-    requests: [],
-    failPutWith: 0, // nº de 409 forzados
-    networkDown: false,
-    status: null, // fuerza un código en cualquier petición
-    onBeforePut: null,
-  };
-  const commit = (text) => {
-    gh.counter += 1;
-    gh.file = { text, sha: `sha-${gh.counter}`, etag: `"e${gh.counter}"` };
-    return gh.file;
-  };
-  gh.setDoc = (d) => commit(serializeDoc(d));
-  gh.fetch = async (url, init = {}) => {
-    gh.requests.push({ url, init });
-    if (gh.networkDown) throw new TypeError('Failed to fetch');
-    if (gh.status) return response(gh.status, { message: 'forzado' });
-    if (init.headers?.Authorization !== `Bearer ${token}`) return response(401, { message: 'Bad credentials' });
-    const method = init.method ?? 'GET';
-    if (url.endsWith('/contents/data.json')) {
-      if (method === 'GET') {
-        if (!gh.file) return response(404, { message: 'Not Found' });
-        if (init.headers['If-None-Match'] === gh.file.etag) return response(304);
-        return response(200, { type: 'file', encoding: 'base64', sha: gh.file.sha, content: encodeUtf8Base64(gh.file.text).replace(/(.{60})/g, '$1\n') }, { etag: gh.file.etag });
-      }
-      const body = JSON.parse(init.body);
-      gh.onBeforePut?.(body);
-      if (gh.failPutWith > 0) {
-        gh.failPutWith -= 1;
-        return response(409, { message: 'conflict' });
-      }
-      if ((gh.file && body.sha !== gh.file.sha) || (!gh.file && body.sha)) return response(409, { message: 'sha mismatch' });
-      const written = commit(decodeUtf8Base64(body.content));
-      return response(gh.file ? 200 : 201, { content: { sha: written.sha } }, { etag: '"etag-del-put"' });
-    }
-    if (/\/repos\/[^/]+\/[^/]+$/.test(url)) return response(200, { private: gh.isPrivate });
-    return response(404);
-  };
-  return gh;
-}
-
-function fakeLocal(initial = emptyDoc()) {
-  const local = {
-    doc: structuredClone(initial),
-    applied: 0,
-    readDoc: async () => structuredClone(local.doc),
-    applyDoc: async (merged) => {
-      const changed = !docEquals(local.doc, merged);
-      local.doc = structuredClone(merged);
-      if (changed) local.applied += 1;
-      return changed;
-    },
-  };
-  return local;
-}
-
-function setup({ gh = fakeGithub(), local = fakeLocal(), online = true } = {}) {
-  const storage = memoryStorage();
-  const changes = [];
-  let isOnline = online;
-  const engine = createSyncEngine({
-    fetch: gh.fetch,
-    storage,
-    local,
-    nowMs: () => NOW,
-    localStamp: () => '2026-11-29T10:00',
-    isOnline: () => isOnline,
-    onChange: (s) => changes.push(s),
-  });
-  return { gh, local, storage, engine, changes, setOnline: (v) => (isOnline = v) };
-}
-
-const connectArgs = (extra = {}) => ({ owner: 'usuario', repo: 'dashboard-data', token: TOKEN, ...extra });
 
 // ---------- Tests ----------
 
@@ -203,6 +100,7 @@ test('304: no descarga ni sube nada si no hay cambios; sube si hay cambios local
   local.doc.subjects.push(subject('nuevo', NOW - 1));
   t.engine.markDirty();
   assert.equal(t.engine.getState().status, 'pending');
+  t.advance(61_000); // las subidas automáticas esperan el silencio y el mínimo entre subidas (CC-016)
   const pushed = await t.engine.syncNow('auto');
   assert.equal(pushed.pushed, true);
   assert.equal(puts(), putsBefore + 1);
@@ -216,6 +114,7 @@ test('sin red: queda pendiente y se recupera al volver', async () => {
   await t.engine.connect(connectArgs());
   t.local.doc.subjects.push(subject('x', NOW - 1));
   t.engine.markDirty();
+  t.advance(61_000);
 
   t.setOnline(false);
   const offline = await t.engine.syncNow('auto');
@@ -301,7 +200,7 @@ test('sin datos en uno de los lados no se pide confirmación', async () => {
 });
 
 test('data.json remoto inválido: error claro y el remoto no se toca', async () => {
-  for (const text of ['esto no es json', JSON.stringify({ app: 'otra' }), JSON.stringify({ ...emptyDoc(), subjects: [{ id: 'x' }] })]) {
+  for (const text of ['esto no es json', JSON.stringify({ app: 'otra' }), JSON.stringify({ ...emptyDoc(), subjects: [null] })]) { // (un registro con contenido inválido ya no bloquea: CC-004)
     const gh = fakeGithub();
     gh.file = { text, sha: 'sha-x', etag: '"x"' };
     const t = setup({ gh });
@@ -331,6 +230,7 @@ test('el borrado se propaga y el otro dispositivo lo aplica (tombstone)', async 
 
   devA.local.doc.subjects = [{ ...devA.local.doc.subjects[0], deletedAt: NOW - 100, updatedAt: NOW - 100 }];
   devA.engine.markDirty();
+  devA.advance(61_000);
   await devA.engine.syncNow('auto');
   await devB.engine.syncNow('auto');
   assert.equal(countLive(devB.local.doc).subjects, 0);

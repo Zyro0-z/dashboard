@@ -4,7 +4,7 @@
 // Si la URL lleva ?now=YYYY-MM-DDTHH:mm el reloj queda CONGELADO en ese instante
 // (útil para previsualizar estados con capturas estables).
 
-import { dateToDays, formatDate, isValidDate, isValidTime, timeToMinutes } from './dates.js';
+import { formatDate, isValidDate, isValidTime, timeToMinutes } from './dates.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -46,11 +46,11 @@ export function createClock({ search = '', real = realNow, realStamp = realUtcSt
       return { date: base.date, time: base.time, minutes: timeToMinutes(base.time) };
     },
     /**
-     * Epoch en milisegundos para `updatedAt`/`deletedAt` (sincronización). Con ?now= es el instante simulado
-     * (días desde 1970 × 86 400 000 + minutos), así que también queda congelado.
+     * Epoch en milisegundos para `updatedAt`/`deletedAt` (sincronización). SIEMPRE es el tiempo real, también con
+     * ?now=: ese parámetro solo congela lo que se VE (fechas, horas, cuentas atrás). Sellar con un instante simulado
+     * dejaría registros «del futuro» que ganarían a las ediciones de otros dispositivos y purgaría tombstones de más.
      */
     nowMs() {
-      if (simulated) return dateToDays(simulated.date) * 86_400_000 + timeToMinutes(simulated.time) * 60_000;
       return realEpochMs();
     },
     /** Sello UTC para DTSTAMP de .ics ('YYYYMMDDTHHmmssZ'). */

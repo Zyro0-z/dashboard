@@ -1,7 +1,8 @@
 // Servicio de sincronización de la app: conecta el motor con IndexedDB, la red y los disparadores.
 //
-// Disparadores: al abrir, visibilitychange→visible, evento `online`, 3 s (debounce) tras cada mutación local,
-// botón manual y cada 60 s mientras la app esté visible y con conexión.
+// Disparadores: al abrir, visibilitychange→visible, evento `online`, 30 s (debounce) tras cada mutación local,
+// subida inmediata al pasar a segundo plano (visibilitychange→hidden, solo con cambios pendientes), botón manual y
+// cada 60 s mientras la app esté visible y con conexión.
 // Con ?sync=idle|syncing|pending|offline|error la interfaz se SIMULA sin tocar la red ni el almacenamiento.
 
 import { now, nowMs } from '../lib/clock.js';
@@ -11,7 +12,7 @@ import { createSyncEngine } from './engine.js';
 import { SYNC_MESSAGES } from './errors.js';
 import { createLocalAdapter } from './local.js';
 
-const DEBOUNCE_MS = 3000;
+const DEBOUNCE_MS = 30_000; // silencio tras la última edición (el motor además exige ≥ 60 s entre subidas automáticas)
 const POLL_MS = 60_000;
 
 const listeners = new Set();
@@ -55,6 +56,7 @@ function createSimulation(status) {
     connect: async () => notice,
     syncNow: async () => notice,
     disconnect: () => {},
+    hasPending: () => false,
     markDirty: () => {},
     refreshStatus: () => {},
   };
@@ -107,6 +109,7 @@ export const sync = {
   subscribe,
   getState: () => engine.getState(),
   isConnected: () => engine.isConnected(),
+  hasPending: () => engine.hasPending(),
   connect: (options) => engine.connect(options),
   syncNow: (reason) => engine.syncNow(reason),
   disconnect: () => {
@@ -135,6 +138,7 @@ export function startSync() {
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) engine.syncNow('auto');
+    else if (engine.hasPending()) engine.syncNow('flush'); // sube ya lo pendiente antes de que iOS suspenda la app
   });
   window.addEventListener('online', () => engine.syncNow('auto'));
   window.addEventListener('offline', () => engine.refreshStatus());

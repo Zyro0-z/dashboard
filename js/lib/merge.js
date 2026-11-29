@@ -1,13 +1,15 @@
 // Modelo de fusión para la sincronización (lógica pura, sin DOM ni red).
 //
 // Cada registro lleva `updatedAt` (epoch ms, entero). Un borrado es un tombstone: el mismo registro con
-// `deletedAt` (y `updatedAt` = instante del borrado). Gana el `updatedAt` mayor; en empate gana el REMOTO.
-// Los tombstones se purgan a los 90 días.
+// `deletedAt` (y `updatedAt` = instante del borrado). Gana el `updatedAt` mayor; en empate exacto gana,
+// de forma SIMÉTRICA, el tombstone y, si ambos son del mismo tipo, el de mayor `stableStringify` (así el
+// resultado no depende de quién fusiona ni en qué orden). Los tombstones se purgan a los 90 días.
 //
 // Propiedades (verificadas en tests/merge.test.js):
 //  - Idempotente: merge(merge(a, b), b) == merge(a, b) y merge(m, m) == m.
-//  - Conmutativo: merge(a, b) == merge(b, a). Única excepción inherente a «gana el remoto»:
-//    dos registros con EXACTAMENTE el mismo updatedAt pero contenido distinto.
+//  - Conmutativo: merge(a, b) == merge(b, a), también en empates.
+//  - Asociativo con documentos referencialmente completos (cada hijo con su padre en el mismo documento).
+//  - Determinista: los tombstones que crea `reconcile` llevan un sello derivado de los datos, no del reloj.
 //  - No muta las entradas.
 
 import { SYNC_APP_ID, SYNC_SCHEMA_VERSION, TOMBSTONE_RETENTION_DAYS } from './constants.js';
@@ -44,6 +46,9 @@ const VALIDATORS = {
   gymLog: validateGymLog,
 };
 
+/** Problemas de contenido de un registro (los tombstones no se validan). */
+export const recordProblems = (name, record) => (isTombstone(record) ? [] : VALIDATORS[name](record));
+
 // ---------- Registros ----------
 
 export const stampOf = (record) => (Number.isFinite(record?.updatedAt) ? record.updatedAt : 0);
@@ -64,11 +69,21 @@ export const nextStamp = (existing, at) => Math.max(at, stampOf(existing) + 1);
 /** ¿El registro vivo `current` cambió (otra pestaña, sincronización) desde que se leyó con sello `baseStamp`? */
 export const changedSince = (baseStamp, current) => Boolean(current) && !isTombstone(current) && stampOf(current) !== (baseStamp ?? 0);
 
-/** Gana el updatedAt mayor; en empate, el remoto. */
+/** Empate exacto de updatedAt: gana el tombstone; si no, el de mayor representación estable. Simétrico. */
+function tieBreak(a, b) {
+  const aDead = isTombstone(a);
+  if (aDead !== isTombstone(b)) return aDead ? a : b;
+  return stableStringify(a) >= stableStringify(b) ? a : b;
+}
+
+/** Gana el updatedAt mayor; en empate, `tieBreak` (simétrico: merge(a, b) == merge(b, a)). */
 export function mergeRecord(local, remote) {
   if (!local) return remote;
   if (!remote) return local;
-  return stampOf(remote) >= stampOf(local) ? remote : local;
+  const l = stampOf(local);
+  const r = stampOf(remote);
+  if (r !== l) return r > l ? remote : local;
+  return tieBreak(local, remote);
 }
 
 /** Añade `updatedAt` a un registro que no lo tenga (migración IndexedDB v1 → v2). */
@@ -176,20 +191,21 @@ export function mergeCollection(name, localList, remoteList) {
 export function mergePrefs(local, remote) {
   const l = withDefaults({ prefs: local }).prefs.gymUrl;
   const r = withDefaults({ prefs: remote }).prefs.gymUrl;
-  return { gymUrl: r.updatedAt >= l.updatedAt ? r : l };
+  if (r.updatedAt !== l.updatedAt) return { gymUrl: r.updatedAt > l.updatedAt ? r : l };
+  return { gymUrl: r.value >= l.value ? r : l }; // empate: simétrico
 }
 
 /**
- * Si un padre se borró (o no existe), sus hijos vivos pasan a tombstone. Determinista:
- * el instante es el del borrado del padre (o `now` si el padre no aparece).
+ * Si un padre se borró (o no existe), sus hijos vivos pasan a tombstone. DETERMINISTA: el instante es el del
+ * borrado del padre o, si el padre no aparece, el propio `updatedAt` del hijo (nunca el reloj de quien fusiona).
  */
-function reconcile(doc, now) {
+function reconcile(doc) {
   const index = (list) => new Map(list.map((r) => [r.id, r]));
   const liveIn = (map, id) => map.has(id) && !isTombstone(map.get(id));
-  const orphanTime = (map, id) => (map.has(id) && isTombstone(map.get(id)) ? map.get(id).deletedAt : now);
+  const orphanTime = (map, id, record) => (map.has(id) && isTombstone(map.get(id)) ? map.get(id).deletedAt : stampOf(record));
   // Devuelve el registro, o su tombstone si el padre (referenciado por `parentId`) ya no está vivo.
   const settle = (record, parents, parentId) =>
-    isTombstone(record) || liveIn(parents, parentId) ? record : tombstone(record, orphanTime(parents, parentId));
+    isTombstone(record) || liveIn(parents, parentId) ? record : tombstone(record, orphanTime(parents, parentId, record));
 
   const subjects = index(doc.subjects);
   doc.blocks = doc.blocks.map((b) => settle(b, subjects, b.subjectId));
@@ -209,14 +225,14 @@ function reconcile(doc, now) {
  * Fusiona dos documentos y devuelve uno nuevo, normalizado.
  * @param {object} local
  * @param {object} remote
- * @param {{now: number}} options  `now` en ms (para purga y huérfanos)
+ * @param {{now: number}} options  `now` en ms (para la purga de tombstones)
  */
 export function mergeDocs(local, remote, { now }) {
   const l = withDefaults(local);
   const r = withDefaults(remote);
   const out = { app: SYNC_APP_ID, schemaVersion: SYNC_SCHEMA_VERSION };
   for (const name of COLLECTIONS) out[name] = mergeCollection(name, l[name], r[name]);
-  reconcile(out, now);
+  reconcile(out);
   for (const name of COLLECTIONS) {
     out[name] = out[name].filter((rec) => !(isTombstone(rec) && now - rec.deletedAt > RETENTION_MS));
   }
@@ -233,10 +249,17 @@ export function purgeExpired(records, now) {
 
 const MAX_ERRORS = 8;
 
-/** @returns {{ok:boolean, errors:string[], doc:object|null}} */
-export function validateRemoteDoc(raw) {
+/**
+ * Valida un documento remoto.
+ * Errores ESTRUCTURALES (no es el documento de la app, listas ausentes, elementos que no son objetos, claves
+ * ausentes o duplicadas, URL del gimnasio) → no se puede usar nada: `ok:false`.
+ * Con `{ quarantine: true }` los registros que solo fallan en su CONTENIDO (título demasiado largo, valores fuera de
+ * rango, sellos no válidos…) se apartan a `quarantined` (se conservan en la nube, no se aplican) y el resto se usa.
+ * @returns {{ok:boolean, errors:string[], doc:object|null, quarantined:object, quarantinedCount:number}}
+ */
+export function validateRemoteDoc(raw, { quarantine = false } = {}) {
   const errors = [];
-  const fail = () => ({ ok: false, errors: errors.slice(0, MAX_ERRORS), doc: null });
+  const fail = () => ({ ok: false, errors: errors.slice(0, MAX_ERRORS), doc: null, quarantined: {}, quarantinedCount: 0 });
 
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     errors.push('El contenido no es un objeto JSON.');
@@ -252,9 +275,13 @@ export function validateRemoteDoc(raw) {
   for (const name of COLLECTIONS) if (!Array.isArray(raw[name])) errors.push(`Falta la lista «${name}».`);
   if (errors.length) return fail();
 
+  const quarantined = {};
+  let quarantinedCount = 0;
+  const clean = { ...raw };
   for (const name of COLLECTIONS) {
     const key = KEY_FIELD[name];
     const seen = new Set();
+    const kept = [];
     raw[name].forEach((record, index) => {
       const label = `${name}[${index}]`;
       if (!record || typeof record !== 'object' || Array.isArray(record)) {
@@ -262,19 +289,30 @@ export function validateRemoteDoc(raw) {
         return;
       }
       const id = record[key];
-      if (id === undefined || id === null || id === '') errors.push(`${label}: falta «${key}».`);
-      else if (seen.has(id)) errors.push(`${label}: «${key}» duplicado.`);
-      seen.add(id);
-      if (record.updatedAt !== undefined && !(Number.isInteger(record.updatedAt) && record.updatedAt >= 0)) {
-        errors.push(`${label}: updatedAt no válido.`);
+      if (id === undefined || id === null || id === '') {
+        errors.push(`${label}: falta «${key}».`);
+        return;
       }
-      if (record.deletedAt !== undefined && !Number.isInteger(record.deletedAt)) errors.push(`${label}: deletedAt no válido.`);
-      if (name === 'gymLog' && !isValidDate(record.date)) errors.push(`${label}: fecha no válida.`);
-      if (!isTombstone(record)) {
-        const problems = VALIDATORS[name](record);
-        if (problems.length) errors.push(`${label}: ${problems[0]}`);
+      if (seen.has(id)) {
+        errors.push(`${label}: «${key}» duplicado.`);
+        return;
+      }
+      seen.add(id);
+      const problems = [];
+      if (record.updatedAt !== undefined && !(Number.isInteger(record.updatedAt) && record.updatedAt >= 0)) problems.push('updatedAt no válido.');
+      if (record.deletedAt !== undefined && !Number.isInteger(record.deletedAt)) problems.push('deletedAt no válido.');
+      if (name === 'gymLog' && !isValidDate(record.date)) problems.push('fecha no válida.');
+      if (!problems.length && !isTombstone(record)) problems.push(...VALIDATORS[name](record));
+      if (!problems.length) {
+        kept.push(record);
+      } else if (quarantine) {
+        (quarantined[name] ??= []).push(record);
+        quarantinedCount += 1;
+      } else {
+        errors.push(`${label}: ${problems[0]}`);
       }
     });
+    clean[name] = kept;
   }
 
   const gymUrl = raw.prefs?.gymUrl;
@@ -284,7 +322,52 @@ export function validateRemoteDoc(raw) {
   }
   if (errors.length) return fail();
 
-  return { ok: true, errors: [], doc: normalizeDoc(raw) };
+  return { ok: true, errors: [], doc: normalizeDoc(clean), quarantined, quarantinedCount };
+}
+
+/** Une `doc` con los registros en cuarentena (solo los que no tienen ya un registro válido con su misma clave). */
+function withQuarantine(doc, quarantined) {
+  const out = { ...doc };
+  let kept = 0;
+  for (const name of COLLECTIONS) {
+    const key = KEY_FIELD[name];
+    const present = new Set(out[name].map((r) => r[key]));
+    const extra = (quarantined[name] ?? []).filter((r) => !present.has(r[key]));
+    kept += extra.length;
+    out[name] = [...out[name], ...extra];
+  }
+  return { doc: normalizeDoc(out), kept };
+}
+
+/** El documento remoto tal como está en la nube: lo válido más lo que se apartó. */
+export const rebuildRemoteDoc = (remoteDoc, quarantined = {}) => withQuarantine(remoteDoc, quarantined).doc;
+
+/**
+ * Documento a SUBIR: lo fusionado sin los registros locales que no pasan la validación (en su lugar, la versión
+ * válida de la nube si existe) y CON los registros en cuarentena de la nube (no se pierden). Un registro válido
+ * local sustituye a uno en cuarentena con su misma clave (reparación).
+ * @returns {{doc:object, ignored:number}} ignored = registros inválidos sin sincronizar (locales + en cuarentena)
+ */
+export function buildUploadDoc(merged, remoteDoc, quarantined = {}) {
+  const out = { ...merged };
+  let rejected = 0;
+  for (const name of COLLECTIONS) {
+    const key = KEY_FIELD[name];
+    const remoteByKey = new Map(remoteDoc[name].map((r) => [r[key], r]));
+    const list = [];
+    for (const record of merged[name]) {
+      if (recordProblems(name, record).length === 0) {
+        list.push(record);
+        continue;
+      }
+      rejected += 1;
+      const fallback = remoteByKey.get(record[key]);
+      if (fallback) list.push(fallback);
+    }
+    out[name] = list;
+  }
+  const { doc, kept } = withQuarantine(out, quarantined);
+  return { doc, ignored: rejected + kept };
 }
 
 /**
@@ -297,12 +380,12 @@ export function readRemoteDoc(raw) {
   try {
     return readRemoteDocUnsafe(raw);
   } catch {
-    return { tooNew: false, migrated: false, version: null, doc: null, ok: false, errors: ['El contenido tiene una estructura no válida.'] };
+    return { tooNew: false, migrated: false, version: null, doc: null, quarantined: {}, quarantinedCount: 0, ok: false, errors: ['El contenido tiene una estructura no válida.'] };
   }
 }
 
 function readRemoteDocUnsafe(raw) {
-  const base = { tooNew: false, migrated: false, version: null, doc: null };
+  const base = { tooNew: false, migrated: false, version: null, doc: null, quarantined: {}, quarantinedCount: 0 };
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { ...base, ok: false, errors: ['El contenido no es un objeto JSON.'] };
   }
@@ -316,7 +399,7 @@ function readRemoteDocUnsafe(raw) {
     if (missing) return { ...base, ok: false, version, errors: [`Falta la lista «${missing}».`] };
     const shape = firstNonObject(raw, V2_COLLECTIONS);
     if (shape) return { ...base, ok: false, version, errors: [shape] };
-    return { ...validateRemoteDoc(migrateDocV2ToV3(raw)), tooNew: false, migrated: true, version };
+    return { ...validateRemoteDoc(migrateDocV2ToV3(raw), { quarantine: true }), tooNew: false, migrated: true, version };
   }
-  return { ...validateRemoteDoc(raw), tooNew: false, migrated: false, version };
+  return { ...validateRemoteDoc(raw, { quarantine: true }), tooNew: false, migrated: false, version };
 }
