@@ -252,7 +252,7 @@ test('JS: las subvistas de settings.js coinciden con las páginas del HTML', () 
 });
 
 test('sheets: cabecera, cuerpo y pie en cada uno; el pie queda fuera del cuerpo con scroll', () => {
-  const ids = ['sheet-quickadd', 'sheet-event', 'sheet-subject', 'sheet-block', 'sheet-activity', 'sheet-exception', 'sheet-category', 'sheet-reassign', 'sheet-confirm', 'sheet-sync'];
+  const ids = ['sheet-quickadd', 'sheet-event', 'sheet-subject', 'sheet-block', 'sheet-activity', 'sheet-exception', 'sheet-category', 'sheet-reassign', 'sheet-confirm', 'sheet-sync', 'sheet-ics'];
   for (const id of ids) {
     const sheet = sheetOf(id);
     assert.ok(sheet, `falta #${id}`);

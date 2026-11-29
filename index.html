@@ -400,6 +400,8 @@
                 <div><dt>Última copia</dt><dd id="last-backup" data-state="none">Nunca</dd></div>
               </dl>
               <button type="button" id="btn-export-ics" class="btn"><span data-icon="download"></span><span>Exportar .ics</span></button>
+              <button type="button" id="btn-import-ics" class="btn"><span data-icon="upload"></span><span>Importar .ics</span></button>
+              <input id="input-import-ics" type="file" accept="text/calendar,.ics" hidden>
               <button type="button" id="btn-export-backup" class="btn"><span data-icon="download"></span><span>Exportar backup</span></button>
               <button type="button" id="btn-import-backup" class="btn"><span data-icon="upload"></span><span>Importar backup</span></button>
               <input id="input-import-file" type="file" accept="application/json,.json" hidden>
@@ -923,6 +925,48 @@
     </div>
   </footer>
 </section>
+
+<!-- Importar .ics: vista previa con recuentos y mapeo de categorías (data-result: ready | empty) -->
+<section id="sheet-ics" class="sheet" role="dialog" aria-modal="true" aria-labelledby="ics-title" data-state="closed" hidden>
+  <span data-slot="grabber" aria-hidden="true"></span>
+  <header class="sheet-header" data-role="sheet-header">
+    <h2 id="ics-title">Importar calendario</h2>
+    <button type="button" class="icon-btn" data-role="close" aria-label="Cerrar"><span data-icon="close"></span></button>
+  </header>
+  <div class="sheet-body" data-role="sheet-body">
+    <p data-role="ics-name" data-slot="subtitle" hidden></p>
+    <dl data-role="ics-counts"></dl>
+    <div class="field" data-role="ics-mapping-field" hidden>
+      <span class="field-label" id="ics-map-label">Categorías</span>
+      <ul data-role="ics-mapping" class="list" aria-labelledby="ics-map-label"></ul>
+    </div>
+    <ul data-role="ics-invalid" hidden></ul>
+  </div>
+  <footer class="sheet-footer" data-role="sheet-footer">
+    <p data-role="error" role="alert" hidden></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn" data-role="cancel">Cancelar</button>
+      <button type="button" class="btn btn-primary" data-role="confirm">Importar</button>
+    </div>
+  </footer>
+</section>
+
+<!-- Fila de recuento de la vista previa del .ics (data-kind: events | duplicates | cancelled | invalid | recurring | multi | allday | exceptions | converted | truncated | expanded | unsupported) -->
+<template id="tpl-ics-count">
+  <div data-role="root" data-kind="">
+    <dt data-role="label" data-slot="label"></dt>
+    <dd data-role="value" data-slot="value" data-numeric></dd>
+  </div>
+</template>
+
+<!-- Fila de mapeo de categoría del .ics -->
+<template id="tpl-ics-map">
+  <li data-role="root" data-matched="">
+    <span data-role="name" data-slot="title"></span>
+    <span data-role="count" data-slot="badge" data-numeric></span>
+    <select data-role="target" aria-label="Categoría"></select>
+  </li>
+</template>
 
 <!-- Confirmación (data-variant: default | danger | alert) -->
 <section id="sheet-confirm" class="sheet" role="dialog" aria-modal="true" aria-labelledby="confirm-title" data-state="closed" data-variant="default" hidden>

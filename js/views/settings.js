@@ -334,6 +334,14 @@ function initDataButtons() {
     await importBackup(file);
   });
 
+  const icsInput = byId('input-import-ics');
+  byId('btn-import-ics').addEventListener('click', () => icsInput.click());
+  icsInput.addEventListener('change', async () => {
+    const file = icsInput.files?.[0];
+    icsInput.value = '';
+    if (file) await openers.icsImport(file, byId('btn-import-ics'));
+  });
+
   byId('btn-seed').addEventListener('click', async (event) => {
     if (sync.isConnected()) {
       showToast('No con sincronización.', { kind: 'error' });

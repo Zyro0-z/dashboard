@@ -116,3 +116,9 @@ export const TOMBSTONE_RETENTION_DAYS = 90;
 /** Límites del archivo de cuatrimestres. */
 export const ARCHIVE_DIR = 'archive';
 export const ARCHIVE_MAX_BYTES = 900_000;
+
+// Importación de .ics (CC-038)
+export const ICS_MAX_BYTES = 1_000_000;
+export const ICS_MAX_EVENTS = 2000;
+/** Ocurrencias que se expanden como eventos sueltos cuando la regla no cabe en «repetir» (diaria, varios días a la semana…). */
+export const ICS_MAX_EXPANDED = 100;

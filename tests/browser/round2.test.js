@@ -131,3 +131,32 @@ test('CC-043: duplicar, guardar plantilla y crear desde plantilla en Quick Add',
   noErrors(errors);
   await context.close();
 });
+
+test('CC-038: importar .ics: vista previa con recuentos, duplicados por UID y nada ejecutado', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage();
+  const ics = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0',
+    'BEGIN:VEVENT', 'UID:a@x', 'SUMMARY:Reunion', 'DTSTART:20310601T090000', 'DTEND:20310601T100000', 'CATEGORIES:Examen', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:b@x', 'SUMMARY:<img src=x onerror=window.__pwned=1>', 'DTSTART;VALUE=DATE:20310610', 'DTEND;VALUE=DATE:20310613', 'RRULE:FREQ=YEARLY', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:c@x', 'SUMMARY:Cancelada', 'DTSTART:20310601T090000', 'STATUS:CANCELLED', 'END:VEVENT',
+    'END:VCALENDAR', '',
+  ].join('\r\n');
+  await page.click('#tab-settings');
+  await page.click('#settings [data-role="row"][data-target="data"]');
+  await page.setInputFiles('#input-import-ics', { name: 'cal.ics', mimeType: 'text/calendar', buffer: Buffer.from(ics) });
+  await page.waitForSelector('#sheet-ics[data-state="open"]');
+  const counts = await page.$$eval('#sheet-ics [data-role="ics-counts"] > [data-kind]', (rows) => Object.fromEntries(rows.map((r) => [r.dataset.kind, r.querySelector('[data-role="value"]').textContent])));
+  assert.deepEqual([counts.events, counts.cancelled, counts.recurring, counts.multi], ['2', '1', '1', '1']);
+  await page.click('#sheet-ics [data-role="confirm"]');
+  await page.waitForFunction(() => document.getElementById('sheet-ics').dataset.state !== 'open');
+  const events = await read(page, 'events');
+  assert.equal(events.length, 2);
+  assert.equal(await page.evaluate(() => window.__pwned), undefined);
+  // Segunda importación del mismo archivo: todo son duplicados, nada que importar.
+  await page.setInputFiles('#input-import-ics', { name: 'cal.ics', mimeType: 'text/calendar', buffer: Buffer.from(ics) });
+  await page.waitForSelector('#sheet-ics[data-state="open"]');
+  assert.equal(await page.locator('#sheet-ics [data-role="confirm"]').isDisabled(), true);
+  assert.equal(await page.locator('#sheet-ics[data-state="open"]').getAttribute('data-state'), 'open');
+  noErrors(errors);
+  await context.close();
+});

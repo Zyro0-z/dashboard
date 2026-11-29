@@ -67,6 +67,33 @@ export function dateOfMs(ms) {
   return formatDate({ y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() });
 }
 
+const pad2 = (n) => String(n).padStart(2, '0');
+
+/** Fecha y hora locales del dispositivo de un instante (epoch ms): { date: 'YYYY-MM-DD', time: 'HH:MM' }. */
+export function localOfMs(ms) {
+  const d = new Date(ms);
+  return { date: formatDate({ y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }), time: `${pad2(d.getHours())}:${pad2(d.getMinutes())}` };
+}
+
+/** Fecha y hora «de pared» UTC de un instante (cálculo con zonas, sin depender de la del dispositivo). */
+export function utcWallOfMs(ms) {
+  const d = new Date(ms);
+  return { date: formatDate({ y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() }), time: `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}` };
+}
+
+/** Minutos al este de UTC de una zona IANA en un instante; null si la zona no existe. */
+export function zoneOffsetMinutes(tz, ms) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+    }).formatToParts(new Date(ms));
+    const get = (type) => Number(parts.find((p) => p.type === type).value);
+    return Math.round((Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second')) - ms) / 60_000);
+  } catch {
+    return null;
+  }
+}
+
 const defaultClock = createClock({ search: typeof location !== 'undefined' ? location.search : '' });
 
 export const now = defaultClock.now;

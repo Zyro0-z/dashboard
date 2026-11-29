@@ -238,6 +238,20 @@ export async function deleteTemplate(id) {
   return undoer(snapshot);
 }
 
+/** Importa eventos (con sus excepciones por ocurrencia). `undo()` los vuelve a borrar. */
+export async function importEvents(items) {
+  const events = items.map((i) => i.event);
+  const exceptions = items.flatMap((i) => i.exceptions);
+  await repo.putMany('events', events);
+  await repo.putMany('exceptions', exceptions);
+  await mutated();
+  const snapshot = snapshotOf({ events, exceptions });
+  return async () => {
+    await repo.kill(snapshot);
+    await mutated();
+  };
+}
+
 export async function saveCategory(category) {
   await repo.put('categories', category);
   await mutated();

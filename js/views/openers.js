@@ -14,4 +14,6 @@ export const openers = {
   exception: () => {},
   /** (category|null, trigger) */
   category: () => {},
+  /** (file: File, trigger) abre la vista previa de importación de un .ics */
+  icsImport: () => {},
 };
