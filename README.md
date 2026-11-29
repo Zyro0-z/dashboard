@@ -65,8 +65,8 @@ gimnasio, festivos y periodos ya terminados).
 - El **contenido** de cada archivo va en su propio fichero `archive/<id>.json` del repositorio de datos. Es inmutable (el
   id es único): nunca hay conflicto de fusión, se sube una vez y los demás dispositivos lo descargan.
 - Lo archivado sale de los almacenes vivos como un **tombstone delgado** (solo la clave, los sellos y `archiveId`):
-  propaga el borrado a los demás dispositivos sin dejar el contenido en `data.json`, y la papelera lo ignora. No se purga
-  mientras exista el archivo.
+  propaga el borrado a los demás dispositivos sin dejar el contenido en `data.json`, y la papelera lo ignora. Caduca a
+  los 90 días como cualquier otro borrado; el contenido sigue en el archivo.
 - **Orden de subida:** primero se suben los `archive/<id>.json` pendientes y solo después `data.json`. Si falla la
   subida de un archivo, `data.json` no se escribe y nada queda apuntando a un contenido que no existe. Un fichero de
   archivo huérfano en la nube (subido pero sin índice porque el segundo paso falló) es inofensivo: no lo lee nadie y se
@@ -74,7 +74,7 @@ gimnasio, festivos y periodos ya terminados).
 - **Versión:** cada contenido lleva `schemaVersion`; la guardia de versión de `data.json` (ahora v4) ya impide que un
   cliente antiguo llegue a los archivos. Un cliente v3 **no escribe** sobre datos v4: se le pide actualizar.
 - **Restaurar** devuelve los registros a sus almacenes (comprobando que existen sus padres) y quita el archivo;
-  **Eliminar** descarta el archivo. Un archivo no cabe si pesa más de 900 kB: se divide por cuatrimestre.
+  **Eliminar** descarta el archivo. Un archivo de más de 900 kB se rechaza («Elige un periodo menor») para no pasarse del límite de 1 MB.
 - El backup completo incluye el índice y el contenido de los archivos.
 
 ## Sincronizar entre dispositivos (opcional)
