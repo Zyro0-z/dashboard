@@ -6,7 +6,9 @@ import { categoryOf, categoryUsage, nextCategoryOrder, sortCategories } from '..
 import {
   CATEGORY_COLORS, CATEGORY_ICONS, CATEGORY_ICON_LABELS, CLASS_TYPE_LABELS,
 } from '../lib/constants.js';
-import { now } from '../lib/clock.js';
+import { now, utcStamp } from '../lib/clock.js';
+import { alarmFromPref, buildEventICS } from '../lib/ics.js';
+import { shareOrDownload } from '../ui/share.js';
 import { baseOf } from '../lib/events.js';
 import { duplicateEvent, templateFromEvent } from '../lib/templates.js';
 import { changedSince } from '../lib/merge.js';
@@ -196,6 +198,20 @@ export function initEventForm() {
     await removeUndoable(sheet, 'sheet-event', () => store.deleteEvent(draft.id), 'Evento eliminado.');
   });
 
+  // «Añadir al Calendario»: .ics de ESTE evento (con sus excepciones si es recurrente) y la alarma configurada.
+  role(sheet, 'add-calendar').addEventListener('click', async () => {
+    const source = store.state.events.find((r) => r.id === draft?.id);
+    if (!source) return;
+    const { subjects, categories, exceptions, prefs } = store.state;
+    const content = buildEventICS(source, { subjects, categories, exceptions }, { stamp: utcStamp(), alarmMin: alarmFromPref(prefs.alarmMin) });
+    if (!content) {
+      showToast('Sin fecha.', { kind: 'error' });
+      return;
+    }
+    const result = await shareOrDownload({ filename: `${source.id}.ics`, mime: 'text/calendar', content });
+    if (result !== 'cancelled') showToast(result === 'shared' ? 'Compartido.' : 'Descargado.');
+  });
+
   // Duplicar: guarda la copia (pendiente, misma fecha) y la deja abierta para cambiarle lo que haga falta.
   let reopen = () => {};
   role(sheet, 'duplicate').addEventListener('click', async () => {
@@ -298,6 +314,7 @@ export function initEventForm() {
     showFormErrors(sheet, form, 'event', []);
     setVisible(role(sheet, 'delete'), existing);
     setVisible(role(sheet, 'duplicate'), existing);
+    setVisible(role(sheet, 'add-calendar'), existing && existingEvent.date !== null);
     setVisible(role(sheet, 'save-template'), existing);
     openSheet('sheet-event', { trigger });
     categories.reveal();

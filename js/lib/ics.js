@@ -71,6 +71,9 @@ const RDATE_YEARS = 5;
 const stamp = (date, time) => (time ? `${compactDate(date)}T${compactTime(time)}` : compactDate(date));
 
 /** TRIGGER de una alarma que salta `min` minutos antes (0 = a la hora del evento). */
+/** Preferencia (`alarmMin`, -1 = sin alarma) → valor para buildICS (null = sin alarma). */
+export const alarmFromPref = (value) => (typeof value === 'number' && value >= 0 ? value : null);
+
 export function alarmTrigger(min) {
   if (!min) return 'PT0S';
   if (min % 1440 === 0) return `-P${min / 1440}D`;

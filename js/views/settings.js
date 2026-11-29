@@ -13,7 +13,7 @@ import {
 import { capitalize, formatShortDate, WEEKDAY_NAMES } from '../lib/dates.js';
 import { formatNumber, parseDecimal } from '../lib/format.js';
 import { gymStreak, gymWeek, routineDay } from '../lib/gym.js';
-import { buildICS } from '../lib/ics.js';
+import { alarmFromPref, buildICS } from '../lib/ics.js';
 import { isValidUrl, validateGymDay } from '../lib/model.js';
 import { getPersistence, onPersistence } from '../db/persistence.js';
 import { loadLastBackup, saveLastBackup } from '../db/prefs.js';
@@ -59,6 +59,7 @@ const SYNC_LABELS = {
 const EXCEPTION_ICON = { cancel: 'cancelled', move: 'moved', holiday: 'holiday' };
 
 let backupDaysChoice = null;
+let alarmChoice = null;
 let themeChoice;
 let termChoice;
 const gymRows = new Map(); // weekday → { row, training } (se crean una vez para no perder el foco al escribir)
@@ -329,6 +330,7 @@ function initTargets() {
 // ---------- Datos ----------
 
 function initDataButtons() {
+  alarmChoice = bindChoice(byId('alarm-options'), 'alarmMin', { onChange: (v) => store.setPref('alarmMin', Number(v)) });
   backupDaysChoice = bindChoice(byId('backup-days'), 'backupDays', { onChange: (v) => store.setPref('backupDays', Number(v)) });
 
   byId('btn-export-ics').addEventListener('click', async () => {
@@ -337,7 +339,7 @@ function initDataButtons() {
       showToast('Sin eventos.', { kind: 'error' });
       return;
     }
-    const content = buildICS(events, { subjects, categories, exceptions: store.state.exceptions }, { stamp: utcStamp(), alarmMin: store.state.prefs.alarmMin });
+    const content = buildICS(events, { subjects, categories, exceptions: store.state.exceptions }, { stamp: utcStamp(), alarmMin: alarmFromPref(store.state.prefs.alarmMin) });
     const result = await shareOrDownload({ filename: `eventos-${now().date}.ics`, mime: 'text/calendar', content });
     if (result !== 'cancelled') showToast(result === 'shared' ? 'Compartido.' : 'Descargado.');
   });
@@ -617,6 +619,7 @@ export function renderSettings() {
   const { prefs } = store.state;
 
   backupDaysChoice?.set(String(prefs.backupDays));
+  alarmChoice?.set(String(prefs.alarmMin));
   themeChoice.set(prefs.theme);
   termChoice.set(prefs.activeTerm);
   renderSummaries(ctx);

@@ -89,7 +89,9 @@ export const PASS_GRADE = 5;
 export const DEFAULT_TARGETS = [7, 9];
 
 /** Avisos previos (minutos) de los .ics exportados; 0 = sin aviso. */
-export const ALARM_OPTIONS = [0, 15, 60, 1440, 2880];
+/** Minutos de antelación de la alarma de los .ics exportados; -1 = sin alarma. */
+export const ALARM_OFF = -1;
+export const ALARM_OPTIONS = [ALARM_OFF, 0, 15, 60, 1440, 2880];
 export const DEFAULT_ALARM_MIN = 1440;
 /** Días sin exportar una copia antes de avisar (0 = nunca avisar). */
 export const BACKUP_DAYS_OPTIONS = [0, 7, 14, 30, 60, 90];

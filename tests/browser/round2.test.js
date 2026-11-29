@@ -296,3 +296,23 @@ test('CC-047: aviso de copia: sin copia reciente aparece en Hoy, se descarta y s
   noErrors(errors);
   await context.close();
 });
+
+test('CC-036 fase 1: «Añadir al Calendario» exporta el .ics del evento con la alarma elegida', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage();
+  const soon = await page.evaluate(async () => (await import('/js/lib/dates.js')).addDays((await import('/js/lib/clock.js')).now().date, 2));
+  await act(page, 'saveEvent', EVENT('e1', { title: 'Cita', date: soon, time: '10:00' }));
+  await page.click('#tab-settings');
+  await page.click('#settings [data-role="row"][data-target="data"]');
+  await page.click('#alarm-options [data-value="15"]');
+  await page.click('#tab-radar');
+  await page.locator('#radar-list > li [data-role="open"]').first().click();
+  await page.waitForSelector('#sheet-event[data-state="open"]');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#sheet-event [data-role="add-calendar"]')]);
+  const text = await (await import('node:fs/promises')).readFile(await download.path(), 'utf8');
+  assert.match(text, /BEGIN:VEVENT/);
+  assert.match(text, /TRIGGER:-PT15M/);
+  assert.equal((text.match(/BEGIN:VEVENT/g) ?? []).length, 1);
+  assert.match(download.suggestedFilename(), /^e1\.ics$/);
+  noErrors(errors);
+  await context.close();
+});

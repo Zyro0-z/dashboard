@@ -465,6 +465,17 @@
                   <button type="button" class="chip" data-role="chip" data-group="backupDays" data-value="90" aria-pressed="false">90 d</button>
                 </div>
               </div>
+              <div class="field">
+                <span class="field-label" id="alarm-label">Alarma .ics</span>
+                <div id="alarm-options" class="chips" role="group" aria-labelledby="alarm-label">
+                  <button type="button" class="chip" data-role="chip" data-group="alarmMin" data-value="-1" aria-pressed="false">No</button>
+                  <button type="button" class="chip" data-role="chip" data-group="alarmMin" data-value="0" aria-pressed="false">A la hora</button>
+                  <button type="button" class="chip" data-role="chip" data-group="alarmMin" data-value="15" aria-pressed="false">15 min</button>
+                  <button type="button" class="chip" data-role="chip" data-group="alarmMin" data-value="60" aria-pressed="false">1 h</button>
+                  <button type="button" class="chip" data-role="chip" data-group="alarmMin" data-value="1440" aria-pressed="false">1 d</button>
+                  <button type="button" class="chip" data-role="chip" data-group="alarmMin" data-value="2880" aria-pressed="false">2 d</button>
+                </div>
+              </div>
               <button type="button" id="btn-export-ics" class="btn"><span data-icon="download"></span><span>Exportar .ics</span></button>
               <button type="button" id="btn-import-ics" class="btn"><span data-icon="upload"></span><span>Importar .ics</span></button>
               <input id="input-import-ics" type="file" accept="text/calendar,.ics" hidden>
@@ -696,6 +707,7 @@
   <footer class="sheet-footer" data-role="sheet-footer">
     <p data-role="error" role="alert" hidden></p>
     <div class="sheet-actions">
+      <button type="button" class="btn" data-role="add-calendar"><span data-icon="download"></span><span>Calendario</span></button>
       <button type="button" class="btn" data-role="duplicate"><span data-icon="add"></span><span>Duplicar</span></button>
       <button type="button" class="btn" data-role="save-template"><span data-icon="edit"></span><span>Plantilla</span></button>
       <button type="button" class="btn btn-danger" data-role="delete"><span data-icon="trash"></span><span>Eliminar</span></button>

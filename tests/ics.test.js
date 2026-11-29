@@ -155,3 +155,13 @@ test('sin fecha no se exporta; la alarma es configurable o se omite', () => {
   assert.deepEqual(at(2880), ['TRIGGER:-P2D']);
   assert.deepEqual(at(null), []);
 });
+
+test('alarma configurable: preferencia -1 = sin alarma; evento suelto con su alarma y sin fecha → null', async () => {
+  const { alarmFromPref, buildEventICS } = await import('../js/lib/ics.js');
+  assert.deepEqual([-1, 0, 15, 1440, undefined].map(alarmFromPref), [null, 0, 15, 1440, null]);
+  const one = buildEventICS(base({ id: 'solo' }), refs, { stamp, alarmMin: 60 });
+  assert.equal(grab(one, /^BEGIN:VEVENT/).length, 1);
+  assert.deepEqual(grab(one, /^TRIGGER/), ['TRIGGER:-PT1H']);
+  assert.equal(buildEventICS(base({ id: 'u', date: null }), refs, { stamp }), null);
+  assert.deepEqual(grab(buildEventICS(base({ id: 'h', status: 'done' }), refs, { stamp }), /^TRIGGER/), [], 'un evento hecho no avisa');
+});
