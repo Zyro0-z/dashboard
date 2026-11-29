@@ -6,9 +6,10 @@ import { categoryMap, sortCategories } from '../lib/categories.js';
 import { filterByTerm, filterEventsByTerm } from '../lib/schedule.js';
 import { loadPrefs, savePref, savePrefs, writeGymUrlFromRemote } from '../db/prefs.js';
 import * as repo from '../db/repo.js';
-import { now } from '../lib/clock.js';
+import { now, nowMs } from '../lib/clock.js';
 import { startOfMonth } from '../lib/dates.js';
 import { createTabSync } from './tabsync.js';
+import { TRASH_STORES, entrySnapshot, trashEntries } from '../lib/trash.js';
 
 export const state = {
   subjects: [],
@@ -249,6 +250,31 @@ export async function clearData() {
   state.prefs = { ...state.prefs, gymUrl: '' };
   savePrefs(state.prefs);
   await mutated();
+}
+
+// ---------- Papelera ----------
+
+/** Entradas de la papelera (borrados de los últimos 90 días, con sus cascadas). */
+export async function loadTrash() {
+  return trashEntries(await repo.loadAllRaw(), nowMs());
+}
+
+/** Restaura una entrada con sus dependientes. Devuelve `undo()`: vuelve a borrarla. */
+export async function restoreFromTrash(entry) {
+  const snapshot = entrySnapshot(entry);
+  await repo.restore(snapshot);
+  await mutated();
+  return async () => {
+    await repo.kill(snapshot);
+    await mutated();
+  };
+}
+
+/** Vacía la papelera: ya no se puede restaurar nada (los borrados se siguen propagando). */
+export async function emptyTrash() {
+  const emptied = await repo.emptyTrash(TRASH_STORES);
+  await mutated();
+  return emptied;
 }
 
 // ---------- Preferencias ----------

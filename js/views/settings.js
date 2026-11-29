@@ -6,7 +6,7 @@
 
 import { buildBackup, validateBackup } from '../lib/backup.js';
 import { categoryOf } from '../lib/categories.js';
-import { now, utcStamp } from '../lib/clock.js';
+import { dateOfMs, now, utcStamp } from '../lib/clock.js';
 import {
   CLASS_TYPE_LABELS, EMPHASIS_LABELS, EXCEPTION_LABELS, TERM_LABELS, THEME_LABELS,
 } from '../lib/constants.js';
@@ -28,10 +28,11 @@ import { guarded } from '../ui/guard.js';
 import { confirmDialog } from '../ui/sheets.js';
 import { shareOrDownload } from '../ui/share.js';
 import { showToast } from '../ui/toast.js';
+import { entryTitle } from '../lib/trash.js';
 import { renderDiagnostics } from './diagnostics.js';
 import { openers } from './openers.js';
 
-export const SUBVIEWS = ['home', 'subjects', 'schedule', 'exceptions', 'categories', 'gym', 'appearance', 'grades', 'sync', 'data', 'diagnostics'];
+export const SUBVIEWS = ['home', 'subjects', 'schedule', 'exceptions', 'categories', 'gym', 'appearance', 'grades', 'sync', 'trash', 'data', 'diagnostics'];
 const TITLES = {
   home: 'Ajustes',
   subjects: 'Asignaturas',
@@ -42,6 +43,7 @@ const TITLES = {
   appearance: 'Apariencia',
   grades: 'Notas',
   sync: 'Sincronización',
+  trash: 'Papelera',
   data: 'Datos',
   diagnostics: 'Diagnóstico',
 };
@@ -72,6 +74,7 @@ export function showSubview(name) {
   byId('settings-title').textContent = TITLES[name];
   byId('app-scroll').scrollTop = 0;
   if (name === 'diagnostics') renderDiagnostics();
+  if (name === 'trash') renderTrash();
 }
 
 export const resetSettings = () => showSubview('home');
@@ -122,6 +125,7 @@ export function initSettings() {
   byId('btn-add-activity').addEventListener('click', (e) => openers.activity(null, e.currentTarget));
   byId('btn-add-exception').addEventListener('click', (e) => openers.exception(null, e.currentTarget));
   byId('btn-add-category').addEventListener('click', (e) => openers.category(null, e.currentTarget));
+  initTrash();
 
   initGymRoutine();
   initGymUrl();
@@ -129,6 +133,80 @@ export function initSettings() {
   initDataButtons();
   onPersistence(() => renderDataStatus());
   showSubview('home');
+}
+
+// ---------- Papelera ----------
+
+const KIND_LABELS = {
+  subjects: 'Asignatura', blocks: 'Clase', activities: 'Actividad', events: 'Evento', categories: 'Categoría',
+  templates: 'Plantilla', examPeriods: 'Exámenes', exceptions: 'Excepción',
+};
+let trashEntries = [];
+let trashSeq = 0;
+
+function initTrash() {
+  byId('btn-empty-trash').addEventListener('click', async (event) => {
+    if (!trashEntries.length) return;
+    const ok = await confirmDialog({
+      title: 'Vaciar papelera',
+      message: '¿Vaciar la papelera? No se podrá restaurar nada.',
+      details: [`${trashEntries.length} elementos`],
+      confirmLabel: 'Vaciar',
+      variant: 'danger',
+      trigger: event.currentTarget,
+    });
+    if (!ok) return;
+    const result = await guarded(() => store.emptyTrash(), 'No se pudo vaciar.');
+    if (result.ok) {
+      showToast('Vacía.');
+      await renderTrash();
+    }
+  });
+}
+
+/** Carga (asíncrono) y pinta la papelera; también refresca el contador del inicio. */
+export async function renderTrash() {
+  const seq = (trashSeq += 1);
+  let entries;
+  try {
+    entries = await store.loadTrash();
+  } catch (error) {
+    console.error(error);
+    return;
+  }
+  if (seq !== trashSeq) return; // llegó otra carga más reciente
+  trashEntries = entries;
+  const home = role(byId('settings'), 'settings-page');
+  const row = roles(home, 'row').find((r) => r.dataset.target === 'trash');
+  if (row) setText(row, 'value', entries.length ? String(entries.length) : '');
+  const ctx = store.context();
+  const subjectName = (id) => store.state.subjects.find((s) => s.id === id)?.code ?? '';
+  byId('trash-list').replaceChildren(
+    ...entries.map((entry) => {
+      const r = entry.record;
+      const category = entry.store === 'events' || entry.store === 'activities' || entry.store === 'templates'
+        ? categoryOf(ctx.categoriesById, r.categoryId)
+        : entry.store === 'categories' ? r : null;
+      const li = clone('tpl-trash-row');
+      setData(li, { kind: entry.store, cat: category?.color, subject: entry.store === 'subjects' ? r.color : null });
+      setIcon(role(li, 'icon'), category?.icon ?? '');
+      role(li, 'icon').hidden = !category;
+      setText(li, 'title', entryTitle(entry, { subjectName }));
+      setText(li, 'kind', KIND_LABELS[entry.store]);
+      setText(li, 'date', formatShortDate(dateOfMs(entry.deletedAt)));
+      setText(li, 'count', `+${entry.members.length}`);
+      role(li, 'count').hidden = entry.members.length === 0;
+      role(li, 'restore').addEventListener('click', async () => {
+        const result = await guarded(() => store.restoreFromTrash(entry), 'No se pudo restaurar.');
+        if (!result.ok) return;
+        showToast('Restaurado.', { action: { label: 'Deshacer', onClick: async () => { await result.value(); await renderTrash(); } } });
+        await renderTrash();
+      });
+      return li;
+    }),
+  );
+  setVisible(byId('trash-empty'), entries.length === 0);
+  setVisible(byId('btn-empty-trash'), entries.length > 0);
 }
 
 // ---------- Gimnasio ----------
@@ -481,6 +559,7 @@ export function renderSettings() {
   renderExceptions(ctx);
   renderCategories(ctx);
   renderGymRoutine();
+  renderTrash();
 
   const urlInput = byId('gym-url');
   if (document.activeElement !== urlInput) {

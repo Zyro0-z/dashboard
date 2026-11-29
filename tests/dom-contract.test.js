@@ -229,14 +229,14 @@ test('shell: #shell contiene #app-scroll (con <main id="app">) y #tabbar como he
 
 test('Ajustes: subvistas, páginas y botón de volver', () => {
   const pages = [...html.matchAll(/data-role="settings-page" data-page="([^"]+)"( hidden)?/g)];
-  assert.deepEqual(pages.map((m) => m[1]), ['home', 'subjects', 'schedule', 'exceptions', 'categories', 'gym', 'appearance', 'grades', 'sync', 'data', 'diagnostics']);
+  assert.deepEqual(pages.map((m) => m[1]), ['home', 'subjects', 'schedule', 'exceptions', 'categories', 'gym', 'appearance', 'grades', 'sync', 'trash', 'data', 'diagnostics']);
   assert.equal(pages[0][2], undefined, 'home visible');
   assert.ok(pages.slice(1).every((m) => m[2]), 'el resto oculto');
   assert.match(html, /<div id="settings" data-subview="home">/);
   assert.match(html, /<button type="button" id="settings-back"[^>]*hidden/);
   assert.ok(idsInHtml.has('settings-title'));
   const targets = [...html.matchAll(/data-role="row" data-target="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(targets.sort(), ['appearance', 'categories', 'data', 'diagnostics', 'exceptions', 'grades', 'gym', 'schedule', 'subjects', 'sync']);
+  assert.deepEqual(targets.sort(), ['appearance', 'categories', 'data', 'diagnostics', 'exceptions', 'grades', 'gym', 'schedule', 'subjects', 'sync', 'trash']);
   const first = html.match(/<div data-role="settings-page" data-page="home">([\s\S]*?)<!-- Asignaturas -->/)[1];
   assert.ok((first.match(/data-role="group"/g) ?? []).length >= 3);
   for (const m of first.matchAll(/<button[^>]*data-role="row"[\s\S]*?<\/button>/g)) {

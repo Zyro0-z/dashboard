@@ -2721,3 +2721,9 @@ input[type="checkbox"] {
 /* WIREFRAME-V3: a sustituir por agy */
 /* AG-015: el hero de una clase adopta el color de su asignatura (data-subject lo pone today.js). */
 #next-card[data-kind="class"] { --hero-color: var(--subject-color, var(--accent)); }
+
+/* Papelera (Ronda 2) */
+#trash-list > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 10px 12px; }
+#trash-list > li > [data-slot="title"] { grid-column: 2; }
+#trash-list > li > [data-role="restore"] { grid-column: 3; grid-row: 1 / span 2; }
+#trash-list > li > [data-slot="meta"], #trash-list > li > [data-slot="time"], #trash-list > li > [data-slot="badge"] { grid-column: 2; font-size: 0.8125rem; opacity: 0.7; }

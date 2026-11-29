@@ -331,6 +331,24 @@ export async function emptyTrash(stores) {
   });
 }
 
+/** Vuelve a borrar (tombstone) lo de un snapshot: es el «deshacer» de una restauración de la papelera. */
+export async function kill(snapshot) {
+  const at = nowMs();
+  const names = Object.keys(snapshot).filter((name) => snapshot[name]?.length);
+  if (!names.length) return;
+  return withDB(async (db) => {
+    const tx = db.transaction(names, 'readwrite');
+    for (const name of names) {
+      const os = tx.objectStore(name);
+      for (const record of snapshot[name]) {
+        const existing = await req(os.get(record[KEY_FIELD[name]]));
+        if (existing && !isTombstone(existing)) os.put(tombstoneAt(existing, at));
+      }
+    }
+    await done(tx);
+  });
+}
+
 // ---------- Archivo ----------
 
 export async function getArchiveBody(id) {

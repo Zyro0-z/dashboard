@@ -52,6 +52,7 @@ const PRECACHE = [
   './js/lib/model.js',
   './js/lib/schedule.js',
   './js/lib/syncstate.js',
+  './js/lib/trash.js',
   './js/lib/timeline.js',
   './js/lib/urgency.js',
   './js/state/day.js',

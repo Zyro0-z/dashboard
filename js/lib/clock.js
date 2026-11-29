@@ -61,6 +61,12 @@ export function createClock({ search = '', real = realNow, realStamp = realUtcSt
   };
 }
 
+/** Fecha local 'YYYY-MM-DD' de un instante en epoch ms (para mostrar cuándo se borró algo). */
+export function dateOfMs(ms) {
+  const d = new Date(ms);
+  return formatDate({ y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() });
+}
+
 const defaultClock = createClock({ search: typeof location !== 'undefined' ? location.search : '' });
 
 export const now = defaultClock.now;

@@ -172,7 +172,7 @@
 
       <!-- ======================= AJUSTES ======================= -->
       <section id="panel-settings" class="view" role="tabpanel" aria-labelledby="tab-settings" hidden>
-        <!-- data-subview: home | subjects | schedule | exceptions | categories | gym | appearance | grades | sync | data | diagnostics -->
+        <!-- data-subview: home | subjects | schedule | exceptions | categories | gym | appearance | grades | sync | trash | data | diagnostics -->
         <div id="settings" data-subview="home">
           <header class="view-header" data-role="settings-header">
             <button type="button" id="settings-back" class="icon-btn" aria-label="Volver" hidden><span data-icon="chevron-left"></span></button>
@@ -232,6 +232,12 @@
                 <span data-slot="icon" data-icon="sync"></span>
                 <span data-slot="label">Sincronización</span>
                 <span data-slot="value" data-role="value"></span>
+                <span data-slot="chevron" data-icon="chevron-right"></span>
+              </button>
+              <button type="button" data-role="row" data-target="trash">
+                <span data-slot="icon" data-icon="trash"></span>
+                <span data-slot="label">Papelera</span>
+                <span data-slot="value" data-role="value" data-numeric></span>
                 <span data-slot="chevron" data-icon="chevron-right"></span>
               </button>
               <button type="button" data-role="row" data-target="data">
@@ -354,6 +360,16 @@
               </div>
               <button type="button" id="btn-sync-open" class="btn"><span data-icon="key"></span><span>Configurar</span></button>
             </section>
+          </div>
+
+          <!-- Papelera -->
+          <div data-role="settings-page" data-page="trash" hidden>
+            <ul id="trash-list" class="list"></ul>
+            <div id="trash-empty" class="empty" data-state="empty" hidden>
+              <span data-icon="trash"></span>
+              <p>Vacía</p>
+            </div>
+            <button type="button" id="btn-empty-trash" class="btn btn-danger"><span data-icon="trash"></span><span>Vaciar</span></button>
           </div>
 
           <!-- Datos -->
@@ -1108,6 +1124,19 @@
     <input type="time" data-role="time">
     <span data-slot="label">Entreno</span>
     <button type="button" role="switch" aria-checked="false" data-role="training" aria-label="Entreno"></button>
+  </li>
+</template>
+
+<!-- Fila de la papelera. data-kind: subjects|blocks|activities|events|categories|templates|examPeriods|exceptions -->
+<template id="tpl-trash-row">
+  <li data-role="root" data-kind="" data-cat="" data-subject="">
+    <span data-slot="accent" aria-hidden="true"></span>
+    <span data-role="icon" data-slot="icon" data-icon=""></span>
+    <span data-role="title" data-slot="title"></span>
+    <span data-role="kind" data-slot="meta"></span>
+    <span data-role="date" data-slot="time" data-numeric></span>
+    <span data-role="count" data-slot="badge" data-numeric hidden></span>
+    <button type="button" class="btn" data-role="restore"><span data-icon="refresh"></span><span>Restaurar</span></button>
   </li>
 </template>
 
