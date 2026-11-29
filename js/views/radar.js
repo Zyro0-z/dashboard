@@ -6,9 +6,12 @@ import { STATUSES, STATUS_LABELS } from '../lib/constants.js';
 import { now } from '../lib/clock.js';
 import { formatShortDate } from '../lib/dates.js';
 import { formatNumber } from '../lib/format.js';
+import { attendanceLevel, percent, termSummary } from '../lib/charts.js';
 import { subjectGrade } from '../lib/grades.js';
+import { attendanceTotals, gradeEvolution } from '../lib/stats.js';
 import { radarInstances, undatedEvents } from '../lib/events.js';
 import { bindChoice } from '../ui/chips.js';
+import { renderRing, renderSparkline, renderWeightBar } from '../ui/charts.js';
 import { limitRadar, sortRadar } from '../lib/urgency.js';
 import * as store from '../state/store.js';
 import { byId, clone, role, roles, setData, setText, setVar, setVisible } from '../ui/dom.js';
@@ -129,6 +132,7 @@ function renderRow({ event: m, urgency, text }, ctx) {
 function renderGrades(ctx) {
   const graded = gradedEvents(ctx.events.filter((e) => e.date), ctx.categories);
   const cards = [];
+  const rows = [];
   for (const subject of ctx.termSubjects) {
     const list = graded.filter((m) => m.subjectId === subject.id);
     if (!list.length) continue;
@@ -140,7 +144,12 @@ function renderGrades(ctx) {
     setText(card, 'accumulated', formatNumber(g.accumulated));
     setText(card, 'graded', `${formatNumber(g.gradedWeight)} %`);
     setText(card, 'remaining', `${formatNumber(g.remainingWeight)} %`);
-    setVar(role(card, 'bar'), '--grade-pct', Math.max(0, Math.min(100, Math.round(g.accumulated * 10))));
+    renderRing(role(card, 'ring'), { pct: percent(g.accumulated, 10), label: `Acumulada ${formatNumber(g.accumulated)} de 10`, state: g.state });
+    renderWeightBar(role(card, 'bar'), list, `Pesos: evaluado ${formatNumber(g.gradedWeight)} %`);
+    const evolution = gradeEvolution(list);
+    const evolutionEl = role(card, 'evolution');
+    evolutionEl.hidden = evolution.length < 2;
+    if (evolution.length >= 2) renderSparkline(evolutionEl, evolution, `Evolución: ${evolution.map((p) => formatNumber(p.grade)).join(', ')}`);
 
     const message = role(card, 'message');
     let text = '';
@@ -163,10 +172,51 @@ function renderGrades(ctx) {
       }),
     );
     cards.push(card);
+    rows.push(g);
   }
   byId('grades-list').replaceChildren(...cards);
-  // El bloque solo existe si hay algo que calcular.
-  setVisible(byId('grades-section'), cards.length > 0);
+  renderTermSummary(rows);
+  const attendance = renderAttendance(ctx);
+  // El bloque solo existe si hay algo que enseñar (notas o asistencia).
+  setVisible(byId('grades-section'), cards.length > 0 || attendance > 0);
+}
+
+function renderTermSummary(rows) {
+  const box = byId('grades-summary');
+  const summary = termSummary(rows);
+  setVisible(box, rows.length > 0);
+  setData(box, { state: rows.length ? 'filled' : 'empty' });
+  setText(box, 'average', summary.average === null ? '—' : formatNumber(Math.round(summary.average * 100) / 100));
+  setText(box, 'passed', String(summary.passed));
+  setText(box, 'open', String(summary.open));
+  setText(box, 'risk', String(summary.risk));
+  renderRing(role(box, 'ring'), {
+    pct: summary.average === null ? 0 : percent(summary.average, 10),
+    label: summary.average === null ? 'Sin media' : `Media ${formatNumber(Math.round(summary.average * 100) / 100)} de 10`,
+  });
+}
+
+/** Tarjetas de asistencia de las asignaturas del cuatrimestre con alguna marca. Devuelve cuántas pinta. */
+function renderAttendance(ctx) {
+  const totals = new Map(attendanceTotals(store.state.attendance).map((t) => [t.subjectId, t]));
+  const cards = [];
+  for (const subject of ctx.termSubjects) {
+    const t = totals.get(subject.id);
+    if (!t || t.attended + t.absent === 0) continue;
+    const rate = t.attended / (t.attended + t.absent);
+    const card = clone('tpl-attendance-card');
+    setData(card, { subject: subject.color, level: attendanceLevel(rate) });
+    setText(card, 'title', subject.name);
+    setText(card, 'code', subject.code);
+    setText(card, 'attended', String(t.attended));
+    setText(card, 'absent', String(t.absent));
+    setText(card, 'rate', `${Math.round(rate * 100)} %`);
+    renderRing(role(card, 'ring'), { pct: Math.round(rate * 100), label: `Asistencia ${Math.round(rate * 100)} %`, state: attendanceLevel(rate) });
+    cards.push(card);
+  }
+  byId('attendance-list').replaceChildren(...cards);
+  setVisible(byId('attendance-title'), cards.length > 0);
+  return cards.length;
 }
 
 export function renderRadar() {

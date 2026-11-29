@@ -490,3 +490,65 @@ test('bloque 8: Hoy: franja de 3 KPIs (eventos, evento importante con cuenta atr
   noErrors(errors);
   await context.close();
 });
+
+test('bloque 9: notas y estadísticas: anillo, barra de pesos, evolución, resumen del cuatrimestre y asistencia, sin colores en línea', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage({ viewport: { width: 390, height: 800 }, query: '?now=2031-05-07T12:00' });
+  await page.evaluate(async () => {
+    const { generateSeed } = await import('/js/seed.js');
+    const { now } = await import('/js/lib/clock.js');
+    const store = await import('/js/state/store.js');
+    const { prefs, ...data } = generateSeed(now());
+    const subject = data.subjects.find((s) => s.term === prefs.activeTerm) ?? data.subjects[0];
+    await store.replaceData(
+      { ...data, subjects: [subject], blocks: data.blocks.filter((b) => b.subjectId === subject.id), events: [], exceptions: [], attendance: [] },
+      { activeTerm: prefs.activeTerm },
+    );
+  });
+  const info = await page.evaluate(async () => {
+    const store = await import('/js/state/store.js');
+    const subject = store.context().termSubjects[0];
+    const cats = store.state.categories.filter((c) => c.graded);
+    for (const [i, [title, weight, grade, date]] of [['Parcial', 30, 8, '2031-04-01'], ['Práctica', 20, 4, '2031-04-15'], ['Final', 50, null, '2031-06-20']].entries()) {
+      await store.saveEvent({ id: `g${i}`, title, categoryId: cats[0].id, date, time: null, endTime: null, endDate: null, repeat: null, place: '', notes: '', status: 'pending', subjectId: subject.id, weight, grade, checklist: [] });
+    }
+    const block = store.state.blocks.find((b) => b.subjectId === subject.id);
+    for (const [k, attended] of [[0, true], [1, true], [2, false]]) await store.setAttendance({ blockId: block.id, subjectId: subject.id, date: `2031-04-0${k + 1}` }, attended);
+    return { subjectId: subject.id };
+  });
+  assert.ok(info.subjectId);
+  await page.click('#tab-radar');
+  await page.click('#grades-toggle');
+  await page.waitForSelector('#grades-panel:not([hidden])');
+
+  const card = page.locator('#grades-list > article').first();
+  assert.equal(await card.locator('[data-chart="ring"]').count(), 1);
+  assert.equal(await card.locator('[data-chart="weights"] [data-part="segment"]').count(), 3, 'dos hechos/pendientes + final');
+  const states = await card.locator('[data-chart="weights"] [data-part="segment"]').evaluateAll((els) => els.map((e) => [e.dataset.state, e.dataset.level ?? null]));
+  assert.deepEqual(states, [['graded', 'high'], ['graded', 'low'], ['pending', null]]);
+  assert.equal(await card.locator('[data-chart="spark"] [data-part="dot"]').count(), 2);
+  assert.equal(await card.locator('[data-chart="spark"] [data-part="line"]').count(), 1);
+  const pct = await card.locator('[data-chart="ring"]').evaluate((el) => el.style.getPropertyValue('--pct'));
+  assert.equal(pct, '32', 'acumulada 3,2 de 10');
+
+  const summary = page.locator('#grades-summary');
+  assert.equal(await summary.getAttribute('data-state'), 'filled');
+  assert.equal(await summary.locator('[data-chart="ring"]').count(), 1);
+  assert.equal(await page.evaluate(() => document.getElementById('attendance-title').hidden), false);
+  assert.equal(await page.locator('#attendance-list > article').count(), 1);
+  assert.equal(await page.locator('#attendance-list [data-role="rate"]').first().textContent(), '67 %');
+  assert.equal(await page.locator('#attendance-list > article').first().getAttribute('data-level'), 'low');
+
+  // Sin colores ni estilos en línea dentro de los SVG (solo la custom property --pct del anillo).
+  const offenders = await page.evaluate(() =>
+    [...document.querySelectorAll('#grades-panel svg, #grades-panel svg *')].flatMap((el) => {
+      const bad = [];
+      for (const attr of ['fill', 'stroke', 'color', 'stop-color', 'class']) if (el.hasAttribute(attr)) bad.push(`${el.tagName}[${attr}]`);
+      const style = el.getAttribute('style');
+      if (style && !/^--pct: \d+;?$/.test(style.trim())) bad.push(`${el.tagName}[style=${style}]`);
+      return bad;
+    }),
+  );
+  assert.deepEqual(offenders, []);
+  noErrors(errors);
+  await context.close();
+});

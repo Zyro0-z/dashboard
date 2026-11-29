@@ -880,3 +880,38 @@ html[data-density-mode="compact"] { --space-2: 6px; --space-3: 9px; --space-4: 1
 #gym-week [data-role="gym-week-days"] > li[data-state="done"] { background: var(--success-soft); border-color: var(--success); color: var(--success); }
 #gym-week [data-role="gym-week-days"] > li[data-state="missed"] { border-color: var(--danger); color: var(--danger); }
 #gym-week [data-role="gym-week-days"] > li[data-today="yes"] { box-shadow: 0 0 0 2px var(--accent); }
+
+/* WIREFRAME-V3: a sustituir por agy (ronda 3 · bloque 9: notas y estadísticas; SVG generado por JS, sin colores en línea) */
+#grades-summary[hidden], #attendance-title[hidden], [data-role="evolution"][hidden] { display: none; }
+#grades-summary { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) 0; }
+#grades-summary [data-slot="value"] { margin: 0; font-size: var(--fs-2xl); font-weight: var(--fw-semibold); }
+#grades-summary dl { display: flex; gap: var(--space-4); margin: 0 0 0 auto; }
+#grades-summary dl > div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+#grades-summary dt { font-size: var(--fs-xs); color: var(--text-secondary); }
+#grades-summary dd { margin: 0; font-size: var(--fs-l); font-weight: var(--fw-semibold); }
+#grades-summary [data-kind="risk"] dd { color: var(--danger); }
+#grades-summary [data-kind="passed"] dd { color: var(--success); }
+[data-chart] { display: block; overflow: visible; color: var(--accent); }
+[data-chart="ring"] { width: 56px; height: 56px; }
+[data-chart="ring"] [data-part="track"], [data-chart="ring"] [data-part="value"] { fill: none; stroke-width: 4; }
+[data-chart="ring"] [data-part="track"] { stroke: var(--border-hairline); }
+[data-chart="ring"] [data-part="value"] { stroke: var(--subject-color, currentColor); stroke-linecap: round; stroke-dasharray: var(--pct, 0) 100; transform: rotate(-90deg); transform-origin: 50% 50%; }
+[data-chart="ring"][data-state="low"] [data-part="value"], [data-chart="ring"][data-state="overweight"] [data-part="value"] { stroke: var(--danger); }
+[data-chart="ring"][data-state="ok"] [data-part="value"] { stroke: var(--subject-color, var(--accent)); }
+[data-chart="weights"] { width: 100%; height: 8px; border-radius: var(--radius-pill); }
+[data-chart="weights"] [data-part="segment"] { stroke: var(--bg); stroke-width: 1; vector-effect: non-scaling-stroke; }
+[data-chart="weights"] [data-state="pending"] { fill: var(--border-strong); }
+[data-chart="weights"] [data-state="free"] { fill: var(--surface-subtle); }
+[data-chart="weights"] [data-level="low"] { fill: var(--danger); }
+[data-chart="weights"] [data-level="mid"] { fill: var(--warning); }
+[data-chart="weights"] [data-level="high"] { fill: var(--success); }
+[data-chart="spark"] { width: 100%; height: 40px; }
+[data-chart="spark"] [data-part="pass"] { stroke: var(--border-strong); stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+[data-chart="spark"] [data-part="line"] { fill: none; stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+[data-chart="spark"] [data-part="dot"] { fill: currentColor; }
+[data-chart="spark"] [data-level="low"] { fill: var(--danger); }
+[data-chart="spark"] [data-level="mid"] { fill: var(--warning); }
+[data-chart="spark"] [data-level="high"] { fill: var(--success); }
+[data-role="root"][data-plan] [data-role="bar"] { height: auto; background: none; overflow: visible; }
+[data-role="root"][data-plan] [data-role="bar"]::after { content: none; }
+[data-role="root"][data-level="low"] [data-role="rate"] { color: var(--danger); }

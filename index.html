@@ -236,7 +236,19 @@
             </button>
           </h2>
           <div id="grades-panel" hidden>
+            <!-- Resumen del cuatrimestre (data-state=filled|empty) -->
+            <section id="grades-summary" data-state="empty" aria-label="Resumen" hidden>
+              <span data-role="ring" data-slot="chart"></span>
+              <p data-role="average" data-slot="value" data-numeric></p>
+              <dl>
+                <div data-kind="passed"><dt>Aprobadas</dt><dd data-role="passed" data-numeric></dd></div>
+                <div data-kind="open"><dt>En curso</dt><dd data-role="open" data-numeric></dd></div>
+                <div data-kind="risk"><dt>En riesgo</dt><dd data-role="risk" data-numeric></dd></div>
+              </dl>
+            </section>
             <div id="grades-list"></div>
+            <h3 id="attendance-title" hidden>Asistencia</h3>
+            <div id="attendance-list"></div>
           </div>
         </section>
       </section>
@@ -1598,12 +1610,27 @@
       <h3 data-role="title" data-slot="title"></h3>
       <span data-role="code" data-slot="subtitle"></span>
     </header>
+    <span data-role="ring" data-slot="chart"></span>
     <p><span>Acumulada</span> <span data-role="accumulated" data-numeric></span></p>
-    <div data-role="bar" data-slot="progress" aria-hidden="true"></div>
+    <div data-role="bar" data-slot="progress"></div>
     <p><span>Evaluado</span> <span data-role="graded" data-numeric></span></p>
     <p><span>Restante</span> <span data-role="remaining" data-numeric></span></p>
     <p data-role="message" hidden></p>
     <ul data-role="targets"></ul>
+    <div data-role="evolution" data-slot="chart" hidden></div>
+  </article>
+</template>
+<template id="tpl-attendance-card">
+  <article data-role="root" class="card" data-subject="" data-level="">
+    <span data-slot="accent" aria-hidden="true"></span>
+    <header>
+      <h3 data-role="title" data-slot="title"></h3>
+      <span data-role="code" data-slot="subtitle"></span>
+    </header>
+    <span data-role="ring" data-slot="chart"></span>
+    <p><span>Asistidas</span> <span data-role="attended" data-numeric></span></p>
+    <p><span>Faltas</span> <span data-role="absent" data-numeric></span></p>
+    <p data-role="rate" data-numeric></p>
   </article>
 </template>
 <template id="tpl-grade-target">

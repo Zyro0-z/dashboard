@@ -111,6 +111,8 @@ const PRECACHE = [
   './js/lib/onboarding.js',
   './js/views/onboarding.js',
   './js/lib/summary.js',
+  './js/lib/charts.js',
+  './js/ui/charts.js',
 ];
 
 const scopeUrl = new URL(self.registration.scope);
