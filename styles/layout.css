@@ -469,15 +469,13 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
 
 #toast {
   position: fixed;
-  left: calc(env(safe-area-inset-left) + var(--space-4));
-  right: calc(env(safe-area-inset-right) + var(--space-4));
+  left: 50%;
   top: calc(env(safe-area-inset-top) + var(--space-3));
   z-index: 80;
-  max-width: 440px;
-  margin-inline: auto;
-  padding: var(--space-3) var(--space-4);
+  max-width: calc(100vw - var(--space-6));
+  padding: 10px var(--space-4);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-pill);
   background: var(--surface-sheet);
   -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(180%);
   backdrop-filter: blur(var(--blur-surface)) saturate(180%);
@@ -486,8 +484,11 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
   font-size: var(--fs-s);
   font-weight: var(--fw-medium);
   text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   opacity: 0;
-  transform: translateY(-10px);
+  transform: translate(-50%, -10px);
   transition:
     opacity var(--dur-base) var(--ease-out),
     transform var(--dur-base) var(--ease-out);
@@ -496,7 +497,7 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
 
 #toast[data-state="open"] {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate(-50%, 0);
 }
 
 #toast[data-kind="error"] {

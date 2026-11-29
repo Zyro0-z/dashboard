@@ -618,7 +618,6 @@ li[data-urgency] [data-role="icon"] {
   margin-top: 2px;
   color: var(--text-tertiary);
   font-size: var(--fs-xs);
-  text-decoration: line-through;
 }
 
 /* Badges semánticos */
@@ -1020,9 +1019,10 @@ li[data-kind="gym"] [data-role="toggle"][aria-pressed="true"] {
   min-width: 0;
 }
 
-/* En Radar, los filtros hacen scroll horizontal fluido tipo iOS */
+/* En Radar, los 4 chips de tipo caben en una línea limpia en 390px */
 #radar-filters .chips {
   flex-wrap: nowrap;
+  gap: 6px;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
@@ -1032,6 +1032,17 @@ li[data-kind="gym"] [data-role="toggle"][aria-pressed="true"] {
 
 #radar-filters .chips::-webkit-scrollbar {
   display: none;
+}
+
+#radar-filters .chip {
+  gap: 4px;
+  padding: 0 9px;
+  font-size: 12.5px;
+}
+
+#radar-filters .chip .icon {
+  width: 14px;
+  height: 14px;
 }
 
 .chip {
@@ -1179,8 +1190,8 @@ li[data-urgency] > [data-role="open"] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
-  padding: var(--space-3) var(--space-3) var(--space-3) calc(var(--space-3) + 4px);
+  gap: 5px 6px;
+  padding: 11px 10px 11px 14px;
   border: 0;
   background: transparent;
   text-align: left;
@@ -1305,7 +1316,7 @@ li[data-urgency] > [data-role="status-btn"] {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  min-width: 72px;
+  min-width: 68px;
   min-height: var(--hit-min);
   padding: var(--space-2) var(--space-1);
   border: 0;
