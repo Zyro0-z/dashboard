@@ -40,8 +40,11 @@ export function initTabs(callback, { reselect = () => {} } = {}) {
     tab.addEventListener('click', () => setView(tab.dataset.tab));
     tab.addEventListener('keydown', (event) => {
       const index = VIEWS.indexOf(tab.dataset.tab);
-      if (event.key === 'ArrowRight') setView(VIEWS[(index + 1) % VIEWS.length], { focus: true });
-      else if (event.key === 'ArrowLeft') setView(VIEWS[(index + VIEWS.length - 1) % VIEWS.length], { focus: true });
+      const vertical = byId('tabbar').getAttribute('aria-orientation') === 'vertical';
+      const next = vertical ? 'ArrowDown' : 'ArrowRight';
+      const prev = vertical ? 'ArrowUp' : 'ArrowLeft';
+      if (event.key === next) setView(VIEWS[(index + 1) % VIEWS.length], { focus: true });
+      else if (event.key === prev) setView(VIEWS[(index + VIEWS.length - 1) % VIEWS.length], { focus: true });
       else return;
       event.preventDefault();
     });

@@ -526,6 +526,44 @@
     </button>
   </nav>
 
+  <!-- Panel de detalle (solo en escritorio, data-layout="regular"): día seleccionado o evento seleccionado -->
+  <aside id="detail-pane" data-state="empty" data-kind="day" aria-label="Detalle" hidden>
+    <header data-role="detail-header">
+      <button type="button" data-role="detail-back" class="icon-btn" aria-label="Volver al día" hidden><span data-icon="chevron-left"></span></button>
+      <h2 data-role="detail-title" data-slot="title" data-numeric></h2>
+      <button type="button" data-role="detail-add" class="icon-btn" aria-label="Añadir"><span data-icon="add"></span></button>
+    </header>
+    <div data-role="detail-day">
+      <div data-role="holiday" class="notice" data-state="holiday" hidden>
+        <span data-icon="holiday"></span>
+        <span data-role="holiday-label"></span>
+      </div>
+      <div data-role="period" class="notice" data-state="period" hidden>
+        <span data-icon="exam"></span>
+        <span data-role="period-label"></span>
+      </div>
+      <ol data-role="detail-list" class="timeline"></ol>
+      <div data-role="empty" class="empty" data-state="empty" hidden>
+        <span data-icon="empty-calendar"></span>
+        <p>Sin eventos</p>
+      </div>
+    </div>
+    <article data-role="detail-event" class="card" data-cat="" data-emphasis="" data-status="" data-subject="" hidden>
+      <span data-slot="accent" aria-hidden="true"></span>
+      <span data-role="event-icon" data-slot="icon" data-icon=""></span>
+      <h3 data-role="event-title" data-slot="title"></h3>
+      <p data-role="event-type" data-slot="meta"></p>
+      <p data-role="event-subject" data-slot="subtitle" hidden></p>
+      <p data-role="event-when" data-slot="time" data-numeric></p>
+      <p data-role="event-place" data-slot="meta" hidden></p>
+      <p data-role="event-notes" hidden></p>
+      <p data-role="event-grade" data-numeric hidden></p>
+      <p data-role="event-progress" data-slot="progress" data-numeric hidden></p>
+      <p data-role="event-status" data-slot="badge"></p>
+      <button type="button" class="btn" data-role="event-edit"><span data-icon="edit"></span><span>Editar</span></button>
+    </article>
+  </aside>
+
   <button type="button" id="fab-add" aria-label="Nuevo evento"><span data-icon="add"></span></button>
 </div>
 

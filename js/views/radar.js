@@ -16,7 +16,9 @@ import { STATUS_ICON, catAttrs } from '../ui/daylist.js';
 import { guarded } from '../ui/guard.js';
 import { setIcon } from '../ui/icons.js';
 import { showToast } from '../ui/toast.js';
+import { isRegular } from '../ui/layout.js';
 import { openers } from './openers.js';
+import { showEventDetail } from './detail.js';
 
 export function initRadar() {
   const scope = bindChoice(byId('radar-scope'), 'radarScope', { onChange: (value) => store.setUi({ radarScope: value }) });
@@ -104,7 +106,11 @@ function renderRow({ event: m, urgency, text }, ctx) {
     progress.hidden = false;
   }
 
-  role(row, 'open').addEventListener('click', (event) => openers.event(m, event.currentTarget));
+  role(row, 'open').addEventListener('click', (event) => {
+    // En escritorio el evento se muestra en el panel de detalle (con «Editar»); en móvil se abre el editor.
+    if (isRegular()) showEventDetail(m);
+    else openers.event(m, event.currentTarget);
+  });
 
   const statusBtn = role(row, 'status-btn');
   const nextStatus = STATUSES[(STATUSES.indexOf(m.status) + 1) % STATUSES.length];

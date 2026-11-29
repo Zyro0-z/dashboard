@@ -95,6 +95,9 @@ const PRECACHE = [
   './js/views/settings.js',
   './js/views/sync.js',
   './js/views/today.js',
+  './js/lib/layout.js',
+  './js/ui/layout.js',
+  './js/views/detail.js',
 ];
 
 const scopeUrl = new URL(self.registration.scope);

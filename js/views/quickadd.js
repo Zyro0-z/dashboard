@@ -109,7 +109,8 @@ export function initQuickAdd() {
     showToast('Evento creado.');
   });
 
-  function open(trigger) {
+  /** `date`: deja el evento en esa fecha; `undated`: lo deja en la bandeja (sin fecha). */
+  function open(trigger, { date = null, undated = false } = {}) {
     const ctx = store.context();
     categories = sortCategories(ctx.categories);
     const last = store.state.ui.lastCategoryId;
@@ -120,10 +121,20 @@ export function initQuickAdd() {
     templates = sortTemplates(store.state.templates);
     templateChips.render(templates.map((t) => ({ value: t.id, label: t.title })), null);
     setVisible(role(form, 'template-field'), templates.length > 0);
-    shortcut.set('tomorrow');
-    setVisible(role(form, 'time-row'), true);
-    dateInput.hidden = true;
-    dateInput.value = shortcutDate('tomorrow');
+    setVisible(role(form, 'time-row'), !undated);
+    if (undated) {
+      shortcut.set('none');
+      dateInput.hidden = true;
+      dateInput.value = '';
+    } else if (date) {
+      shortcut.set('other');
+      dateInput.hidden = false;
+      dateInput.value = date;
+    } else {
+      shortcut.set('tomorrow');
+      dateInput.hidden = true;
+      dateInput.value = shortcutDate('tomorrow');
+    }
     field('title').value = '';
     time.set('');
     showError(categories.length ? [] : ['Crea una categoría.']);
@@ -132,4 +143,5 @@ export function initQuickAdd() {
   }
 
   byId('fab-add').addEventListener('click', (event) => open(event.currentTarget));
+  return open;
 }

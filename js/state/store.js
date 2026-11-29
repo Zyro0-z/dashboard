@@ -39,6 +39,8 @@ export const state = {
     backupAt: null, // se actualiza al exportar una copia (para refrescar el aviso de Hoy)
     radarScope: 'dated', // 'dated' | 'inbox' (eventos sin fecha)
     lastCategoryId: null,
+    detail: null, // escritorio: { kind: 'event', event } = evento mostrado en #detail-pane; null = el día
+    calView: 'month', // 'month' | 'week' (solo durante la sesión)
   },
 };
 

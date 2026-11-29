@@ -703,3 +703,58 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
   color: inherit;
   font: inherit;
 }
+
+/* ==========================================================================
+   RONDA 3 — esqueleto de la lógica nueva. Un bloque por función; agy lo sustituye.
+   ========================================================================== */
+
+/* WIREFRAME-V3: a sustituir por agy (ronda 3 · bloque 1: escritorio) */
+#detail-pane { display: none; }
+
+#shell[data-layout="regular"] { flex-direction: row; }
+
+#shell[data-layout="regular"] #tabbar {
+  order: -1;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: var(--space-1);
+  width: 220px;
+  min-height: 0;
+  padding: calc(env(safe-area-inset-top) + var(--space-4)) var(--space-3) var(--space-4);
+  border-top: 0;
+  border-right: 1px solid var(--border-hairline);
+}
+
+#shell[data-layout="regular"] #tabbar [role="tab"] {
+  flex: none;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
+  font-size: var(--fs-m);
+}
+
+#shell[data-layout="regular"] #tabbar [role="tab"] [data-icon] { width: 24px; }
+
+#shell[data-layout="regular"] #detail-pane {
+  display: flex;
+  order: 1;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 380px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: calc(env(safe-area-inset-top) + var(--space-4)) var(--space-4) var(--space-5);
+  border-left: 1px solid var(--border-hairline);
+  background: var(--surface-glass, var(--bg));
+}
+
+#detail-pane [data-role="detail-header"] { display: flex; align-items: center; gap: var(--space-2); }
+#detail-pane [data-role="detail-title"] { flex: 1; min-width: 0; }
+
+#shell[data-layout="regular"] #fab-add { right: calc(380px + var(--space-5)); bottom: var(--space-5); }
+#shell[data-layout="regular"] #cal-detail { display: none; }
+#shell[data-layout="regular"] #update-banner,
+#shell[data-layout="regular"] #sim-clock { position: absolute; top: var(--space-3); left: 50%; z-index: 45; transform: translateX(-50%); }
+#shell[data-layout="regular"] #app { padding-bottom: var(--space-6); }

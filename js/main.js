@@ -29,6 +29,8 @@ import { initDiagnostics } from './views/diagnostics.js';
 import { initSettings, renderSettings, resetSettings } from './views/settings.js';
 import { initSync } from './views/sync.js';
 import { initToday, renderToday } from './views/today.js';
+import { initDetail, renderDetail } from './views/detail.js';
+import { initLayout, isRegular, onLayoutChange } from './ui/layout.js';
 
 const RENDERERS = {
   today: renderToday,
@@ -53,6 +55,7 @@ function renderView(view) {
   const active = document.activeElement;
   const index = active && panel.contains(active) ? [...panel.querySelectorAll(FOCUSABLE)].indexOf(active) : -1;
   RENDERERS[view]();
+  if (isRegular()) renderDetail();
   painted.set(view, `${dataVersion}|${now().date}T${now().time}`);
   if (index >= 0 && !active.isConnected) [...panel.querySelectorAll(FOCUSABLE)][index]?.focus({ preventScroll: true });
 }
@@ -121,6 +124,8 @@ async function boot() {
   ensurePersistence();
 
   hydrateIcons(document);
+  initLayout();
+  onLayoutChange(() => renderDetail());
   setupSimClock();
   initSheets();
 
@@ -134,18 +139,21 @@ async function boot() {
   openers.category = initCategoryForm();
   openers.icsImport = initIcsImport();
   openers.holidays = initHolidays();
+  openers.quickAdd = initQuickAdd();
   initSearch();
   initPeriodForm();
   initArchive();
 
   initTabs(
-    (view) => {
+    (view, changed) => {
+      if (changed && store.state.ui.detail) store.setUi({ detail: null });
       if (dirty.has(view)) renderView(view);
+      else if (isRegular()) renderDetail();
     },
     { reselect: (view) => view === 'settings' && resetSettings() },
   );
-  initQuickAdd();
   initToday();
+  initDetail();
   initCalendar();
   initRadar();
   initSettings();

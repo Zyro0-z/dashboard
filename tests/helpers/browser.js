@@ -55,7 +55,7 @@ export async function launchApp() {
   if (!playwright) return null;
   let browser;
   try {
-    browser = await playwright.chromium.launch();
+    browser = await playwright.chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   } catch (error) {
     if (process.env.DEBUG_BROWSER_TESTS) console.error(error);
     return null;

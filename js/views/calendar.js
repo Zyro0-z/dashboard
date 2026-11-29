@@ -12,7 +12,7 @@ import { renderDayList } from '../ui/daylist.js';
 import { dayListHandlers } from './today.js';
 
 function select(date) {
-  store.setUi({ selectedDate: date, calMonth: startOfMonth(date) });
+  store.setUi({ selectedDate: date, calMonth: startOfMonth(date), detail: null });
   byId('cal-grid').querySelector(`[data-date="${date}"]`)?.focus();
 }
 
