@@ -640,3 +640,10 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
     animation: none;
   }
 }
+
+/* iOS 26 (WebKit 301108): en una PWA instalada con viewport-fit=cover y barra black-translucent el viewport queda corto por la altura de la barra de estado. Agrandar el documento hace que iOS entregue el viewport completo y #shell (fixed) llegue al borde inferior. */
+@media (display-mode: standalone) {
+  html {
+    min-height: min(100lvh, calc(100% + env(safe-area-inset-top)));
+  }
+}
