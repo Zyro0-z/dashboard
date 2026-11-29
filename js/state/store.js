@@ -161,6 +161,17 @@ export async function saveException(exception) {
   await repo.put('exceptions', exception);
   await mutated();
 }
+/** Alta de festivos precargados. `undo()` los vuelve a borrar. */
+export async function addHolidays(exceptions) {
+  await repo.putMany('exceptions', exceptions);
+  await mutated();
+  const snapshot = snapshotOf({ exceptions });
+  return async () => {
+    await repo.kill(snapshot);
+    await mutated();
+  };
+}
+
 export async function deleteException(id) {
   const snapshot = snapshotOf({ exceptions: state.exceptions.filter((x) => x.id === id) });
   await repo.remove('exceptions', id);

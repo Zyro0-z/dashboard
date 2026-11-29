@@ -14,6 +14,8 @@ export const openers = {
   exception: () => {},
   /** (category|null, trigger) */
   category: () => {},
+  /** (trigger) abre «Añadir festivos» */
+  holidays: () => {},
   /** (file: File, trigger) abre la vista previa de importación de un .ics */
   icsImport: () => {},
 };

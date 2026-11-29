@@ -302,6 +302,7 @@
               <p>Sin excepciones</p>
             </div>
             <button type="button" id="btn-add-exception" class="btn"><span data-icon="add"></span><span>Añadir</span></button>
+            <button type="button" id="btn-add-holidays" class="btn"><span data-icon="holiday"></span><span>Añadir festivos</span></button>
           </div>
 
           <!-- Categorías -->
@@ -922,6 +923,40 @@
     <div class="sheet-actions">
       <button type="button" class="btn" data-role="cancel">Cancelar</button>
       <button type="button" class="btn btn-danger" data-role="confirm">Mover y eliminar</button>
+    </div>
+  </footer>
+</section>
+
+<!-- Festivos precargados: año y ámbitos; el resumen cuenta los nuevos y los que ya están -->
+<section id="sheet-holidays" class="sheet" role="dialog" aria-modal="true" aria-labelledby="holidays-title" data-state="closed" hidden>
+  <span data-slot="grabber" aria-hidden="true"></span>
+  <header class="sheet-header" data-role="sheet-header">
+    <h2 id="holidays-title">Festivos</h2>
+    <button type="button" class="icon-btn" data-role="close" aria-label="Cerrar"><span data-icon="close"></span></button>
+  </header>
+  <div class="sheet-body" data-role="sheet-body">
+    <div class="field">
+      <span class="field-label" id="hol-year-label">Año</span>
+      <div id="hol-years" class="chips" data-scroll role="group" aria-labelledby="hol-year-label"></div>
+    </div>
+    <div class="field">
+      <span class="field-label" id="hol-scope-label">Incluir</span>
+      <div class="chips" data-scroll role="group" aria-labelledby="hol-scope-label">
+        <button type="button" class="chip" data-role="chip" data-group="holidayScope" data-value="national" aria-pressed="true">Nacional</button>
+        <button type="button" class="chip" data-role="chip" data-group="holidayScope" data-value="region" aria-pressed="true">Castilla y León</button>
+        <button type="button" class="chip" data-role="chip" data-group="holidayScope" data-value="local" aria-pressed="true">Palencia</button>
+      </div>
+    </div>
+    <dl data-role="holiday-summary">
+      <div data-kind="new"><dt>Nuevos</dt><dd data-role="holiday-new" data-numeric></dd></div>
+      <div data-kind="existing"><dt>Ya están</dt><dd data-role="holiday-existing" data-numeric></dd></div>
+    </dl>
+  </div>
+  <footer class="sheet-footer" data-role="sheet-footer">
+    <p data-role="error" role="alert" hidden></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn" data-role="cancel">Cancelar</button>
+      <button type="button" class="btn btn-primary" data-role="confirm">Añadir</button>
     </div>
   </footer>
 </section>

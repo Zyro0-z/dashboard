@@ -160,3 +160,25 @@ test('CC-038: importar .ics: vista previa con recuentos, duplicados por UID y na
   noErrors(errors);
   await context.close();
 });
+
+test('CC-044: festivos precargados: ámbitos, sin duplicados y aparecen como excepciones', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage();
+  await page.click('#tab-settings');
+  await page.click('#settings [data-role="row"][data-target="exceptions"]');
+  await page.click('#btn-add-holidays');
+  await page.waitForSelector('#sheet-holidays[data-state="open"]');
+  await page.click('#hol-years [data-value="2026"]');
+  await page.click('#sheet-holidays [data-group="holidayScope"][data-value="region"]');
+  assert.equal(await page.locator('#sheet-holidays [data-role="holiday-new"]').textContent(), '9');
+  await page.click('#sheet-holidays [data-role="confirm"]');
+  await page.waitForFunction(() => document.getElementById('sheet-holidays').dataset.state !== 'open');
+  assert.equal((await read(page, 'exceptions')).filter((x) => x.kind === 'holiday').length, 9);
+  await page.click('#btn-add-holidays');
+  await page.waitForSelector('#sheet-holidays[data-state="open"]');
+  await page.click('#hol-years [data-value="2026"]');
+  await page.click('#sheet-holidays [data-group="holidayScope"][data-value="region"]');
+  assert.equal(await page.locator('#sheet-holidays [data-role="holiday-new"]').textContent(), '0');
+  assert.equal(await page.locator('#sheet-holidays [data-role="confirm"]').isDisabled(), true);
+  noErrors(errors);
+  await context.close();
+});

@@ -128,6 +128,7 @@ export function initSettings() {
   byId('btn-add-block').addEventListener('click', (e) => openers.block(null, e.currentTarget));
   byId('btn-add-activity').addEventListener('click', (e) => openers.activity(null, e.currentTarget));
   byId('btn-add-exception').addEventListener('click', (e) => openers.exception(null, e.currentTarget));
+  byId('btn-add-holidays').addEventListener('click', (e) => openers.holidays(e.currentTarget));
   byId('btn-add-category').addEventListener('click', (e) => openers.category(null, e.currentTarget));
   initTrash();
 
