@@ -2717,3 +2717,7 @@ input[type="checkbox"] {
     border-width: 0.5px;
   }
 }
+
+/* WIREFRAME-V3: a sustituir por agy */
+/* AG-015: el hero de una clase adopta el color de su asignatura (data-subject lo pone today.js). */
+#next-card[data-kind="class"] { --hero-color: var(--subject-color, var(--accent)); }

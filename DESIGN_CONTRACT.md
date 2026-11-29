@@ -161,7 +161,7 @@ Filas:
 - `tpl-activity-row`: `data-cat`, `data-emphasis`. Hijos `open`, `icon`, `start`, `end`, `title`, `type` (nombre de categoría), `room`.
 - `tpl-exception-row`: `data-kind` `cancel|move|holiday`, `data-past="true"`. Hijos `open`, `icon`, `date`, `kind`, `detail`.
 - `tpl-category-row`: `data-cat`, `data-emphasis`, `data-graded` (`true|false`). Hijos `open`, `icon`, `name`, `summary` («Alta · Con nota · 3», el último número = elementos que la usan), `badge`; slots `accent`, `icon`, `title`, `meta`, `badge`, `chevron`.
-- `tpl-gym-day`: `data-weekday`, `data-state` `rest|training|invalid`. Hijos `day`, `name`, `time`, `rest` (`role="switch"`, `aria-checked`).
+- `tpl-gym-day`: `data-weekday`, `data-state` `rest|training|invalid`. Hijos `day`, `name`, `time`, `training` (`role="switch"`, etiqueta «Entreno»; `aria-checked="true"` = día de entreno, `false` = descanso; el dato guardado sigue siendo `rest`, lo contrario).
 
 ### 2.3 Timeline (Hoy y detalle del Calendario)
 
@@ -439,7 +439,7 @@ Reglas: etiquetas de 1–3 palabras; estados vacíos = icono + 2–4 palabras; c
 | Botones | Añadir · Clase · Actividad · Crear · Guardar · Eliminar · Cancelar · Aceptar · Conectar · Sincronizar · Desconectar · Configurar · Medir · Mover y eliminar |
 | Datos | Exportar .ics · Exportar backup · Importar backup · Datos de ejemplo · Vaciar |
 | Sheets (títulos) | Nuevo evento · Evento · Asignatura · Clase · Actividad · Excepción · Categoría · Categoría en uso · Sincronización |
-| Campos | Título · Categoría · Fecha · Hora · Fin · Lugar · Notas · Estado · Más · Subtareas · Nombre · Siglas · Color · Cuatrimestre · Profesor · Asignatura · Día · Días · Inicio · Tipo · Aula · Afecta a · Icono · Prioridad · Con nota · Peso % · Nota · Mover a · Usuario · Repositorio · Token · Descanso |
+| Campos | Título · Categoría · Fecha · Hora · Fin · Lugar · Notas · Estado · Más · Subtareas · Nombre · Siglas · Color · Cuatrimestre · Profesor · Asignatura · Día · Días · Inicio · Tipo · Aula · Afecta a · Icono · Prioridad · Con nota · Peso % · Nota · Mover a · Usuario · Repositorio · Token · Entreno |
 | Atajos de fecha | Hoy · Mañana · Próx. lunes · +1 sem · Otra |
 | Estados | Pendiente · En curso · Hecho · Marcar hecho · Cancelada · Cambiada · Festivo |
 | Tipos | Teoría · Prácticas · Lab (en listas: Laboratorio) · Cancelar · Mover · Festivo · Normal · Alta |

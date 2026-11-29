@@ -60,10 +60,12 @@ function renderNext(ctx, n) {
   const { item } = next;
   let title = '';
   let detail = '';
-  setData(card, { cat: null, emphasis: null });
+  setData(card, { cat: null, emphasis: null, subject: null });
   if (item.kind === 'class') {
     const c = item.ref;
-    title = ctx.subjectsById.get(c.subjectId)?.name ?? 'Clase';
+    const subject = ctx.subjectsById.get(c.subjectId);
+    title = subject?.name ?? 'Clase';
+    setData(card, { subject: subject?.color }); // mismo color que la tarjeta de la clase en el timeline (AG-015)
     detail = `${c.start}–${c.end} · ${CLASS_TYPE_LABELS[c.type]}${c.room ? ` · ${c.room}` : ''}`;
     setIcon(icon, { theory: 'type-theory', practice: 'type-practice', lab: 'type-lab' }[c.type]);
   } else if (item.kind === 'gym') {

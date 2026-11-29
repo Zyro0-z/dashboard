@@ -52,7 +52,7 @@ const EXCEPTION_ICON = { cancel: 'cancelled', move: 'moved', holiday: 'holiday' 
 
 let themeChoice;
 let termChoice;
-const gymRows = new Map(); // weekday → { row, rest } (se crean una vez para no perder el foco al escribir)
+const gymRows = new Map(); // weekday → { row, training } (se crean una vez para no perder el foco al escribir)
 
 const hasAnyData = () =>
   ['subjects', 'blocks', 'activities', 'exceptions', 'events', 'gymRoutine', 'gymLog'].some((k) => store.state[k].length > 0);
@@ -142,36 +142,36 @@ function initGymRoutine() {
     setText(row, 'day', capitalize(dayName));
     role(row, 'name').setAttribute('aria-label', `Sesión del ${dayName}`);
     role(row, 'time').setAttribute('aria-label', `Hora del ${dayName}`);
-    role(row, 'rest').setAttribute('aria-label', `Descanso el ${dayName}`);
+    role(row, 'training').setAttribute('aria-label', `Entreno el ${dayName}`);
 
     const save = async () => {
       const entry = {
         weekday,
         name: role(row, 'name').value.trim(),
         time: role(row, 'time').value,
-        rest: rest.get(),
+        rest: !training.get(), // interruptor «Entreno»: encendido = día de entreno
       };
       const errors = validateGymDay(entry);
       setData(row, { state: errors.length ? 'invalid' : entry.rest ? 'rest' : 'training' });
       if (errors.length) return;
       await guarded(() => store.saveGymDay(entry));
     };
-    const rest = bindSwitch(role(row, 'rest'), { onChange: save });
+    const training = bindSwitch(role(row, 'training'), { onChange: save });
     for (const name of ['name', 'time']) role(row, name).addEventListener('change', save);
-    gymRows.set(weekday, { row, rest });
+    gymRows.set(weekday, { row, training });
     list.append(row);
   });
 }
 
 function renderGymRoutine() {
-  for (const [weekday, { row, rest }] of gymRows) {
+  for (const [weekday, { row, training }] of gymRows) {
     const entry = routineDay(store.state.gymRoutine, weekday);
     const fields = { name: entry.name, time: entry.time };
     for (const [name, value] of Object.entries(fields)) {
       const input = role(row, name);
       if (document.activeElement !== input) input.value = value;
     }
-    rest.set(entry.rest);
+    training.set(!entry.rest);
     if (row.dataset.state !== 'invalid') setData(row, { state: entry.rest ? 'rest' : 'training' });
   }
 }
