@@ -1,0 +1,14 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+*.pem
+*.key
+backup*.json
+dashboard-backup*.json
+data.json
+.claude/
+.vscode/
+.idea/

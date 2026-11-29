@@ -11,9 +11,11 @@ import { showToast } from './ui/toast.js';
 import { initBlockForm, initExceptionForm, initMilestoneForm, initSubjectForm } from './views/forms.js';
 import { openers } from './views/openers.js';
 import { initQuickAdd } from './views/quickadd.js';
+import { startSync } from './sync/service.js';
 import { initCalendar, renderCalendar } from './views/calendar.js';
 import { initRadar, renderRadar } from './views/radar.js';
 import { initSettings, renderSettings } from './views/settings.js';
+import { initSync } from './views/sync.js';
 import { initToday, renderToday } from './views/today.js';
 
 const RENDERERS = {
@@ -98,6 +100,7 @@ async function boot() {
   initCalendar();
   initRadar();
   initSettings();
+  initSync();
 
   try {
     await store.init();
@@ -116,6 +119,7 @@ async function boot() {
     }
   });
 
+  startSync();
   setupServiceWorker();
 }
 

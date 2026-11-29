@@ -11,6 +11,7 @@ import { routineDay } from '../lib/gym.js';
 import { buildICS } from '../lib/ics.js';
 import { isValidUrl, validateGymDay } from '../lib/model.js';
 import { generateSeed } from '../seed.js';
+import { sync } from '../sync/service.js';
 import * as store from '../state/store.js';
 import { bindChoice } from '../ui/chips.js';
 import { byId, clone, role, setData, setText, setVisible } from '../ui/dom.js';
@@ -169,6 +170,10 @@ function initDataButtons() {
   });
 
   byId('btn-seed').addEventListener('click', async (event) => {
+    if (sync.isConnected()) {
+      showToast('No disponible con la sincronización conectada.', { kind: 'error' });
+      return;
+    }
     if (hasAnyData()) {
       const ok = await confirmDialog({
         title: 'Cargar datos de ejemplo',
@@ -189,7 +194,9 @@ function initDataButtons() {
   byId('btn-clear').addEventListener('click', async (event) => {
     const ok = await confirmDialog({
       title: 'Vaciar datos',
-      message: 'Se borrarán asignaturas, horario, excepciones, hitos y registros de gimnasio, y la URL de la app de gimnasio. Esta acción no se puede deshacer.',
+      message: sync.isConnected()
+        ? 'Se borrarán asignaturas, horario, excepciones, hitos, registros de gimnasio y la URL de la app de gimnasio, TAMBIÉN EN LA NUBE y en tus otros dispositivos. El historial del repositorio privado conserva la copia anterior.'
+        : 'Se borrarán asignaturas, horario, excepciones, hitos y registros de gimnasio, y la URL de la app de gimnasio. Esta acción no se puede deshacer.',
       confirmLabel: 'Vaciar',
       variant: 'danger',
       trigger: event.currentTarget,
@@ -236,6 +243,7 @@ async function importBackup(file) {
       `${c.exceptions} excepciones`,
       `${c.milestones} hitos`,
       `${c.gymLog} días de gimnasio completados`,
+      ...(sync.isConnected() ? ['El cambio se propagará a la nube y a tus otros dispositivos.'] : []),
     ],
     confirmLabel: 'Reemplazar',
     variant: 'danger',

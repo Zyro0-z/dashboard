@@ -8,7 +8,7 @@
 // Todas las rutas son relativas al scope del SW (GitHub Pages en subruta).
 // Subir CACHE_VERSION solo hace falta si cambia la lista PRECACHE o se quiere purgar todo.
 
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE = `panel-shell-${CACHE_VERSION}`;
 
 const PRECACHE = [
@@ -24,7 +24,9 @@ const PRECACHE = [
   './assets/icons/icon-512.png',
   './js/main.js',
   './js/seed.js',
+  './js/boot-theme.js',
   './js/lib/backup.js',
+  './js/lib/base64.js',
   './js/lib/calendar.js',
   './js/lib/clock.js',
   './js/lib/constants.js',
@@ -34,8 +36,10 @@ const PRECACHE = [
   './js/lib/gym.js',
   './js/lib/ics.js',
   './js/lib/ids.js',
+  './js/lib/merge.js',
   './js/lib/model.js',
   './js/lib/schedule.js',
+  './js/lib/syncstate.js',
   './js/lib/timeline.js',
   './js/lib/urgency.js',
   './js/db/db.js',
@@ -43,6 +47,11 @@ const PRECACHE = [
   './js/db/repo.js',
   './js/state/day.js',
   './js/state/store.js',
+  './js/sync/engine.js',
+  './js/sync/errors.js',
+  './js/sync/github.js',
+  './js/sync/local.js',
+  './js/sync/service.js',
   './js/ui/chips.js',
   './js/ui/daylist.js',
   './js/ui/dom.js',
@@ -57,6 +66,7 @@ const PRECACHE = [
   './js/views/quickadd.js',
   './js/views/radar.js',
   './js/views/settings.js',
+  './js/views/sync.js',
   './js/views/today.js',
 ];
 

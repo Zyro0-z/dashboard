@@ -76,7 +76,7 @@ test('JS sin new Date() fuera del reloj, sin toISOString, sin alert/confirm/prom
   for (const { file, text } of sources) {
     const code = text.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
     if (/new Date\(/.test(code) && !file.endsWith('lib/clock.js')) problems.push(`${file}: new Date()`);
-    if (/Date\.now\(/.test(code)) problems.push(`${file}: Date.now()`);
+    if (/Date\.now\(/.test(code) && !file.endsWith('lib/clock.js')) problems.push(`${file}: Date.now()`);
     if (/toISOString\(/.test(code)) problems.push(`${file}: toISOString()`);
     if (/\b(?:alert|confirm|prompt)\(/.test(code.replace(/confirmDialog\(/g, ''))) problems.push(`${file}: diálogo nativo`);
   }
@@ -131,5 +131,77 @@ test('no hay emojis en HTML, JS ni sprite', () => {
   if (emoji.test(html)) offenders.push('index.html');
   if (emoji.test(sprite)) offenders.push('assets/icons.svg');
   for (const { file, text } of sources) if (emoji.test(text)) offenders.push(file);
+  assert.deepEqual(offenders, []);
+});
+
+// ---------- Sincronización y CSP ----------
+
+const cspMeta = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/);
+
+test('CSP: meta presente, restrictiva y con la API de GitHub como único origen externo', () => {
+  assert.ok(cspMeta, 'falta <meta http-equiv="Content-Security-Policy">');
+  const directives = Object.fromEntries(cspMeta[1].split(';').map((d) => d.trim().split(/\s+/)).map(([name, ...values]) => [name, values]));
+  assert.deepEqual(directives['default-src'], ["'self'"]);
+  assert.deepEqual(directives['connect-src'], ["'self'", 'https://api.github.com']);
+  assert.deepEqual(directives['img-src'], ["'self'", 'data:']);
+  assert.deepEqual(directives['style-src'], ["'self'"]);
+  assert.deepEqual(directives['script-src'], ["'self'"]);
+  assert.equal(cspMeta[1].includes('unsafe'), false);
+  assert.equal(/https?:\/\/(?!api\.github\.com)/.test(cspMeta[1]), false);
+});
+
+test('compatible con la CSP: sin <script> ni <style> en línea, sin style="" ni manejadores on*', () => {
+  const sprite = readFileSync(join(root, 'assets/icons.svg'), 'utf8');
+  const manifest = readFileSync(join(root, 'manifest.json'), 'utf8');
+  for (const [name, raw] of [['index.html', html], ['assets/icons.svg', sprite]]) {
+    const text = raw.replace(/<!--[\s\S]*?-->/g, '');
+    assert.equal(/\sstyle\s*=/.test(text), false, `${name}: atributo style`);
+    assert.equal(/<style[\s>]/i.test(text), false, `${name}: <style>`);
+    assert.equal(/\son[a-z]+\s*=/i.test(text), false, `${name}: manejador inline`);
+  }
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
+  assert.ok(scripts.length >= 2);
+  for (const [, attrs, body] of scripts) {
+    assert.match(attrs, /\ssrc="\.\//, 'script externo con ruta relativa');
+    assert.equal(body.trim(), '', 'script sin contenido en línea');
+  }
+  assert.equal(/javascript:/i.test(html + manifest), false);
+  const jsSources = sources.map((s) => s.text).join('\n');
+  assert.equal(/\beval\(|new Function\(|\.innerHTML\s*=|insertAdjacentHTML|document\.write/.test(jsSources), false);
+  assert.equal(/setAttribute\(\s*['"]style['"]|\.cssText|\.style\.[a-zA-Z]+\s*=/.test(jsSources), false, 'JS sin estilos inline');
+});
+
+test('el token nunca se escribe en IndexedDB, backup ni se registra: solo en la clave propia de localStorage', () => {
+  const offenders = [];
+  for (const { file, text } of sources) {
+    if (/console\.\w+\([^)]*token/i.test(text)) offenders.push(`${file}: console con token`);
+    if (!file.endsWith('sync/engine.js') && /KEYS\.token|sync\.token/.test(text)) offenders.push(`${file}: accede a la clave del token`);
+    if (/tokens?/i.test(text) && /db\/|lib\/backup/.test(file)) offenders.push(`${file}: menciona token`);
+  }
+  assert.deepEqual(offenders, []);
+});
+
+test('sección y sheet de sincronización: ids, estados, atributos del token y iconos', () => {
+  for (const id of ['sync-section', 'sync-status', 'sync-last', 'btn-sync-open', 'sheet-sync', 'sync-owner', 'sync-repo', 'sync-token', 'btn-sync-connect', 'btn-sync-now', 'btn-sync-disconnect', 'sync-message', 'form-sync']) {
+    assert.ok(idsInHtml.has(id), `falta #${id}`);
+  }
+  assert.match(html, /<input id="sync-token" type="password" autocomplete="off"/);
+  assert.match(html, /<html[^>]*data-sync="off"/);
+  assert.match(html, /<time id="sync-last" data-numeric/);
+  assert.match(html, /<p id="sync-message" aria-live="polite" data-state="info"/);
+  assert.match(html, /<p id="sync-status"[^>]*data-state="off"/);
+  assert.match(html, /<section id="sheet-sync"[^>]*data-connection="off"[^>]*hidden/);
+  for (const icon of ['sync', 'cloud', 'cloud-off', 'key', 'link']) assert.ok(iconsInSprite.has(icon), `falta icon-${icon}`);
+});
+
+test('cada estado de sync del JS existe en la lista oficial y hay una etiqueta por estado', async () => {
+  const { SYNC_STATES } = await import('../js/lib/syncstate.js');
+  assert.deepEqual(SYNC_STATES, ['off', 'idle', 'syncing', 'pending', 'offline', 'error']);
+  const view = sources.find((s) => s.file.endsWith('views/sync.js')).text;
+  for (const state of SYNC_STATES) assert.ok(new RegExp(`\\b${state}:`).test(view), `etiqueta/icono para «${state}»`);
+});
+
+test('Date.now() solo existe en el reloj', () => {
+  const offenders = sources.filter((s) => /Date\.now\(/.test(s.text) && !s.file.endsWith('lib/clock.js')).map((s) => s.file);
   assert.deepEqual(offenders, []);
 });

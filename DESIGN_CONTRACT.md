@@ -9,9 +9,9 @@ Este documento es **la única fuente de verdad** para estilizar. Todo lo que el 
 
 | Editable (capa visual) | NO tocar |
 |---|---|
-| `styles/tokens.css` · `styles/layout.css` · `styles/components.css` | `js/*` (incluye `js/lib`, `js/ui`, `js/views`, `js/seed.js`…) |
+| `styles/tokens.css` · `styles/layout.css` · `styles/components.css` | `js/*` (incluye `js/lib`, `js/ui`, `js/views`, `js/sync`, `js/seed.js`, `js/boot-theme.js`…) |
 | `assets/icons.svg` (sprite) | `index.html` |
-| `assets/icons/*.png` (iconos de la PWA: 180, 192, 512) | `sw.js` · `manifest.json` · `.nojekyll` · `package.json` |
+| `assets/icons/*.png` (iconos de la PWA: 180, 192, 512) | `sw.js` · `manifest.json` · `.nojekyll` · `package.json` · `.gitignore` · `README.md` |
 | Se pueden **añadir** archivos nuevos en `styles/` o `assets/` (se sirven y cachean solos, pero para enlazar un CSS nuevo hace falta `@import` desde un CSS existente) | `tests/*` · `DESIGN_CONTRACT.md` |
 
 Reglas de oro:
@@ -32,12 +32,13 @@ Reglas de oro:
 | Elemento | Atributos controlados por JS | Valores |
 |---|---|---|
 | `<html>` | `data-theme` | `obsidian` · `paper` · `slate-glass` · `sand` · `nordic-moss` |
+| `<html>` | `data-sync` (estado global de la sincronización) | `off` · `idle` · `syncing` · `pending` · `offline` · `error` |
 | `<body>` | `data-scroll-lock` (atributo booleano, presente solo con algún sheet abierto) | presente / ausente |
 | `<body>` | `data-boot-error="true"` (solo si el arranque falla) | `true` |
 | `#app` (`<main>`) | `data-view` | `today` · `calendar` · `radar` · `settings` |
 | `#app` | `data-dataset` | `empty` (no hay ninguna asignatura) · `filled` |
 
-Estructura global (en orden DOM): `#app-shell` → `#statusbar-scrim`, `#sim-clock`, `#update-banner`, `#app` (4 paneles), `#tabbar`, `#fab-add`; después `#scrim`, los 6 sheets, `#toast` y las `<template>`.
+Estructura global (en orden DOM): `#app-shell` → `#statusbar-scrim`, `#sim-clock`, `#update-banner`, `#app` (4 paneles), `#tabbar`, `#fab-add`; después `#scrim`, los 7 sheets, `#toast` y las `<template>`.
 
 `#app` es el contenedor que hace scroll (con `body[data-scroll-lock] #app { overflow:hidden }`). `#tabbar`, `#fab-add`, `#statusbar-scrim`, `#sim-clock`, `#update-banner`, `.sheet`, `#scrim` y `#toast` son `position: fixed`.
 
@@ -186,6 +187,7 @@ Ciclo: **abrir** = se quita `hidden`, `data-state="closed"` durante un frame (re
 | `#sheet-subject` (`#form-subject`) | `name`, `code`, chips `data-group="color"` (`data-value="1".."8"` y `data-subject="1".."8"`; hijo `data-slot="swatch"`), chips `data-group="term"` (`Q1|Q2`), `teacher`, `notes`, `error`, `delete`, `submit`. `#subject-title`. |
 | `#sheet-block` (`#form-block`) | `subjectId`, `weekday` (1–7), `start`, `end`, `room`, chips `data-group="type"` (`theory|practice|lab`), `error`, `delete`, `submit`. `#block-title`. |
 | `#sheet-exception` (`#form-exception`) | chips `data-group="kind"` (`cancel|move|holiday`), `date`, bloque `data-role="block-field"` (select `blockId`), bloque `data-role="move-fields"` (`room`, `start`, `end`), bloque `data-role="label-field"` (`label`), `error`, `delete`, `submit`. Los tres bloques alternan `hidden` según el tipo. `#exception-title`. |
+| `#sheet-sync` (`#form-sync`) | `data-connection` = `off` (sin vincular) · `on` (vinculado). Campos: `#sync-owner`, `#sync-repo` (texto) y `#sync-token` (`type="password"`, `autocomplete="off"`; en `on` los tres están `disabled`). Botones: `#btn-sync-connect` (`type="submit"`, solo en `off`), `#btn-sync-now` y `#btn-sync-disconnect` (solo en `on`; los alterna `hidden`). `#sync-message` (`aria-live="polite"`, `data-state` = `info` · `error`, `hidden` si está vacío). `#sync-title`. |
 | `#sheet-confirm` | `data-variant`: `default` · `danger` · `alert` (solo botón de aceptar). Hijos `data-role`: `title`, `close`, `message`, `details` (`<ul>`, `hidden` si vacío), `cancel` (`hidden` en `alert`), `confirm`. |
 
 Todos los botones de cierre llevan `data-role="close"`; `delete` está `hidden` al crear. `[data-slot="grabber"]` es un `<span>` decorativo vacío al inicio de cada sheet.
@@ -205,17 +207,47 @@ Cada plantilla tiene **un** elemento raíz con `data-role="root"` (la de marcado
 | Slot | Dónde | Pensado para |
 |---|---|---|
 | `rail` | `tpl-timeline-item`, `tpl-gym-block` | línea vertical del timeline |
-| `accent` | timeline, gym, `#next-card`, filas del radar, `tpl-grade-card` | barra o brillo de color por asignatura/tipo |
+| `accent` | timeline, gym, `#next-card`, filas del radar, `tpl-grade-card`, `#sync-section` | barra o brillo de color por asignatura/tipo |
 | `line` | `tpl-now` | línea del indicador de hora actual |
 | `swatch` | filas de asignatura y de bloque, chips de color | muestra de color (`--subject-color`) |
 | `bar` | `tpl-grade-card` (`data-role="bar"`) | barra de nota (usa `--grade-pct`) |
-| `grabber` | los 6 sheets | tirador |
+| `dot` | `#sync-status` | punto de color por estado de sincronización |
+| `grabber` | los 7 sheets | tirador |
 
 Están ocultos (`display:none`) en el wireframe; actívalos a tu gusto.
 
 ### 2.7 Contenido que el JS escribe como texto
 
 Español, sin emojis: nombres de días y meses, estados, cuentas atrás («Empieza en 1 h 15 min», «En curso · termina en 20 min»), avisos de nota («Necesitas un 6,25 en el 30 % restante», «Conseguido», «Inalcanzable»), mensajes de error y toasts. Los números decimales usan coma.
+
+### 2.8 Sincronización (Ajustes → `#sync-section`)
+
+Estructura (solo estados; sin estética):
+
+- `#sync-section` (`<section>`, `data-connection` = `off` · `on`).
+  - `#sync-status` (`<p role="status">`, **`data-state`** = `off` · `idle` · `syncing` · `pending` · `offline` · `error`): hijos `data-slot="dot"` (punto de color por estado), `data-role="icon"` (`data-icon` cambia: `cloud-off` en `off`/`offline`, `cloud` en `idle`/`pending`, `sync` en `syncing`, `alert` en `error`) y `data-role="label"` (texto: Desconectada · Sincronizada · Sincronizando · Pendiente · Sin conexión · Error).
+  - `#sync-last` (`<time data-numeric>`, `datetime="YYYY-MM-DDTHH:mm"`; «—» si nunca).
+  - `#btn-sync-open` abre `#sheet-sync`.
+- `<html data-sync>` refleja el mismo estado que `#sync-status`; sirve para decorar cualquier otro sitio (p. ej. un punto en la pestaña Ajustes) sin que el JS toque más elementos.
+- `#btn-seed` («Cargar datos de ejemplo») lleva `data-state="available"` o **`data-state="locked"` + `aria-disabled="true"`** mientras la sincronización está vinculada (ya cubierto por `[aria-disabled="true"]`; el JS no deshabilita el botón, solo avisa con un toast).
+
+| `data-state` | Significado | Mensaje en `#sync-message` |
+|---|---|---|
+| `off` | sin vincular (estado por defecto) | vacío |
+| `idle` | sincronizado | «Sincronizado.» |
+| `syncing` | petición en curso | «Sincronizando…» |
+| `pending` | hay cambios locales sin subir | «Hay cambios pendientes de sincronizar.» |
+| `offline` | sin red y sin cambios pendientes | «Sin conexión. Los cambios se subirán cuando vuelva la red.» |
+| `error` | último intento fallido (token, permisos, repo no encontrado, repo público, conflicto, datos remotos inválidos) | texto del error, `#sync-message[data-state="error"]` |
+
+Prioridad cuando coinciden: `syncing` > `error` > `pending` > `offline` > `idle`.
+
+**Restricciones de la CSP** (están en `index.html` y no se pueden aflojar desde la capa visual): `default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data:; style-src 'self'; script-src 'self'`. Consecuencias para el diseño:
+
+- Nada de `style="..."` ni `<style>` en línea: solo hojas de `styles/*` (y `@import` relativos).
+- Nada de tipografías ni imágenes remotas (Google Fonts, CDN…): fuentes e imágenes deben ir en `assets/` o como `data:` (solo imágenes). Para fuentes propias usa `@font-face` con archivos de `assets/`.
+- `url()` en CSS solo hacia archivos del propio repo.
+- Las custom properties de §6.2 siguen funcionando (CSSOM, no cuenta como estilo en línea).
 
 ---
 
@@ -263,13 +295,13 @@ El `<meta>` de la barra de estado **se lee al instalar** la PWA: cambiarlo exige
 
 ## 4. Iconos (`assets/icons.svg`)
 
-Sprite de `<symbol id="icon-<nombre>" viewBox="0 0 24 24">` con trazo `currentColor`, `fill="none"`, `stroke-width="1.5"`, redondeado. Uso generado por `js/ui/icons.js`:
+Sprite de `<symbol id="icon-<nombre>" viewBox="0 0 24 24">` (el `<svg>` raíz no puede llevar `style="…"` por la CSP: se oculta con `width="0" height="0"`) con trazo `currentColor`, `fill="none"`, `stroke-width="1.5"`, redondeado. Uso generado por `js/ui/icons.js`:
 `<svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#icon-nombre"/></svg>` dentro de cualquier elemento `[data-icon="nombre"]`. Puedes rediseñar el contenido de cada `<symbol>` pero **mantén todos los ids**. Si añades iconos nuevos, nadie los usará hasta que el JS los pida.
 
-IDs (50):
-`tab-today`, `tab-calendar`, `tab-radar`, `tab-settings`, `add`, `close`, `check`, `chevron-left`, `chevron-right`, `chevron-up`, `chevron-down`, `external-link`, `download`, `upload`, `edit`, `trash`, `refresh`, `filter`, `link`, `gym`, `rest`, `type-theory`, `type-practice`, `type-lab`, `class`, `subject`, `exam`, `delivery`, `work`, `defense`, `status-pending`, `status-progress`, `status-done`, `clock`, `room`, `alert`, `holiday`, `cancelled`, `moved`, `subtasks`, `grade`, `weight`, `target`, `info`, `teacher`, `sample-data`, `theme`, `empty-today`, `empty-calendar`, `empty-radar`.
+IDs (55):
+`tab-today`, `tab-calendar`, `tab-radar`, `tab-settings`, `add`, `close`, `check`, `chevron-left`, `chevron-right`, `chevron-up`, `chevron-down`, `external-link`, `download`, `upload`, `edit`, `trash`, `refresh`, `filter`, `link`, `gym`, `rest`, `type-theory`, `type-practice`, `type-lab`, `class`, `subject`, `exam`, `delivery`, `work`, `defense`, `status-pending`, `status-progress`, `status-done`, `clock`, `room`, `alert`, `holiday`, `cancelled`, `moved`, `subtasks`, `grade`, `weight`, `target`, `info`, `teacher`, `sample-data`, `theme`, `empty-today`, `empty-calendar`, `empty-radar`, `sync`, `cloud`, `cloud-off`, `key`.
 
-Los iconos **dinámicos** (el JS cambia `data-icon`) son: clase → `type-theory|type-practice|type-lab`; hito → `exam|delivery|work|defense`; estado → `status-pending|status-progress|status-done`; excepción → `cancelled|moved|holiday`; `#next-card [data-role="icon"]`; chips de tipo. El resto son estáticos en el HTML.
+Los iconos **dinámicos** (el JS cambia `data-icon`) son: estado de sincronización → `cloud-off|cloud|sync|alert` (`#sync-status [data-role="icon"]`); clase → `type-theory|type-practice|type-lab`; hito → `exam|delivery|work|defense`; estado → `status-pending|status-progress|status-done`; excepción → `cancelled|moved|holiday`; `#next-card [data-role="icon"]`; chips de tipo. El resto son estáticos en el HTML.
 Los PNG de la PWA (`assets/icons/icon-180.png`, `icon-192.png`, `icon-512.png`) son placeholders (iOS ignora SVG en `apple-touch-icon` y en el manifest): sustitúyelos por PNG finales **del mismo tamaño y nombre**, sin transparencia en el de 180.
 
 ---
@@ -294,6 +326,18 @@ Los PNG de la PWA (`assets/icons/icon-180.png`, `icon-192.png`, `icon-512.png`) 
 | Gym (bloque) | `[data-role="open-app"][data-state]` | `unset` (sin `href`, `aria-disabled="true"`) | `set` |
 
 Para previsualizar vacíos: botón **Vaciar datos** (`#btn-clear`).
+
+### Matriz de la sección de sincronización
+
+| Situación | `html[data-sync]` | `#sync-status[data-state]` | `#sync-section` / `#sheet-sync` `data-connection` | Botones del sheet | `#btn-seed` |
+|---|---|---|---|---|---|
+| Sin vincular | `off` | `off` | `off` | `#btn-sync-connect`; campos editables | `available` |
+| Conectado y al día | `idle` | `idle` | `on` | `#btn-sync-now`, `#btn-sync-disconnect` | `locked` |
+| Sincronizando | `syncing` | `syncing` | `on` | ídem | `locked` |
+| Cambios sin subir | `pending` | `pending` | `on` | ídem | `locked` |
+| Sin red | `offline` | `offline` | `on` | ídem | `locked` |
+| Error | `error` | `error` (+ `#sync-message[data-state="error"]`) | `on` (o `off` si falló al conectar) | ídem | `locked` si estaba vinculado |
+
 
 ---
 
@@ -325,6 +369,7 @@ python3 -m http.server 8000        # desde la raíz del repo; módulos ES y Serv
 - **Datos de ejemplo:** Ajustes → `#btn-seed` («Cargar datos de ejemplo»). Genera datos relativos a hoy con todos los estados (8 asignaturas, excepciones, gym, 25 hitos, notas aprobada/inalcanzable/incompleta/pesos excedidos/sin peso restante). Pide confirmación si ya hay datos. Fija el cuatrimestre activo para que las 4 asignaturas «de escaparate» sean las visibles; cambia de cuatrimestre en Ajustes para ver las otras 4.
 - **Estados vacíos:** Ajustes → `#btn-clear` («Vaciar datos»), con sheet de confirmación.
 - **Reloj simulado:** añade `?now=YYYY-MM-DDTHH:mm` (p. ej. `http://localhost:8000/?now=2026-12-01T10:15`). El reloj queda **congelado** en ese instante (capturas estables) y aparece `#sim-clock`.
+- **Estados de sincronización (solo interfaz, sin red):** añade `?sync=idle|syncing|pending|offline|error` (y `off`, el valor por defecto). Ejemplos: `http://localhost:8000/?now=2026-12-01T10:15&sync=pending` y luego Ajustes → «Configurar sincronización». La simulación fija el estado de `<html data-sync>`, `#sync-status`, `#sync-last` (con la hora simulada), `#sync-message` y los `data-connection`; los botones no hacen peticiones ni guardan nada (el sheet muestra «Simulación de interfaz…»). Funciona junto a `?now=`.
 - **Ver sheets/estados sin datos:** el botón `#fab-add` abre Quick Add; toca cualquier fila para abrir su sheet; `#btn-clear` + `#btn-seed` abren `#sheet-confirm` (`data-variant="danger"`). La variante `alert` aparece al importar un backup inválido.
 - **Service Worker:** usa stale-while-revalidate sobre todo lo same-origin y revalida saltándose la caché HTTP, así que tus cambios en `styles/*` y `assets/*` se ven **en la siguiente recarga** (la primera sirve lo viejo y revalida; la segunda ya es lo nuevo; si detecta cambios sale `#update-banner` con «Recargar»). En desarrollo, DevTools → Application → «Update on reload» / «Bypass for network» evita la espera.
 - **Cambiar de tema:** Ajustes → chips de `#theme-options`, o desde la consola: `document.documentElement.dataset.theme = 'paper'`.

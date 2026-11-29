@@ -1,7 +1,12 @@
 // IndexedDB: apertura y migraciones versionadas.
+//   v1: esquema inicial.
+//   v2: añade `updatedAt` a todos los registros (sincronización; los borrados pasan a ser tombstones).
+
+import { nowMs } from '../lib/clock.js';
+import { ensureUpdatedAt } from '../lib/merge.js';
 
 export const DB_NAME = 'dashboard';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 export const DATA_STORES = ['subjects', 'blocks', 'exceptions', 'milestones', 'gymRoutine', 'gymLog'];
 export const ALL_STORES = [...DATA_STORES, 'meta'];
@@ -28,6 +33,22 @@ const MIGRATIONS = {
     db.createObjectStore('gymRoutine', { keyPath: 'weekday' });
     db.createObjectStore('gymLog', { keyPath: 'date' });
     db.createObjectStore('meta', { keyPath: 'key' });
+  },
+
+  /** v2: sella con `updatedAt` los registros existentes (instante de la migración). */
+  2(db, tx) {
+    const stamp = nowMs();
+    for (const name of DATA_STORES) {
+      if (!db.objectStoreNames.contains(name)) continue;
+      const cursorRequest = tx.objectStore(name).openCursor();
+      cursorRequest.onsuccess = () => {
+        const cursor = cursorRequest.result;
+        if (!cursor) return;
+        const stamped = ensureUpdatedAt(cursor.value, stamp);
+        if (stamped !== cursor.value) cursor.update(stamped);
+        cursor.continue();
+      };
+    }
   },
 };
 

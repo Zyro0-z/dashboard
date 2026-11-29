@@ -1,7 +1,10 @@
 <!doctype html>
-<html lang="es" data-theme="obsidian">
+<html lang="es" data-theme="obsidian" data-sync="off">
 <head>
   <meta charset="utf-8">
+  <!-- CSP restrictiva: solo recursos propios y la API de GitHub (sincronización). No se permiten scripts ni
+       estilos en línea; los valores dinámicos se pasan como custom properties numéricas vía CSSOM. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Panel personal</title>
 
@@ -20,12 +23,7 @@
   <link rel="stylesheet" href="./styles/components.css">
 
   <!-- Aplica el tema guardado antes del primer pintado (evita parpadeo). Valida después main.js. -->
-  <script>
-    try {
-      var t = localStorage.getItem('dashboard.theme');
-      if (t) document.documentElement.setAttribute('data-theme', t);
-    } catch (e) {}
-  </script>
+  <script src="./js/boot-theme.js"></script>
   <script type="module" src="./js/main.js"></script>
 </head>
 <body>
@@ -229,6 +227,22 @@
             <input id="target-b" type="text" inputmode="decimal" autocomplete="off">
           </label>
         </div>
+      </section>
+
+      <section id="sync-section" class="section" aria-labelledby="set-sync-title" data-connection="off">
+        <span data-slot="accent" aria-hidden="true"></span>
+        <h2 id="set-sync-title">Sincronización</h2>
+        <p>Sincroniza tus datos entre dispositivos con un repositorio privado de GitHub. Es opcional y la app funciona igual sin conexión.</p>
+        <p id="sync-status" class="status-chip" role="status" data-state="off">
+          <span data-slot="dot" aria-hidden="true"></span>
+          <span data-role="icon" data-icon="cloud-off"></span>
+          <span data-role="label">Desconectada</span>
+        </p>
+        <p>
+          <span>Última sincronización:</span>
+          <time id="sync-last" data-numeric>—</time>
+        </p>
+        <button type="button" id="btn-sync-open" class="btn"><span data-icon="key"></span><span>Configurar sincronización</span></button>
       </section>
 
       <section class="section" aria-labelledby="set-data-title">
@@ -543,6 +557,36 @@
       <button type="button" class="btn btn-primary" data-role="confirm">Confirmar</button>
     </div>
   </div>
+</section>
+
+<!-- Sincronización (data-connection: on | off) -->
+<section id="sheet-sync" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sync-title" data-state="closed" data-connection="off" hidden>
+  <span data-slot="grabber" aria-hidden="true"></span>
+  <header class="sheet-header">
+    <h2 id="sync-title">Sincronización</h2>
+    <button type="button" class="icon-btn" data-role="close" aria-label="Cerrar"><span data-icon="close"></span></button>
+  </header>
+  <form id="form-sync" class="sheet-body" novalidate autocomplete="off">
+    <p data-role="intro">Usa un repositorio PRIVADO de GitHub y un token de acceso con permiso «Contents: lectura y escritura» limitado a ese repositorio. El token se guarda solo en este dispositivo.</p>
+    <label class="field">
+      <span class="field-label">Propietario</span>
+      <input id="sync-owner" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="usuario">
+    </label>
+    <label class="field">
+      <span class="field-label">Repositorio</span>
+      <input id="sync-repo" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="dashboard-data">
+    </label>
+    <label class="field">
+      <span class="field-label">Token</span>
+      <input id="sync-token" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…">
+    </label>
+    <p id="sync-message" aria-live="polite" data-state="info" hidden></p>
+    <div class="sheet-actions">
+      <button type="button" id="btn-sync-disconnect" class="btn btn-danger"><span data-icon="cloud-off"></span><span>Desconectar</span></button>
+      <button type="button" id="btn-sync-now" class="btn"><span data-icon="sync"></span><span>Sincronizar ahora</span></button>
+      <button type="submit" id="btn-sync-connect" class="btn btn-primary"><span data-icon="link"></span><span>Conectar</span></button>
+    </div>
+  </form>
 </section>
 
 <!-- Aviso breve -->

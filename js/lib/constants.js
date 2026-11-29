@@ -48,3 +48,9 @@ export const DEFAULT_PREFS = {
 
 /** Duración asumida de una sesión de gimnasio (min), solo para el timeline. */
 export const GYM_DURATION_MIN = 60;
+
+/** Versión del documento remoto data.json (coincide con el esquema v2 de IndexedDB). */
+export const SYNC_SCHEMA_VERSION = 2;
+export const SYNC_APP_ID = 'dashboard-personal-sync';
+/** Días que se conserva un tombstone antes de purgarlo. */
+export const TOMBSTONE_RETENTION_DAYS = 90;

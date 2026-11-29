@@ -1,6 +1,7 @@
 // Backup JSON: construcción, validación y migración (lógica pura).
 
 import { APP_ID, DEFAULT_PREFS, SCHEMA_VERSION } from './constants.js';
+import { stripSyncFields } from './merge.js';
 import {
   normalizeBlock, normalizeException, normalizeMilestone, normalizeSubject,
   validateBlock, validateException, validateGymDay, validateGymLog, validateMilestone, validatePrefs, validateSubject,
@@ -9,18 +10,25 @@ import {
 const COLLECTIONS = ['subjects', 'blocks', 'exceptions', 'milestones', 'gymRoutine', 'gymLog'];
 const MAX_ERRORS = 12;
 
+const PREF_KEYS = ['theme', 'activeTerm', 'gymUrl', 'targets'];
+
+/**
+ * El backup NO lleva campos de sincronización (updatedAt/deletedAt) y solo las preferencias conocidas:
+ * así las credenciales y los metadatos de sincronización no pueden colarse nunca.
+ */
 export function buildBackup(data, exportedAt) {
+  const clean = (list) => list.map(stripSyncFields);
   return {
     app: APP_ID,
     schemaVersion: SCHEMA_VERSION,
     exportedAt,
-    subjects: data.subjects,
-    blocks: data.blocks,
-    exceptions: data.exceptions,
-    milestones: data.milestones,
-    gymRoutine: data.gymRoutine,
-    gymLog: data.gymLog,
-    prefs: data.prefs,
+    subjects: clean(data.subjects),
+    blocks: clean(data.blocks),
+    exceptions: clean(data.exceptions),
+    milestones: clean(data.milestones),
+    gymRoutine: clean(data.gymRoutine),
+    gymLog: clean(data.gymLog),
+    prefs: Object.fromEntries(PREF_KEYS.filter((k) => k in (data.prefs ?? {})).map((k) => [k, data.prefs[k]])),
   };
 }
 

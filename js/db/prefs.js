@@ -1,6 +1,7 @@
 // Preferencias rápidas en localStorage (tema, cuatrimestre activo, URL del gimnasio, objetivos de nota).
 
 import { DEFAULT_PREFS, TERMS, THEMES } from '../lib/constants.js';
+import { nowMs } from '../lib/clock.js';
 import { isValidUrl } from '../lib/model.js';
 
 const PREFIX = 'dashboard.';
@@ -45,6 +46,19 @@ export function loadPrefs() {
 
 export function savePref(key, value) {
   write(key, key === 'targets' ? JSON.stringify(value) : value === '' ? null : String(value));
+  if (key === 'gymUrl') write('gymUrlUpdatedAt', String(Math.max(nowMs(), gymUrlStamp() + 1))); // se sincroniza (LWW)
+}
+
+/** Instante (ms) del último cambio local de la URL del gimnasio; 0 si nunca se tocó. */
+export function gymUrlStamp() {
+  const n = Number(read('gymUrlUpdatedAt'));
+  return Number.isInteger(n) && n > 0 ? n : 0;
+}
+
+/** Escribe la URL tal como llega de la nube, conservando su sello (sin estamparla de nuevo). */
+export function writeGymUrlFromRemote(value, updatedAt) {
+  write('gymUrl', value === '' ? null : value);
+  write('gymUrlUpdatedAt', String(updatedAt));
 }
 
 export function savePrefs(prefs) {

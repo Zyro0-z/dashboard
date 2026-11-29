@@ -4,7 +4,7 @@
 // Si la URL lleva ?now=YYYY-MM-DDTHH:mm el reloj queda CONGELADO en ese instante
 // (útil para previsualizar estados con capturas estables).
 
-import { formatDate, isValidDate, isValidTime, timeToMinutes } from './dates.js';
+import { dateToDays, formatDate, isValidDate, isValidTime, timeToMinutes } from './dates.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -15,6 +15,8 @@ function realNow() {
     time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
   };
 }
+
+const realMs = () => Date.now();
 
 function realUtcStamp() {
   const d = new Date();
@@ -34,7 +36,7 @@ export function parseSimulated(search) {
   return null;
 }
 
-export function createClock({ search = '', real = realNow, realStamp = realUtcStamp } = {}) {
+export function createClock({ search = '', real = realNow, realStamp = realUtcStamp, realEpochMs = realMs } = {}) {
   const simulated = parseSimulated(search);
   return {
     isSimulated: () => simulated !== null,
@@ -42,6 +44,14 @@ export function createClock({ search = '', real = realNow, realStamp = realUtcSt
     now() {
       const base = simulated ?? real();
       return { date: base.date, time: base.time, minutes: timeToMinutes(base.time) };
+    },
+    /**
+     * Epoch en milisegundos para `updatedAt`/`deletedAt` (sincronización). Con ?now= es el instante simulado
+     * (días desde 1970 × 86 400 000 + minutos), así que también queda congelado.
+     */
+    nowMs() {
+      if (simulated) return dateToDays(simulated.date) * 86_400_000 + timeToMinutes(simulated.time) * 60_000;
+      return realEpochMs();
     },
     /** Sello UTC para DTSTAMP de .ics ('YYYYMMDDTHHmmssZ'). */
     utcStamp() {
@@ -56,3 +66,4 @@ const defaultClock = createClock({ search: typeof location !== 'undefined' ? loc
 export const now = defaultClock.now;
 export const isSimulated = defaultClock.isSimulated;
 export const utcStamp = defaultClock.utcStamp;
+export const nowMs = defaultClock.nowMs;
