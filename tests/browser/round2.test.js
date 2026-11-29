@@ -255,3 +255,24 @@ test('CC-046: asistencia: marcar una clase en Hoy (asistí, falté, quitar)', { 
   noErrors(errors);
   await context.close();
 });
+
+test('CC-050: racha y resumen semanal de gimnasio en Ajustes y en el bloque de Hoy', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage();
+  await page.evaluate(async () => {
+    const s = await import('/js/state/store.js');
+    const { now } = await import('/js/lib/clock.js');
+    const { isoWeekday } = await import('/js/lib/dates.js');
+    const today = now().date;
+    await s.saveGymDay({ weekday: isoWeekday(today), name: 'Pierna', time: '18:00', rest: false });
+    await s.setGymDone(today, true);
+  });
+  await page.click('#tab-settings');
+  await page.click('#settings [data-role="row"][data-target="gym"]');
+  assert.equal(await page.locator('#gym-summary [data-role="gym-streak"]').textContent(), '1');
+  assert.equal(await page.locator('#gym-summary [data-role="gym-week"]').textContent(), '1/1');
+  assert.equal(await page.locator('#gym-summary [data-role="gym-week-days"] > li').count(), 7);
+  await page.click('#tab-today');
+  assert.equal(await page.locator('#timeline [data-kind="gym"] [data-role="streak"]').textContent(), '1');
+  noErrors(errors);
+  await context.close();
+});

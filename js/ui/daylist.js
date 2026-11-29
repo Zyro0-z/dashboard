@@ -3,6 +3,8 @@
 
 import { categoryOf } from '../lib/categories.js';
 import { CLASS_TYPE_LABELS, STATUS_LABELS } from '../lib/constants.js';
+import { now } from '../lib/clock.js';
+import { gymStreak } from '../lib/gym.js';
 import { clone, role, setData, setText, setVar } from './dom.js';
 import { setIcon } from './icons.js';
 
@@ -123,6 +125,12 @@ function renderGym(item, ctx, opts) {
   setText(root, 'start', gym.time);
   setText(root, 'title', gym.name);
   role(root, 'badge').hidden = !gym.done;
+  const streak = role(root, 'streak');
+  if (gym.date === now().date && ctx.gymRoutine) {
+    const { current } = gymStreak(ctx.gymRoutine, ctx.gymDone, gym.date);
+    streak.textContent = String(current);
+    streak.hidden = current === 0;
+  }
 
   const toggle = role(root, 'toggle');
   toggle.setAttribute('aria-pressed', String(gym.done));

@@ -357,6 +357,12 @@
 
           <!-- Gimnasio -->
           <div data-role="settings-page" data-page="gym" hidden>
+            <dl id="gym-summary" data-role="gym-summary" data-state="empty">
+              <div data-kind="week"><dt>Semana</dt><dd data-role="gym-week" data-numeric></dd></div>
+              <div data-kind="streak"><dt>Racha</dt><dd data-role="gym-streak" data-numeric></dd></div>
+              <div data-kind="best"><dt>Mejor</dt><dd data-role="gym-best" data-numeric></dd></div>
+              <ol data-role="gym-week-days" aria-label="Semana"></ol>
+            </dl>
             <ul id="gym-routine" class="list"></ul>
             <div data-role="group" aria-label="App de gimnasio">
               <label data-role="row">
@@ -1215,6 +1221,7 @@
     <span data-role="start" data-slot="time" data-numeric></span>
     <span data-role="title" data-slot="title"></span>
     <span data-role="badge" data-slot="badge" hidden>Hecho</span>
+    <span data-role="streak" data-slot="streak" data-numeric hidden></span>
     <button type="button" data-role="toggle" aria-pressed="false">
       <span data-icon="check"></span>
       <span data-role="toggle-label">Marcar hecho</span>
@@ -1223,6 +1230,13 @@
       <span data-icon="external-link"></span>
       <span>Abrir app</span>
     </a>
+  </li>
+</template>
+
+<!-- Día de la semana en el resumen de gimnasio (data-state: rest | pending | done | missed) -->
+<template id="tpl-gym-week-day">
+  <li data-role="root" data-state="" data-today="">
+    <span data-role="label" data-slot="label"></span>
   </li>
 </template>
 

@@ -12,7 +12,7 @@ import {
 } from '../lib/constants.js';
 import { capitalize, formatShortDate, WEEKDAY_NAMES } from '../lib/dates.js';
 import { formatNumber, parseDecimal } from '../lib/format.js';
-import { routineDay } from '../lib/gym.js';
+import { gymStreak, gymWeek, routineDay } from '../lib/gym.js';
 import { buildICS } from '../lib/ics.js';
 import { isValidUrl, validateGymDay } from '../lib/model.js';
 import { getPersistence, onPersistence } from '../db/persistence.js';
@@ -253,7 +253,28 @@ function initGymRoutine() {
   });
 }
 
+function renderGymSummary() {
+  const ctx = store.context();
+  const today = now().date;
+  const week = gymWeek(ctx.gymRoutine, ctx.gymDone, today);
+  const streak = gymStreak(ctx.gymRoutine, ctx.gymDone, today);
+  setData(byId('gym-summary'), { state: week.planned ? 'filled' : 'empty' });
+  setText(byId('gym-summary'), 'gym-week', `${week.done}/${week.planned}`);
+  setText(byId('gym-summary'), 'gym-streak', String(streak.current));
+  setText(byId('gym-summary'), 'gym-best', String(streak.best));
+  role(byId('gym-summary'), 'gym-week-days').replaceChildren(
+    ...week.days.map((d) => {
+      const li = clone('tpl-gym-week-day');
+      const state = !d.planned ? 'rest' : d.done ? 'done' : d.future || d.today ? 'pending' : 'missed';
+      setData(li, { state, today: d.today ? 'yes' : null });
+      setText(li, 'label', WEEKDAY_NAMES[d.weekday - 1].slice(0, 1).toUpperCase());
+      return li;
+    }),
+  );
+}
+
 function renderGymRoutine() {
+  renderGymSummary();
   for (const [weekday, { row, training }] of gymRows) {
     const entry = routineDay(store.state.gymRoutine, weekday);
     const fields = { name: entry.name, time: entry.time };
