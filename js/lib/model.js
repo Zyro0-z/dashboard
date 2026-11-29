@@ -10,6 +10,10 @@ const isNonEmpty = (v) => isStr(v) && v.trim() !== '';
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const trimOr = (v, fallback = '') => (isStr(v) ? v.trim() : fallback);
 
+/** Identificadores: solo letras, cifras, «_» y «-» (los genera newId). Sin esto, un id con saltos de línea se inyectaría en el .ics (CC-013). */
+const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+export const isValidId = (v) => isStr(v) && ID_RE.test(v);
+
 export const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** Primer mensaje «el elemento N de la lista no es un objeto», o null si todas las listas contienen solo objetos. */
@@ -48,6 +52,7 @@ export function normalizeSubject(s) {
 export function validateSubject(s) {
   const e = [];
   if (!isNonEmpty(s.id)) e.push('Falta el identificador de la asignatura.');
+  else if (!isValidId(s.id)) e.push('El identificador no es válido.');
   if (!isNonEmpty(s.name)) e.push('Escribe el nombre de la asignatura.');
   else if (s.name.length > 80) e.push('El nombre es demasiado largo (máx. 80).');
   if (!isNonEmpty(s.code)) e.push('Escribe las siglas.');
@@ -73,6 +78,7 @@ export function normalizeBlock(b) {
 export function validateBlock(b) {
   const e = [];
   if (!isNonEmpty(b.id)) e.push('Falta el identificador del bloque.');
+  else if (!isValidId(b.id)) e.push('El identificador no es válido.');
   if (!isNonEmpty(b.subjectId)) e.push('Elige la asignatura.');
   if (!Number.isInteger(b.weekday) || b.weekday < 1 || b.weekday > 7) e.push('Elige el día de la semana.');
   if (!isValidTime(b.start)) e.push('La hora de inicio no es válida.');
@@ -100,6 +106,7 @@ export function normalizeException(x) {
 export function validateException(x) {
   const e = [];
   if (!isNonEmpty(x.id)) e.push('Falta el identificador de la excepción.');
+  else if (!isValidId(x.id)) e.push('El identificador no es válido.');
   if (!isValidDate(x.date)) e.push('La fecha no es válida.');
   if (!EXCEPTION_KINDS.includes(x.kind)) e.push('Elige el tipo de excepción.');
   if (x.kind === 'cancel' || x.kind === 'move') {
@@ -156,6 +163,7 @@ export function normalizeEvent(m) {
 export function validateEvent(m) {
   const e = [];
   if (!isNonEmpty(m.id)) e.push('Falta el identificador del evento.');
+  else if (!isValidId(m.id)) e.push('El identificador no es válido.');
   if (!isNonEmpty(m.categoryId)) e.push('Elige una categoría.');
   if (!isNonEmpty(m.title)) e.push('Escribe un título.');
   else if (m.title.length > 120) e.push('El título es demasiado largo (máx. 120).');
@@ -175,7 +183,7 @@ export function validateEvent(m) {
     e.push('La nota debe estar entre 0 y 10.');
   }
   if (!Array.isArray(m.checklist)) e.push('La checklist no es válida.');
-  else if (m.checklist.some((i) => !isNonEmpty(i.id) || !isStr(i.text) || typeof i.done !== 'boolean')) {
+  else if (m.checklist.some((i) => !isValidId(i.id) || !isStr(i.text) || typeof i.done !== 'boolean')) {
     e.push('La checklist contiene elementos no válidos.');
   }
   return e;
@@ -198,6 +206,7 @@ export function normalizeActivity(a) {
 export function validateActivity(a) {
   const e = [];
   if (!isNonEmpty(a.id)) e.push('Falta el identificador de la actividad.');
+  else if (!isValidId(a.id)) e.push('El identificador no es válido.');
   if (!isNonEmpty(a.title)) e.push('Escribe un título.');
   else if (a.title.length > 80) e.push('El título es demasiado largo (máx. 80).');
   if (!isNonEmpty(a.categoryId)) e.push('Elige una categoría.');
@@ -227,6 +236,7 @@ export function normalizeCategory(c) {
 export function validateCategory(c) {
   const e = [];
   if (!isNonEmpty(c.id)) e.push('Falta el identificador de la categoría.');
+  else if (!isValidId(c.id)) e.push('El identificador no es válido.');
   if (!isNonEmpty(c.name)) e.push('Escribe el nombre.');
   else if (c.name.length > 40) e.push('El nombre es demasiado largo (máx. 40).');
   if (!CATEGORY_ICONS.includes(c.icon)) e.push('Elige un icono.');

@@ -83,7 +83,7 @@ export function buildICS(events, { subjects = [], categories = [] } = {}, { stam
     const category = categoryOf(cats, m.categoryId);
     const summary = `${category.name}: ${m.title}${subject ? ` (${subject.code})` : ''}`;
 
-    lines.push('BEGIN:VEVENT', `UID:${m.id}@panel-personal`, `DTSTAMP:${stamp}`);
+    lines.push('BEGIN:VEVENT', `UID:${String(m.id).replace(/[^A-Za-z0-9_-]/g, '-')}@panel-personal`, `DTSTAMP:${stamp}`);
     if (m.time) {
       const end = m.endTime ? { date: m.date, time: m.endTime } : addMinutes(m.date, m.time, 60);
       lines.push(`DTSTART:${compactDate(m.date)}T${compactTime(m.time)}`);
