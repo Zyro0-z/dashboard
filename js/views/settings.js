@@ -30,10 +30,12 @@ import { shareOrDownload } from '../ui/share.js';
 import { showToast } from '../ui/toast.js';
 import { sortTemplates } from '../lib/templates.js';
 import { entryTitle } from '../lib/trash.js';
+import { renderArchive } from './archive.js';
+import { renderPeriods } from './periods.js';
 import { renderDiagnostics } from './diagnostics.js';
 import { openers } from './openers.js';
 
-export const SUBVIEWS = ['home', 'subjects', 'schedule', 'exceptions', 'categories', 'templates', 'gym', 'appearance', 'grades', 'sync', 'trash', 'data', 'diagnostics'];
+export const SUBVIEWS = ['home', 'subjects', 'schedule', 'exceptions', 'categories', 'periods', 'templates', 'gym', 'appearance', 'grades', 'sync', 'archive', 'trash', 'data', 'diagnostics'];
 const TITLES = {
   home: 'Ajustes',
   subjects: 'Asignaturas',
@@ -44,7 +46,9 @@ const TITLES = {
   appearance: 'Apariencia',
   grades: 'Notas',
   templates: 'Plantillas',
+  periods: 'Exámenes',
   sync: 'Sincronización',
+  archive: 'Archivo',
   trash: 'Papelera',
   data: 'Datos',
   diagnostics: 'Diagnóstico',
@@ -77,6 +81,7 @@ export function showSubview(name) {
   byId('app-scroll').scrollTop = 0;
   if (name === 'diagnostics') renderDiagnostics();
   if (name === 'trash') renderTrash();
+  if (name === 'archive') renderArchive();
 }
 
 export const resetSettings = () => showSubview('home');
@@ -99,6 +104,8 @@ function renderSummaries(ctx) {
     grades: `${formatNumber(store.state.prefs.targets[0])} · ${formatNumber(store.state.prefs.targets[1])}`,
     categories: String(ctx.categories.length),
     templates: String(store.state.templates.length || ''),
+    periods: String(store.state.examPeriods.length || ''),
+    archive: String(store.state.archives.length || ''),
     trash: trashEntries.length ? String(trashEntries.length) : '',
     gym: trainingDays ? `${trainingDays} días` : '',
     appearance: THEME_LABELS[store.state.prefs.theme] ?? '',
@@ -592,8 +599,10 @@ export function renderSettings() {
   renderExceptions(ctx);
   renderCategories(ctx);
   renderTemplates(ctx);
+  renderPeriods();
   renderGymRoutine();
   renderTrash();
+  renderArchive();
 
   const urlInput = byId('gym-url');
   if (document.activeElement !== urlInput) {

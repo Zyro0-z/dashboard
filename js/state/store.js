@@ -10,6 +10,9 @@ import { now, nowMs } from '../lib/clock.js';
 import { newId } from '../lib/ids.js';
 import { startOfMonth } from '../lib/dates.js';
 import { createTabSync } from './tabsync.js';
+import {
+  buildArchiveBody, buildArchiveRecord, countSelection, defaultLabel, fitsLimit, selectForArchive, totalCount,
+} from '../lib/archive.js';
 import { TRASH_STORES, entrySnapshot, trashEntries } from '../lib/trash.js';
 
 export const state = {
@@ -238,6 +241,17 @@ export async function setEventStatus(id, status, occurrenceDate = null) {
   };
 }
 
+export async function savePeriod(period) {
+  await repo.put('examPeriods', period);
+  await mutated();
+}
+export async function deletePeriod(id) {
+  const snapshot = snapshotOf({ examPeriods: state.examPeriods.filter((p) => p.id === id) });
+  await repo.remove('examPeriods', id);
+  await mutated();
+  return undoer(snapshot);
+}
+
 export async function saveTemplate(template) {
   await repo.put('templates', template);
   await mutated();
@@ -261,6 +275,49 @@ export async function importEvents(items) {
     await repo.kill(snapshot);
     await mutated();
   };
+}
+
+// ---------- Archivo de histórico ----------
+
+/** Vista previa de lo que entraría en un archivo: { counts, total, label, bytes?, fits }. */
+export function previewArchive(spec) {
+  const selection = selectForArchive(state, spec);
+  const id = 'preview';
+  const body = buildArchiveBody({ id, label: '', scope: spec.scope, createdAt: 0 }, selection);
+  return { counts: countSelection(selection), total: totalCount(selection), label: defaultLabel(spec, selection, now().date), fits: fitsLimit(body) };
+}
+
+/** Archiva lo elegido: guarda el índice y el contenido y deja tombstones delgados en su lugar (una transacción). */
+export async function archiveSelection(spec) {
+  const selection = selectForArchive(state, spec);
+  if (totalCount(selection) === 0) throw new Error('No hay nada que archivar.');
+  const id = newId('ar');
+  const createdAt = nowMs();
+  const label = defaultLabel(spec, selection, now().date);
+  const body = buildArchiveBody({ id, label, scope: spec.scope, createdAt }, selection);
+  if (!fitsLimit(body)) throw new Error('El archivo es demasiado grande. Elige un periodo menor.');
+  const record = buildArchiveRecord({ id, label, spec, createdAt }, selection, body);
+  const count = await repo.archiveRecords({ archive: record, body });
+  await mutated();
+  return { id, count };
+}
+
+/** Ids de archivos cuyo contenido está en este dispositivo. */
+export async function archiveBodyIds() {
+  return (await repo.listArchiveBodies()).map((b) => b.id);
+}
+
+/** Devuelve un archivo a los datos vivos. */
+export async function unarchive(id) {
+  const restored = await repo.restoreArchive(id);
+  await mutated();
+  return restored;
+}
+
+/** Elimina un archivo (índice y contenido de este dispositivo). Irreversible desde la app. */
+export async function removeArchive(id) {
+  await repo.deleteArchive(id);
+  await mutated();
 }
 
 export async function saveCategory(category) {

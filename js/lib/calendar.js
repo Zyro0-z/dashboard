@@ -1,6 +1,7 @@
 // Calendario mensual (lógica pura): rejilla de semanas y resumen por día.
 
 import { eventViewsOn } from './events.js';
+import { periodOn } from './periods.js';
 import { daysInMonth, formatDate, isoWeekday, parseDate, addDays } from './dates.js';
 import { gymForDate } from './gym.js';
 import { isActiveClass, resolveDay } from './schedule.js';
@@ -42,7 +43,7 @@ export function densityOf(count) {
  */
 export const MAX_MARKERS = 5;
 
-export function dayInfo(date, { blocks = [], activities = [], exceptions = [], events = [], categories = [], gymRoutine = [], gymDone = new Set() } = {}) {
+export function dayInfo(date, { blocks = [], activities = [], exceptions = [], events = [], categories = [], gymRoutine = [], gymDone = new Set(), examPeriods = [] } = {}) {
   const day = resolveDay(date, { blocks, activities, exceptions });
   const classes = day.classes.filter(isActiveClass);
   const recurring = day.activities.filter(isActiveClass);
@@ -58,5 +59,5 @@ export function dayInfo(date, { blocks = [], activities = [], exceptions = [], e
   for (const cat of cats) markers.push({ kind: 'event', cat });
 
   const count = classes.length + recurring.length + (gym ? 1 : 0) + dayEvents.length;
-  return { count, density: densityOf(count), markers: markers.slice(0, MAX_MARKERS), holiday: Boolean(day.holiday) };
+  return { count, density: densityOf(count), markers: markers.slice(0, MAX_MARKERS), holiday: Boolean(day.holiday), period: Boolean(periodOn(date, examPeriods)) };
 }

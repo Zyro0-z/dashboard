@@ -20,6 +20,7 @@ import { SYNC_SCHEMA_VERSION } from '../lib/constants.js';
 import {
   buildUploadDoc, countLive, docEquals, emptyDoc, mergeDocs, readRemoteDoc, rebuildRemoteDoc, recordProblems, serializeDoc,
 } from '../lib/merge.js';
+import { archivePath, validateArchiveBody } from '../lib/archive.js';
 import { deriveStatus } from '../lib/syncstate.js';
 import { syncError } from './errors.js';
 import { createGithubClient, validateTarget } from './github.js';
@@ -174,6 +175,43 @@ export function createSyncEngine({
   /** Tiempo de referencia para purgar y sellar huérfanos: el del dispositivo, sin pasar de 1 día sobre el del servidor. */
   const trustedNow = (serverDate) => (serverDate ? Math.min(nowMs(), serverDate + DAY_MS) : nowMs());
 
+  /**
+   * Archivo de histórico: el CONTENIDO de cada archivo vive en `archive/<id>.json` (inmutable, no entra en data.json).
+   * Se SUBE antes de escribir data.json (que ya lleva los tombstones de lo archivado): si falla, data.json no cambia y
+   * nada se pierde. Se BAJA lo que falta tras aplicar el documento fusionado; si no se puede, se reintenta en el siguiente ciclo.
+   */
+  async function pushArchiveBodies(client, cancelled) {
+    if (!local.pendingArchiveUploads) return;
+    for (const item of await local.pendingArchiveUploads()) {
+      cancelled();
+      try {
+        await client.putFile({ path: archivePath(item.id), text: item.text, message: `archive ${deviceId()}` });
+      } catch (e) {
+        if (e.code !== 'conflict') throw e; // ya existía: el contenido es inmutable, vale el que hay
+      }
+      cancelled();
+      await local.markArchiveUploaded(item.id);
+    }
+  }
+
+  async function pullArchiveBodies(client, cancelled) {
+    if (!local.missingArchiveIds) return;
+    for (const id of await local.missingArchiveIds()) {
+      cancelled();
+      const file = await client.getFile({ path: archivePath(id) });
+      if (file.status !== 'ok') continue; // aún no está en la nube: se reintentará
+      let body;
+      try {
+        body = JSON.parse(file.text);
+      } catch {
+        continue;
+      }
+      if (validateArchiveBody(body, id).length) continue; // inválido o de una versión más nueva: no se guarda
+      cancelled();
+      await local.storeArchiveBody(id, body);
+    }
+  }
+
   /** Un ciclo completo con hasta MAX_ATTEMPTS intentos ante conflictos. Cancelable: `run.cancelled`. */
   async function runCycle(run, reason) {
     const config = readConfig();
@@ -197,7 +235,10 @@ export function createSyncEngine({
 
       if (remote.status === 'not-modified') {
         // El remoto no ha cambiado desde la última vez: ya está contenido en el local. Solo subimos si hay cambios.
-        if (!isDirty()) return { pushed: false, changed: false };
+        if (!isDirty()) {
+          await pullArchiveBodies(client, cancelled);
+          return { pushed: false, changed: false };
+        }
         // Con un registro local inválido hace falta el contenido remoto (para no pisar su versión válida): lectura completa.
         const hasInvalid = Object.entries(localDoc).some(([name, list]) => Array.isArray(list) && list.some((r) => r && recordProblems(name, r).length));
         if (hasInvalid) continue;
@@ -205,6 +246,7 @@ export function createSyncEngine({
         const merged = mergeDocs(localDoc, emptyDoc(), { now });
         try {
           cancelled();
+          await pushArchiveBodies(client, cancelled);
           const sha = await client.putFile({ text: serializeDoc(merged), sha: storedSha, message: `sync ${deviceId()}` });
           cancelled();
           lastPushAt = nowMs();
@@ -236,6 +278,7 @@ export function createSyncEngine({
       const changed = await local.applyDoc(merged);
       cancelled();
       if (changed) await onApplied();
+      await pullArchiveBodies(client, cancelled);
 
       const upload = buildUploadDoc(merged, remoteDoc, quarantined);
       const needsPush = remote.status === 'missing' || migrated || !docEquals(upload.doc, rebuildRemoteDoc(remoteDoc, quarantined));
@@ -243,6 +286,7 @@ export function createSyncEngine({
         if (!mayPush(reason)) return { pushed: false, changed, deferred: true, ignored: upload.ignored };
         try {
           cancelled();
+          await pushArchiveBodies(client, cancelled);
           const newSha = await client.putFile({ text: serializeDoc(upload.doc), sha, message: `sync ${deviceId()}` });
           cancelled();
           lastPushAt = nowMs();

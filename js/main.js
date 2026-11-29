@@ -15,7 +15,9 @@ import { showToast } from './ui/toast.js';
 import {
   initActivityForm, initBlockForm, initCategoryForm, initEventForm, initExceptionForm, initSubjectForm,
 } from './views/forms.js';
+import { initArchive } from './views/archive.js';
 import { initHolidays } from './views/holidays.js';
+import { initPeriodForm } from './views/periods.js';
 import { initIcsImport } from './views/icsimport.js';
 import { openers } from './views/openers.js';
 import { initQuickAdd } from './views/quickadd.js';
@@ -131,6 +133,8 @@ async function boot() {
   openers.category = initCategoryForm();
   openers.icsImport = initIcsImport();
   openers.holidays = initHolidays();
+  initPeriodForm();
+  initArchive();
 
   initTabs(
     (view) => {

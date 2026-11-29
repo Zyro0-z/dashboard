@@ -48,6 +48,12 @@ const RULES = {
     [/^Elige un icono/, 'id:cat-icons'],
     [/^Elige un color/, 'id:cat-colors'],
   ],
+  period: [
+    [/^El nombre/, 'name:name'],
+    [/^Elige el cuatrimestre/, 'id:per-terms'],
+    [/^La fecha de inicio/, 'name:start'],
+    [/^(La fecha de fin|El fin es anterior|El periodo)/, 'name:end'],
+  ],
   quickadd: [
     [/categor/i, 'id:qa-categories'],
     [/^(Escribe un título|El título)/, 'name:title'],

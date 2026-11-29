@@ -83,7 +83,7 @@ test('eventos sin asignatura (cita médica) también marcan el día; los marcado
 });
 
 test('día vacío y día con un elemento', () => {
-  assert.deepEqual(dayInfo('2026-12-02', ctx), { count: 0, density: 0, markers: [], holiday: false });
+  assert.deepEqual(dayInfo('2026-12-02', ctx), { count: 0, density: 0, markers: [], holiday: false, period: false });
   const one = dayInfo('2026-12-03', { ...ctx, gymRoutine: [{ weekday: 4, name: 'X', time: '19:00', rest: false }] });
   assert.equal(one.density, 1);
   assert.deepEqual(one.markers, [{ kind: 'gym', cat: null }]);

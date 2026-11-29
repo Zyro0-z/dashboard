@@ -9,6 +9,12 @@ export const API_ROOT = 'https://api.github.com';
 const OWNER_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 const REPO_RE = /^[A-Za-z0-9._-]{1,100}$/;
 export const DATA_PATH = 'data.json';
+const PATH_RE = /^(?:data\.json|archive\/[A-Za-z0-9_-]{1,64}\.json)$/;
+/** Solo se leen y escriben `data.json` y `archive/<id>.json`: nada que venga de fuera puede apuntar a otra ruta. */
+const safePath = (path) => {
+  if (!PATH_RE.test(path)) throw syncError('invalid-remote', '(ruta no permitida)');
+  return path;
+};
 export const REQUEST_TIMEOUT_MS = 20_000;
 
 /** @returns {string|null} mensaje de error o null si es válido */
@@ -87,9 +93,9 @@ export function createGithubClient({ fetch, owner, repo, token, timeoutMs = REQU
      * Todas las respuestas llevan `serverDate` (ms, cabecera Date de GitHub o null): reloj de referencia del servidor.
      * @returns {{status:'not-modified'}|{status:'missing'}|{status:'ok', sha:string, etag:string|null, text:string}}
      */
-    async getFile({ etag = null } = {}) {
+    async getFile({ etag = null, path = DATA_PATH } = {}) {
       const extra = etag ? { 'If-None-Match': etag } : {};
-      const { res, body: json } = await request(`${base}/contents/${DATA_PATH}`, { method: 'GET', cache: 'no-store', headers: headers(extra) });
+      const { res, body: json } = await request(`${base}/contents/${safePath(path)}`, { method: 'GET', cache: 'no-store', headers: headers(extra) });
       const date = serverDate(res);
       if (res.status === 304) return { status: 'not-modified', serverDate: date };
       if (res.status === 404) return { status: 'missing', serverDate: date };
@@ -105,10 +111,10 @@ export function createGithubClient({ fetch, owner, repo, token, timeoutMs = REQU
      * 409 → 'conflict'. 422 → 'conflict' SOLO si el mensaje habla del sha; «too large» → 'too-large'; el resto es un
      * error http con el motivo (reintentar no lo arregla).
      */
-    async putFile({ text, sha = null, message }) {
+    async putFile({ text, sha = null, message, path = DATA_PATH }) {
       const payload = { message, content: encodeUtf8Base64(text) };
       if (sha) payload.sha = sha;
-      const { res, body } = await request(`${base}/contents/${DATA_PATH}`, {
+      const { res, body } = await request(`${base}/contents/${safePath(path)}`, {
         method: 'PUT',
         headers: headers({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(payload),

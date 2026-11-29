@@ -44,6 +44,8 @@ export function fakeGithub({ isPrivate = true, doc = null, token = TOKEN } = {})
     ignoreSignal: false, // ...y ni siquiera obedecen la señal
     putResponse: null, // { status, body, headers } fuerza la respuesta a cualquier PUT
     getHeaders: null, // cabeceras extra en las respuestas del GET (p. ej. Date)
+    files: new Map(), // archive/<id>.json → texto
+    failArchivePut: false,
   };
   const commit = (text) => {
     gh.counter += 1;
@@ -62,6 +64,19 @@ export function fakeGithub({ isPrivate = true, doc = null, token = TOKEN } = {})
     if (gh.status) return response(gh.status, { message: 'forzado' }, gh.statusHeaders ?? {});
     if (init.headers?.Authorization !== `Bearer ${token}`) return response(401, { message: 'Bad credentials' });
     const method = init.method ?? 'GET';
+    const archive = /\/contents\/(archive\/[A-Za-z0-9_-]+\.json)$/.exec(url);
+    if (archive) {
+      const path = archive[1];
+      if (method === 'GET') {
+        if (!gh.files.has(path)) return response(404, { message: 'Not Found' });
+        return response(200, { type: 'file', encoding: 'base64', sha: `f-${path}`, content: encodeUtf8Base64(gh.files.get(path)) });
+      }
+      if (gh.failArchivePut) return response(500, { message: 'boom' });
+      const body = JSON.parse(init.body);
+      if (gh.files.has(path)) return response(422, { message: "Invalid request. \"sha\" wasn't supplied." });
+      gh.files.set(path, decodeUtf8Base64(body.content));
+      return response(201, { content: { sha: `f-${path}` } });
+    }
     if (url.endsWith('/contents/data.json')) {
       if (method === 'GET') {
         if (!gh.file) return response(404, { message: 'Not Found' });

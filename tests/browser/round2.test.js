@@ -182,3 +182,51 @@ test('CC-044: festivos precargados: ámbitos, sin duplicados y aparecen como exc
   noErrors(errors);
   await context.close();
 });
+
+test('CC-045: periodo de exámenes: alta, aviso en Hoy y marca en el calendario', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage();
+  const today = await page.evaluate(async () => (await import('/js/lib/clock.js')).now().date);
+  await page.click('#tab-settings');
+  await page.click('#settings [data-role="row"][data-target="periods"]');
+  await page.click('#btn-add-period');
+  await page.waitForSelector('#sheet-period[data-state="open"]');
+  await page.fill('#form-period [name="name"]', 'Parciales');
+  await page.fill('#form-period [name="start"]', today);
+  await page.fill('#form-period [name="end"]', today);
+  await page.click('#sheet-period [data-role="submit"]');
+  await page.waitForFunction(() => document.getElementById('sheet-period').dataset.state !== 'open');
+  assert.equal(await page.locator('#periods-list > li').count(), 1);
+  await page.click('#tab-today');
+  assert.equal(await page.locator('#today-period').isVisible(), true);
+  assert.equal(await page.locator('#today-period [data-role="label"]').textContent(), 'Parciales');
+  await page.click('#tab-calendar');
+  assert.equal(await page.locator(`#cal-grid [data-date="${today}"]`).getAttribute('data-period'), 'yes');
+  noErrors(errors);
+  await context.close();
+});
+
+test('CC-021: archivar un cuatrimestre, ver el archivo y restaurarlo desde Ajustes', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage();
+  await page.evaluate(async () => {
+    const s = await import('/js/state/store.js');
+    await s.saveSubject({ id: 's1', name: 'Calculo', code: 'CAL', color: 1, teacher: '', notes: '', term: 'Q1' });
+    await s.saveSubject({ id: 's2', name: 'Fisica', code: 'FIS', color: 2, teacher: '', notes: '', term: 'Q2' });
+    await s.saveBlock({ id: 'b1', subjectId: 's1', weekday: 1, start: '09:00', end: '10:00', room: '', type: 'theory' });
+  });
+  await page.click('#tab-settings');
+  await page.click('#settings [data-role="row"][data-target="archive"]');
+  await page.click('#btn-add-archive');
+  await page.waitForSelector('#sheet-archive[data-state="open"]');
+  await page.click('#arc-terms [data-value="Q1"]');
+  assert.equal(await page.locator('#sheet-archive [data-role="archive-counts"] > [data-kind="subjects"] [data-role="value"]').textContent(), '1');
+  await page.click('#sheet-archive [data-role="confirm"]');
+  await page.waitForFunction(() => document.getElementById('sheet-archive').dataset.state !== 'open');
+  await page.waitForSelector('#archive-list > li');
+  assert.deepEqual((await read(page, 'subjects')).map((s) => s.id), ['s2']);
+  await page.locator('#archive-list > li [data-role="restore"]').click();
+  await page.waitForFunction(() => document.querySelectorAll('#archive-list > li').length === 0);
+  assert.deepEqual((await read(page, 'subjects')).map((s) => s.id).sort(), ['s1', 's2']);
+  assert.equal((await read(page, 'blocks')).length, 1);
+  noErrors(errors);
+  await context.close();
+});

@@ -1,6 +1,7 @@
 // Vista «Calendario»: rejilla mensual (marcadores, sin texto) + detalle del día seleccionado.
 
 import { dayInfo, monthGrid } from '../lib/calendar.js';
+import { periodOn } from '../lib/periods.js';
 import { now } from '../lib/clock.js';
 import { FALLBACK_CATEGORY } from '../lib/constants.js';
 import { addDays, addMonths, capitalize, formatLongDate, formatMonthTitle, parseDate, startOfMonth } from '../lib/dates.js';
@@ -53,6 +54,7 @@ export function renderCalendar() {
         state: cell.date === n.date ? 'today' : null,
         outside: !cell.inMonth,
         holiday: info.holiday,
+        period: info.period ? 'yes' : null,
       });
       day.setAttribute('aria-selected', String(selected));
       day.tabIndex = selected ? 0 : -1;
@@ -84,6 +86,9 @@ export function renderCalendar() {
   const { holiday, items } = buildDay(selectedDate, ctx, n);
   const hasContent = items.some((i) => i.kind !== 'now');
   setText(detail, 'title', capitalize(formatLongDate(selectedDate)));
+  const period = periodOn(selectedDate, ctx.examPeriods);
+  setVisible(role(detail, 'period'), Boolean(period));
+  if (period) setText(detail, 'period-label', period.name || 'Exámenes');
   setVisible(role(detail, 'holiday'), Boolean(holiday));
   if (holiday) setText(detail, 'holiday-label', holiday.label || 'Festivo');
   setData(detail, { state: hasContent || holiday ? 'filled' : 'empty' });

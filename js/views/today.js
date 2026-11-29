@@ -6,6 +6,7 @@ import { now } from '../lib/clock.js';
 import { addDays, capitalize, diffDays, formatLongDate } from '../lib/dates.js';
 import { expandEvents } from '../lib/events.js';
 import { formatDuration } from '../lib/format.js';
+import { periodOn } from '../lib/periods.js';
 import { findNext } from '../lib/timeline.js';
 import { alertInfo } from '../lib/urgency.js';
 import { buildDay } from '../state/day.js';
@@ -116,6 +117,11 @@ export function renderToday() {
   const holidayEl = byId('today-holiday');
   setVisible(holidayEl, Boolean(holiday));
   if (holiday) setText(holidayEl, 'label', holiday.label || 'Festivo');
+
+  const period = periodOn(n.date, ctx.examPeriods);
+  const periodEl = byId('today-period');
+  setVisible(periodEl, Boolean(period));
+  if (period) setText(periodEl, 'label', period.name || 'Exámenes');
 
   renderAlert(ctx, n);
   renderNext(ctx, n);

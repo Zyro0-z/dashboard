@@ -80,6 +80,11 @@
           <span data-role="label"></span>
         </div>
 
+        <div id="today-period" class="notice" data-state="period" hidden>
+          <span data-icon="exam"></span>
+          <span data-role="label"></span>
+        </div>
+
         <section id="alert-banner" class="notice" data-state="today" hidden aria-live="polite">
           <span data-icon="alert"></span>
           <p data-role="text"></p>
@@ -130,6 +135,10 @@
             <span data-icon="holiday"></span>
             <span data-role="holiday-label"></span>
           </div>
+          <div data-role="period" class="notice" data-state="period" hidden>
+            <span data-icon="exam"></span>
+            <span data-role="period-label"></span>
+          </div>
           <ol data-role="list" class="timeline"></ol>
           <div data-role="empty" class="empty" data-state="empty" hidden>
             <span data-icon="empty-calendar"></span>
@@ -177,7 +186,7 @@
 
       <!-- ======================= AJUSTES ======================= -->
       <section id="panel-settings" class="view" role="tabpanel" aria-labelledby="tab-settings" hidden>
-        <!-- data-subview: home | subjects | schedule | exceptions | categories | templates | gym | appearance | grades | sync | trash | data | diagnostics -->
+        <!-- data-subview: home | subjects | schedule | exceptions | categories | templates | periods | gym | appearance | grades | sync | archive | trash | data | diagnostics -->
         <div id="settings" data-subview="home">
           <header class="view-header" data-role="settings-header">
             <button type="button" id="settings-back" class="icon-btn" aria-label="Volver" hidden><span data-icon="chevron-left"></span></button>
@@ -225,6 +234,12 @@
                 <span data-slot="value" data-role="value" data-numeric></span>
                 <span data-slot="chevron" data-icon="chevron-right"></span>
               </button>
+              <button type="button" data-role="row" data-target="periods">
+                <span data-slot="icon" data-icon="exam"></span>
+                <span data-slot="label">Exámenes</span>
+                <span data-slot="value" data-role="value" data-numeric></span>
+                <span data-slot="chevron" data-icon="chevron-right"></span>
+              </button>
               <button type="button" data-role="row" data-target="gym">
                 <span data-slot="icon" data-icon="gym"></span>
                 <span data-slot="label">Gimnasio</span>
@@ -243,6 +258,12 @@
                 <span data-slot="icon" data-icon="sync"></span>
                 <span data-slot="label">Sincronización</span>
                 <span data-slot="value" data-role="value"></span>
+                <span data-slot="chevron" data-icon="chevron-right"></span>
+              </button>
+              <button type="button" data-role="row" data-target="archive">
+                <span data-slot="icon" data-icon="download"></span>
+                <span data-slot="label">Archivo</span>
+                <span data-slot="value" data-role="value" data-numeric></span>
                 <span data-slot="chevron" data-icon="chevron-right"></span>
               </button>
               <button type="button" data-role="row" data-target="trash">
@@ -315,6 +336,16 @@
             <button type="button" id="btn-add-category" class="btn"><span data-icon="add"></span><span>Añadir</span></button>
           </div>
 
+          <!-- Periodos de exámenes -->
+          <div data-role="settings-page" data-page="periods" hidden>
+            <ul id="periods-list" class="list"></ul>
+            <div id="periods-empty" class="empty" data-state="empty" hidden>
+              <span data-icon="exam"></span>
+              <p>Sin periodos</p>
+            </div>
+            <button type="button" id="btn-add-period" class="btn"><span data-icon="add"></span><span>Añadir</span></button>
+          </div>
+
           <!-- Plantillas -->
           <div data-role="settings-page" data-page="templates" hidden>
             <ul id="templates-list" class="list"></ul>
@@ -381,6 +412,16 @@
               </div>
               <button type="button" id="btn-sync-open" class="btn"><span data-icon="key"></span><span>Configurar</span></button>
             </section>
+          </div>
+
+          <!-- Archivo de histórico -->
+          <div data-role="settings-page" data-page="archive" hidden>
+            <ul id="archive-list" class="list"></ul>
+            <div id="archive-empty" class="empty" data-state="empty" hidden>
+              <span data-icon="download"></span>
+              <p>Sin archivos</p>
+            </div>
+            <button type="button" id="btn-add-archive" class="btn"><span data-icon="add"></span><span>Archivar</span></button>
           </div>
 
           <!-- Papelera -->
@@ -927,6 +968,77 @@
   </footer>
 </section>
 
+<!-- Periodo de exámenes -->
+<section id="sheet-period" class="sheet" role="dialog" aria-modal="true" aria-labelledby="period-title" data-state="closed" hidden>
+  <span data-slot="grabber" aria-hidden="true"></span>
+  <header class="sheet-header" data-role="sheet-header">
+    <h2 id="period-title">Exámenes</h2>
+    <button type="button" class="icon-btn" data-role="close" aria-label="Cerrar"><span data-icon="close"></span></button>
+  </header>
+  <form id="form-period" class="sheet-body" data-role="sheet-body" novalidate>
+    <label class="field">
+      <span class="field-label">Nombre</span>
+      <input type="text" name="name" maxlength="40" autocomplete="off">
+    </label>
+    <div class="field">
+      <span class="field-label" id="per-term-label">Cuatrimestre</span>
+      <div id="per-terms" class="chips" role="group" aria-labelledby="per-term-label"></div>
+    </div>
+    <div class="field-row">
+      <label class="field">
+        <span class="field-label">Desde</span>
+        <input type="date" name="start" required>
+      </label>
+      <label class="field">
+        <span class="field-label">Hasta</span>
+        <input type="date" name="end" required>
+      </label>
+    </div>
+  </form>
+  <footer class="sheet-footer" data-role="sheet-footer">
+    <p data-role="error" role="alert" hidden></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-danger" data-role="delete"><span data-icon="trash"></span><span>Eliminar</span></button>
+      <button type="submit" form="form-period" class="btn btn-primary" data-role="submit">Guardar</button>
+    </div>
+  </footer>
+</section>
+
+<!-- Archivar: ámbito (cuatrimestre o histórico anterior a una fecha) con recuentos y tamaño -->
+<section id="sheet-archive" class="sheet" role="dialog" aria-modal="true" aria-labelledby="archive-title" data-state="closed" hidden>
+  <span data-slot="grabber" aria-hidden="true"></span>
+  <header class="sheet-header" data-role="sheet-header">
+    <h2 id="archive-title">Archivar</h2>
+    <button type="button" class="icon-btn" data-role="close" aria-label="Cerrar"><span data-icon="close"></span></button>
+  </header>
+  <div class="sheet-body" data-role="sheet-body">
+    <div class="field">
+      <span class="field-label" id="arc-scope-label">Qué</span>
+      <div class="segmented" role="radiogroup" aria-labelledby="arc-scope-label">
+        <button type="button" role="radio" aria-checked="true" data-role="chip" data-group="archiveScope" data-value="term">Cuatrimestre</button>
+        <button type="button" role="radio" aria-checked="false" data-role="chip" data-group="archiveScope" data-value="before">Anterior a</button>
+      </div>
+    </div>
+    <div class="field" data-role="archive-term-field">
+      <span class="field-label" id="arc-term-label">Cuatrimestre</span>
+      <div id="arc-terms" class="chips" role="group" aria-labelledby="arc-term-label"></div>
+    </div>
+    <div class="field" data-role="archive-before-field" hidden>
+      <span class="field-label" id="arc-before-label">Fecha</span>
+      <div id="arc-cutoffs" class="chips" data-scroll role="group" aria-labelledby="arc-before-label"></div>
+    </div>
+    <dl data-role="archive-counts"></dl>
+    <p data-role="archive-label" data-slot="subtitle"></p>
+  </div>
+  <footer class="sheet-footer" data-role="sheet-footer">
+    <p data-role="error" role="alert" hidden></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn" data-role="cancel">Cancelar</button>
+      <button type="button" class="btn btn-primary" data-role="confirm">Archivar</button>
+    </div>
+  </footer>
+</section>
+
 <!-- Festivos precargados: año y ámbitos; el resumen cuenta los nuevos y los que ya están -->
 <section id="sheet-holidays" class="sheet" role="dialog" aria-modal="true" aria-labelledby="holidays-title" data-state="closed" hidden>
   <span data-slot="grabber" aria-hidden="true"></span>
@@ -1297,6 +1409,39 @@
     <span data-role="icon" data-slot="icon" data-icon=""></span>
     <span data-role="title" data-slot="title"></span>
     <span data-role="summary" data-slot="meta"></span>
+    <button type="button" class="icon-btn" data-role="remove" aria-label="Eliminar"><span data-icon="trash"></span></button>
+  </li>
+</template>
+
+<!-- Fila de recuento del archivo (data-kind: subjects | blocks | exceptions | events | gymLog | attendance | examPeriods) -->
+<template id="tpl-archive-count">
+  <div data-role="root" data-kind="">
+    <dt data-role="label" data-slot="label"></dt>
+    <dd data-role="value" data-slot="value" data-numeric></dd>
+  </div>
+</template>
+
+<!-- Fila de periodo de exámenes (data-state: past | active | upcoming) -->
+<template id="tpl-period-row">
+  <li data-role="root" data-state="" data-term="">
+    <span data-slot="accent" aria-hidden="true"></span>
+    <button type="button" data-role="open">
+      <span data-role="title" data-slot="title"></span>
+      <span data-role="term" data-slot="meta"></span>
+      <span data-role="range" data-slot="time" data-numeric></span>
+      <span data-slot="chevron" data-icon="chevron-right" aria-hidden="true"></span>
+    </button>
+  </li>
+</template>
+
+<!-- Fila de archivo (data-scope: term | before; data-content: local | cloud) -->
+<template id="tpl-archive-row">
+  <li data-role="root" data-scope="" data-content="">
+    <span data-slot="accent" aria-hidden="true"></span>
+    <span data-role="title" data-slot="title"></span>
+    <span data-role="summary" data-slot="meta" data-numeric></span>
+    <span data-role="size" data-slot="badge" data-numeric></span>
+    <button type="button" class="btn" data-role="restore"><span data-icon="refresh"></span><span>Restaurar</span></button>
     <button type="button" class="icon-btn" data-role="remove" aria-label="Eliminar"><span data-icon="trash"></span></button>
   </li>
 </template>

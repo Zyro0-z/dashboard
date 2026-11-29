@@ -444,6 +444,17 @@ export async function restoreArchive(id) {
   });
 }
 
+/** Quita el contenido local de archivos que ya no existen en el índice (restaurados o eliminados desde otro dispositivo). */
+export async function pruneArchiveBodies() {
+  return withDB(async (db) => {
+    const tx = db.transaction(['archives', 'archiveBodies'], 'readwrite');
+    const live = new Set((await req(tx.objectStore('archives').getAll())).filter((a) => !isTombstone(a)).map((a) => a.id));
+    const bodies = tx.objectStore('archiveBodies');
+    for (const entry of await req(bodies.getAll())) if (!live.has(entry.id) && entry.uploaded) bodies.delete(entry.id);
+    await done(tx);
+  });
+}
+
 /** Elimina un archivo y su contenido de este dispositivo (el índice pasa a tombstone y se propaga). */
 export async function deleteArchive(id) {
   const at = nowMs();
