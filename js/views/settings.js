@@ -4,7 +4,7 @@
 // La subpágina abierta se recuerda al cambiar de pestaña (solo durante la sesión); tocar la pestaña Ajustes
 // estando en una subpágina vuelve al inicio.
 
-import { buildBackup, validateBackup } from '../lib/backup.js';
+import { buildBackup, snapshotToBackup, validateBackup } from '../lib/backup.js';
 import { categoryOf } from '../lib/categories.js';
 import { dateOfMs, now, utcStamp } from '../lib/clock.js';
 import {
@@ -344,6 +344,17 @@ function initDataButtons() {
     if (result !== 'cancelled') showToast(result === 'shared' ? 'Compartido.' : 'Descargado.');
   });
 
+  byId('btn-export-premigration').addEventListener('click', async () => {
+    const n = now();
+    const backup = preMigrationEntry ? snapshotToBackup(preMigrationEntry, `${n.date}T${n.time}`) : null;
+    if (!backup) {
+      showToast('Sin copia.', { kind: 'error' });
+      return;
+    }
+    const result = await shareOrDownload({ filename: `previo-v${backup.schemaVersion}-${n.date}.json`, mime: 'application/json', content: `${JSON.stringify(backup, null, 2)}\n` });
+    if (result !== 'cancelled') showToast(result === 'shared' ? 'Compartido.' : 'Descargado.');
+  });
+
   byId('btn-export-backup').addEventListener('click', async () => {
     const n = now();
     const backup = buildBackup({ ...store.state, prefs: store.state.prefs }, `${n.date}T${n.time}`);
@@ -602,7 +613,17 @@ function renderTemplates(ctx) {
 }
 
 /** «Almacenamiento» (persistencia concedida o no) y «Última copia» en Ajustes → Datos. */
+let preMigrationEntry = null;
+
+/** Muestra «Copia previa» solo si queda una copia anterior a una migración (se conserva hasta la siguiente sync correcta). */
+async function renderPreMigration() {
+  const [latest] = await store.loadPreMigrationBackups();
+  preMigrationEntry = latest ?? null;
+  byId('btn-export-premigration').hidden = !preMigrationEntry;
+}
+
 function renderDataStatus() {
+  renderPreMigration();
   const storage = persistenceInfo(getPersistence());
   const storageEl = byId('storage-state');
   storageEl.dataset.state = storage.state;

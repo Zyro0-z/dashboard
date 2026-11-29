@@ -52,6 +52,25 @@ export function buildBackup(data, exportedAt) {
   };
 }
 
+/**
+ * Copia previa a una migración (`meta.preMigrationBackup`) → backup importable del formato que tenía entonces
+ * (la importación lo migra como cualquier backup antiguo). Sin tombstones ni campos de sincronización. null si no es legible.
+ */
+export function snapshotToBackup(entry, exportedAt) {
+  let state;
+  try {
+    state = JSON.parse(entry?.json);
+  } catch {
+    return null;
+  }
+  if (!state || typeof state !== 'object' || !Number.isInteger(entry.fromVersion)) return null;
+  const out = { app: APP_ID, schemaVersion: entry.fromVersion, exportedAt };
+  for (const [name, list] of Object.entries(state)) {
+    if (Array.isArray(list)) out[name] = list.filter((r) => r && typeof r.deletedAt !== 'number').map(stripSyncFields);
+  }
+  return out;
+}
+
 /** Migra copias de formatos anteriores al actual. */
 export function migrateBackup(obj) {
   return LEGACY_BACKUP_VERSIONS.includes(obj.schemaVersion) ? migrateBackupToV4(obj) : obj;

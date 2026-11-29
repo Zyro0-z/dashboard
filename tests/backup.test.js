@@ -139,3 +139,27 @@ test('no muta el objeto de entrada', () => {
   validateBackup(backup);
   assert.equal(JSON.stringify(backup), copy);
 });
+
+test('snapshotToBackup: copia previa a la migración → backup del formato anterior, importable, sin tombstones', async () => {
+  const { snapshotToBackup, validateBackup } = await import('../js/lib/backup.js');
+  const state = {
+    subjects: [{ id: 's1', name: 'A', code: 'A', color: 1, teacher: '', notes: '', term: 'Q1', updatedAt: 5 }],
+    blocks: [], activities: [], exceptions: [], gymRoutine: [], gymLog: [],
+    categories: [{ id: 'cat-exam', name: 'Examen', color: 1, icon: 'cat-examen', emphasis: 'high', graded: true, order: 0, updatedAt: 1 }],
+    events: [
+      { id: 'e1', title: 'Vivo', categoryId: 'cat-exam', date: '2031-05-01', time: null, endTime: null, place: '', notes: '', status: 'pending', subjectId: null, weight: 0, grade: null, checklist: [], updatedAt: 9 },
+      { id: 'e2', title: 'Borrado', categoryId: 'cat-exam', date: '2031-05-02', deletedAt: 10, updatedAt: 10 },
+    ],
+  };
+  const entry = { key: 'preMigrationBackup', fromVersion: 3, createdAt: 1, counts: {}, json: JSON.stringify(state) };
+  const backup = snapshotToBackup(entry, '2026-11-29T10:00');
+  assert.equal(backup.schemaVersion, 3);
+  assert.deepEqual(backup.events.map((e) => e.id), ['e1'], 'sin tombstones');
+  assert.ok(!('updatedAt' in backup.subjects[0]), 'sin campos de sincronización');
+  const check = validateBackup(JSON.parse(JSON.stringify(backup)));
+  assert.equal(check.ok, true, check.errors.join('; '));
+  assert.equal(check.migrated, true);
+  assert.equal(check.data.events[0].repeat, null);
+  assert.equal(snapshotToBackup({ fromVersion: 3, json: 'no es json' }, 'x'), null);
+  assert.equal(snapshotToBackup(null, 'x'), null);
+});

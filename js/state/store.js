@@ -87,6 +87,9 @@ export async function init() {
   await refresh();
 }
 
+/** Copias guardadas antes de migrar el esquema (la más reciente primero; vacío si ya se sincronizó). */
+export const loadPreMigrationBackups = () => repo.listPreMigrationBackups();
+
 export async function refresh() {
   Object.assign(state, await repo.loadAll());
   notify();
