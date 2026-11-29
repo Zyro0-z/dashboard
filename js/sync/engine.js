@@ -3,10 +3,15 @@
 // Algoritmo: pull → merge con local → aplicar a IndexedDB → si el resultado difiere del remoto, PUT con el sha leído.
 // 409/422 (conflicto de sha) → repull + remerge y reintento, máximo 3 veces.
 //
+// Versiones: si el data.json remoto es de una versión MÁS NUEVA que la del cliente, la sincronización se bloquea
+// («Actualiza la app») y NO se escribe nada. Si es más antigua (v2), se migra en memoria y el cliente la sube ya
+// migrada en su primera escritura (`migrated` fuerza la subida aunque el contenido coincida).
+//
 // Secretos: el token vive SOLO en `storage` (localStorage) bajo su propia clave. Este módulo no lo registra,
 // no lo copia al estado que expone, ni lo incluye en mensajes de commit ni en errores.
 
-import { countLive, docEquals, emptyDoc, mergeDocs, serializeDoc, validateRemoteDoc } from '../lib/merge.js';
+import { SYNC_SCHEMA_VERSION } from '../lib/constants.js';
+import { countLive, docEquals, emptyDoc, mergeDocs, readRemoteDoc, serializeDoc } from '../lib/merge.js';
 import { deriveStatus } from '../lib/syncstate.js';
 import { syncError } from './errors.js';
 import { createGithubClient, validateTarget } from './github.js';
@@ -19,6 +24,7 @@ export const KEYS = {
   dirty: 'dashboard.sync.dirty',
   last: 'dashboard.sync.last',
   deviceId: 'dashboard.sync.deviceId',
+  schema: 'dashboard.sync.schema',
 };
 
 export const MAX_ATTEMPTS = 3;
@@ -45,8 +51,9 @@ function randomDeviceId() {
  * @param {() => boolean} [deps.isOnline]
  * @param {(state:object) => void} [deps.onChange]
  * @param {() => Promise<void>|void} [deps.onApplied]  se llama tras cambiar datos locales desde la nube
+ * @param {() => Promise<void>|void} [deps.onSynced]   se llama tras cada sincronización correcta
  */
-export function createSyncEngine({ fetch, storage, local, nowMs, localStamp, isOnline = () => true, onChange = () => {}, onApplied = () => {} }) {
+export function createSyncEngine({ fetch, storage, local, nowMs, localStamp, isOnline = () => true, onChange = () => {}, onApplied = () => {}, onSynced = () => {} }) {
   let syncing = false;
   let rerun = false;
   let error = null;
@@ -98,6 +105,7 @@ export function createSyncEngine({ fetch, storage, local, nowMs, localStamp, isO
       connected,
       last: readLast(),
       message,
+      errorCode: status === 'error' ? error.code : null,
       owner: connected ? config.owner : '',
       repo: connected ? config.repo : '',
     };
@@ -109,9 +117,26 @@ export function createSyncEngine({ fetch, storage, local, nowMs, localStamp, isO
     return createGithubClient({ fetch, owner, repo, token });
   }
 
+  /** Interpreta el texto remoto: versión, migración y validación. Lanza SyncError si no es utilizable. */
+  function parseRemote(text) {
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      throw syncError('invalid-remote');
+    }
+    const read = readRemoteDoc(parsed);
+    if (read.tooNew) throw syncError('update-required');
+    if (!read.ok) throw syncError('invalid-remote', read.errors[0]);
+    return read;
+  }
+
   /** Un ciclo completo con hasta MAX_ATTEMPTS intentos ante conflictos. */
   async function runCycle() {
     const config = readConfig();
+    // Tras actualizar la app, el ETag guardado corresponde a una versión anterior del documento: se descarta
+    // para obligar a una lectura completa (y a migrar/subir el documento si hace falta).
+    if (get(KEYS.schema) !== String(SYNC_SCHEMA_VERSION)) del(KEYS.etag);
     const client = clientFor({ owner: config.owner, repo: config.repo, token: get(KEYS.token) });
 
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
@@ -138,24 +163,19 @@ export function createSyncEngine({ fetch, storage, local, nowMs, localStamp, isO
 
       let remoteDoc = emptyDoc();
       let sha = null;
+      let migrated = false;
       if (remote.status === 'ok') {
-        let parsed;
-        try {
-          parsed = JSON.parse(remote.text);
-        } catch {
-          throw syncError('invalid-remote');
-        }
-        const validation = validateRemoteDoc(parsed);
-        if (!validation.ok) throw syncError('invalid-remote', validation.errors[0]);
-        remoteDoc = validation.doc;
+        const read = parseRemote(remote.text);
+        remoteDoc = read.doc;
         sha = remote.sha;
+        migrated = read.migrated;
       }
 
       const merged = mergeDocs(localDoc, remoteDoc, { now: nowMs() });
       const changed = await local.applyDoc(merged);
       if (changed) await onApplied();
 
-      const needsPush = remote.status === 'missing' || !docEquals(merged, remoteDoc);
+      const needsPush = remote.status === 'missing' || migrated || !docEquals(merged, remoteDoc);
       if (needsPush) {
         try {
           const newSha = await client.putFile({ text: serializeDoc(merged), sha, message: `sync ${deviceId()}` });
@@ -201,8 +221,14 @@ export function createSyncEngine({ fetch, storage, local, nowMs, localStamp, isO
     let result;
     try {
       result = { ok: true, ...(await runCycle()) };
+      set(KEYS.schema, String(SYNC_SCHEMA_VERSION));
       set(KEYS.last, localStamp());
       if (seq === seqAtStart) setDirty(false); // si hubo ediciones durante el ciclo, siguen pendientes
+      try {
+        await onSynced();
+      } catch {
+        /* limpieza no crítica */
+      }
     } catch (e) {
       if (e?.code === 'offline') offlineFlag = true;
       else error = e?.code ? e : syncError('http');
@@ -244,16 +270,9 @@ export function createSyncEngine({ fetch, storage, local, nowMs, localStamp, isO
 
     const remote = await client.getFile({ etag: null });
     if (remote.status === 'ok') {
-      let parsed;
-      try {
-        parsed = JSON.parse(remote.text);
-      } catch {
-        throw syncError('invalid-remote');
-      }
-      const validation = validateRemoteDoc(parsed);
-      if (!validation.ok) throw syncError('invalid-remote', validation.errors[0]);
+      const read = parseRemote(remote.text);
       const localCounts = countLive(await local.readDoc());
-      const remoteCounts = countLive(validation.doc);
+      const remoteCounts = countLive(read.doc);
       if (localCounts.total > 0 && remoteCounts.total > 0 && confirmMerge) {
         const accepted = await confirmMerge({ local: localCounts, remote: remoteCounts });
         if (!accepted) throw syncError('cancelled');
@@ -273,7 +292,7 @@ export function createSyncEngine({ fetch, storage, local, nowMs, localStamp, isO
 
   /** Borra token y vínculo de ESTE dispositivo. Los datos (locales y en la nube) se conservan. */
   function disconnect() {
-    for (const key of [KEYS.config, KEYS.token, KEYS.etag, KEYS.sha, KEYS.dirty, KEYS.last]) del(key);
+    for (const key of [KEYS.config, KEYS.token, KEYS.etag, KEYS.sha, KEYS.dirty, KEYS.last, KEYS.schema]) del(key);
     error = null;
     offlineFlag = false;
     emit();

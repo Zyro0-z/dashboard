@@ -6,15 +6,19 @@ import * as store from './state/store.js';
 import { byId, role } from './ui/dom.js';
 import { hydrateIcons } from './ui/icons.js';
 import { initSheets } from './ui/sheets.js';
+import { initViewport } from './ui/viewport.js';
 import { currentView, initTabs } from './ui/tabs.js';
 import { showToast } from './ui/toast.js';
-import { initBlockForm, initExceptionForm, initMilestoneForm, initSubjectForm } from './views/forms.js';
+import {
+  initActivityForm, initBlockForm, initCategoryForm, initEventForm, initExceptionForm, initSubjectForm,
+} from './views/forms.js';
 import { openers } from './views/openers.js';
 import { initQuickAdd } from './views/quickadd.js';
 import { startSync } from './sync/service.js';
 import { initCalendar, renderCalendar } from './views/calendar.js';
 import { initRadar, renderRadar } from './views/radar.js';
-import { initSettings, renderSettings } from './views/settings.js';
+import { initDiagnostics } from './views/diagnostics.js';
+import { initSettings, renderSettings, resetSettings } from './views/settings.js';
 import { initSync } from './views/sync.js';
 import { initToday, renderToday } from './views/today.js';
 
@@ -42,7 +46,8 @@ function applyTheme() {
 }
 
 function applyDatasetState() {
-  const empty = store.state.subjects.length === 0;
+  const { subjects, events, activities } = store.state;
+  const empty = subjects.length === 0 && events.length === 0 && activities.length === 0;
   byId('app').dataset.dataset = empty ? 'empty' : 'filled';
 }
 
@@ -87,19 +92,27 @@ async function boot() {
   setupSimClock();
   initSheets();
 
-  openers.milestone = initMilestoneForm();
+  initViewport();
+
+  openers.event = initEventForm();
   openers.subject = initSubjectForm();
   openers.block = initBlockForm();
+  openers.activity = initActivityForm();
   openers.exception = initExceptionForm();
+  openers.category = initCategoryForm();
 
-  initTabs((view) => {
-    if (dirty.has(view)) renderView(view);
-  });
+  initTabs(
+    (view) => {
+      if (dirty.has(view)) renderView(view);
+    },
+    { reselect: (view) => view === 'settings' && resetSettings() },
+  );
   initQuickAdd();
   initToday();
   initCalendar();
   initRadar();
   initSettings();
+  initDiagnostics();
   initSync();
 
   try {

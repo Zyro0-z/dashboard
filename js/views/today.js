@@ -1,6 +1,7 @@
-// Vista «Hoy»: timeline del día, siguiente actividad y banner de alerta.
+// Vista «Hoy»: agenda del día, siguiente elemento y banner de alerta.
 
-import { CLASS_TYPE_LABELS, MILESTONE_TYPE_LABELS } from '../lib/constants.js';
+import { categoryOf } from '../lib/categories.js';
+import { CLASS_TYPE_LABELS } from '../lib/constants.js';
 import { now } from '../lib/clock.js';
 import { capitalize, diffDays, formatLongDate } from '../lib/dates.js';
 import { formatDuration } from '../lib/format.js';
@@ -25,7 +26,11 @@ export function dayListHandlers() {
       const existing = item.ref.exceptionId ? store.state.exceptions.find((x) => x.id === item.ref.exceptionId) : null;
       openers.exception(existing ?? null, trigger, { date: item.date, blockId: item.ref.blockId, kind: 'cancel' });
     },
-    onMilestone: (milestone, trigger) => openers.milestone(milestone, trigger),
+    onActivity(item, trigger) {
+      const existing = item.ref.exceptionId ? store.state.exceptions.find((x) => x.id === item.ref.exceptionId) : null;
+      openers.exception(existing ?? null, trigger, { date: item.date, activityId: item.ref.activityId, kind: 'cancel' });
+    },
+    onEvent: (event, trigger) => openers.event(event, trigger),
     onGymToggle: (date, done) => store.setGymDone(date, done),
   };
 }
@@ -54,6 +59,7 @@ function renderNext(ctx, n) {
   const { item } = next;
   let title = '';
   let detail = '';
+  setData(card, { cat: null, emphasis: null });
   if (item.kind === 'class') {
     const c = item.ref;
     title = ctx.subjectsById.get(c.subjectId)?.name ?? 'Clase';
@@ -63,29 +69,37 @@ function renderNext(ctx, n) {
     title = `Gimnasio · ${item.ref.name}`;
     detail = item.ref.time;
     setIcon(icon, 'gym');
-  } else {
+  } else if (item.kind === 'activity') {
+    const category = categoryOf(ctx.categoriesById, item.ref.categoryId);
     title = item.ref.title;
-    detail = `${item.ref.time} · ${MILESTONE_TYPE_LABELS[item.ref.type]}`;
-    setIcon(icon, item.ref.type);
+    detail = `${item.ref.start}–${item.ref.end}${item.ref.room ? ` · ${item.ref.room}` : ''}`;
+    setData(card, { cat: category.color, emphasis: category.emphasis });
+    setIcon(icon, category.icon);
+  } else {
+    const category = categoryOf(ctx.categoriesById, item.ref.categoryId);
+    title = item.ref.title;
+    detail = [item.ref.time, category.name].filter(Boolean).join(' · ');
+    setData(card, { cat: category.color, emphasis: category.emphasis });
+    setIcon(icon, category.icon);
   }
   setText(card, 'title', title);
   setText(card, 'meta', next.date === n.date ? detail : `${dayLabel(next.date, n.date)} · ${detail}`);
   setText(
     card,
     'countdown',
-    next.current ? `En curso · termina en ${formatDuration(next.minutes)}` : `Empieza en ${formatDuration(next.minutes)}`,
+    next.current ? `En curso · ${formatDuration(next.minutes)}` : `En ${formatDuration(next.minutes)}`,
   );
 }
 
 function renderAlert(ctx, n) {
   const banner = byId('alert-banner');
-  const info = alertInfo(ctx.milestones, n);
+  const info = alertInfo(ctx.events, n);
   setVisible(banner, Boolean(info));
   if (!info) return;
   setData(banner, { state: info.state });
   const [first, ...rest] = info.items;
-  const prefix = info.state === 'today' ? 'Hoy' : 'En las próximas 48 h';
-  setText(banner, 'text', `${prefix}: ${first.milestone.title}${rest.length ? ` y ${rest.length} más` : ''}`);
+  const prefix = info.state === 'today' ? 'Hoy' : '48 h';
+  setText(banner, 'text', `${prefix}: ${first.event.title}${rest.length ? ` +${rest.length}` : ''}`);
 }
 
 export function renderToday() {

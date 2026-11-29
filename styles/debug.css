@@ -1,0 +1,33 @@
+/* ==========================================================================
+   DEBUG — sondas del panel de Diagnóstico (Ajustes > Diagnóstico).
+
+   NO EDITABLE POR EL DISEÑADOR: este archivo mide el viewport real del dispositivo
+   (100vh/svh/lvh/dvh y zonas seguras) y debe seguir siendo exacto aunque cambie el diseño.
+   Contrato: DESIGN_CONTRACT.md §11.
+   ========================================================================== */
+
+[data-role="probes"] {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+[data-role="probes"] > [data-probe] {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+}
+
+[data-probe="vh"] { height: 100vh; }
+[data-probe="svh"] { height: 100svh; }
+[data-probe="lvh"] { height: 100lvh; }
+[data-probe="dvh"] { height: 100dvh; }
+[data-probe="safe-top"] { height: env(safe-area-inset-top); }
+[data-probe="safe-bottom"] { height: env(safe-area-inset-bottom); }

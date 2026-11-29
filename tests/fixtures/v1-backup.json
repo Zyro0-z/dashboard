@@ -1,0 +1,698 @@
+{
+ "app": "dashboard-personal",
+ "schemaVersion": 1,
+ "exportedAt": "2026-12-01T10:15",
+ "subjects": [
+  {
+   "id": "seed-s1",
+   "notes": "",
+   "name": "Cálculo Diferencial",
+   "code": "CAL",
+   "color": 1,
+   "teacher": "Profa. Ruiz",
+   "term": "Q1"
+  },
+  {
+   "id": "seed-s2",
+   "notes": "",
+   "name": "Programación Orientada a Objetos",
+   "code": "POO",
+   "color": 2,
+   "teacher": "Prof. Gil",
+   "term": "Q1"
+  },
+  {
+   "id": "seed-s3",
+   "notes": "Material en el campus virtual.",
+   "name": "Física General",
+   "code": "FIS",
+   "color": 3,
+   "teacher": "Prof. Marín",
+   "term": "Q1"
+  },
+  {
+   "id": "seed-s4",
+   "notes": "",
+   "name": "Estructuras de Datos",
+   "code": "EDA",
+   "color": 4,
+   "teacher": "",
+   "term": "Q1"
+  },
+  {
+   "id": "seed-s5",
+   "notes": "",
+   "name": "Bases de Datos",
+   "code": "BDD",
+   "color": 5,
+   "teacher": "Profa. León",
+   "term": "Q2"
+  },
+  {
+   "id": "seed-s6",
+   "notes": "",
+   "name": "Sistemas Operativos",
+   "code": "SOP",
+   "color": 6,
+   "teacher": "",
+   "term": "Q2"
+  },
+  {
+   "id": "seed-s7",
+   "notes": "",
+   "name": "Estadística",
+   "code": "EST",
+   "color": 7,
+   "teacher": "Prof. Vidal",
+   "term": "Q2"
+  },
+  {
+   "id": "seed-s8",
+   "notes": "",
+   "name": "Inglés Técnico",
+   "code": "ING",
+   "color": 8,
+   "teacher": "",
+   "term": "Q2"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "seed-b-1-0",
+   "subjectId": "seed-s2",
+   "weekday": 1,
+   "start": "08:30",
+   "end": "10:30",
+   "room": "Aula 2.01",
+   "type": "practice"
+  },
+  {
+   "id": "seed-b-1-1",
+   "subjectId": "seed-s3",
+   "weekday": 1,
+   "start": "11:00",
+   "end": "13:00",
+   "room": "Lab 3.01",
+   "type": "lab"
+  },
+  {
+   "id": "seed-b-1-2",
+   "subjectId": "seed-s4",
+   "weekday": 1,
+   "start": "15:30",
+   "end": "17:30",
+   "room": "Aula 1.01",
+   "type": "theory"
+  },
+  {
+   "id": "seed-b-1-3",
+   "subjectId": "seed-s6",
+   "weekday": 1,
+   "start": "17:45",
+   "end": "19:15",
+   "room": "Aula 2.01",
+   "type": "practice"
+  },
+  {
+   "id": "seed-b-2-0",
+   "subjectId": "seed-s3",
+   "weekday": 2,
+   "start": "08:30",
+   "end": "10:30",
+   "room": "Lab 3.02",
+   "type": "lab"
+  },
+  {
+   "id": "seed-b-2-1",
+   "subjectId": "seed-s4",
+   "weekday": 2,
+   "start": "11:00",
+   "end": "13:00",
+   "room": "Aula 1.02",
+   "type": "theory"
+  },
+  {
+   "id": "seed-b-2-2",
+   "subjectId": "seed-s1",
+   "weekday": 2,
+   "start": "15:30",
+   "end": "17:30",
+   "room": "Aula 2.02",
+   "type": "practice"
+  },
+  {
+   "id": "seed-b-2-3",
+   "subjectId": "seed-s7",
+   "weekday": 2,
+   "start": "17:45",
+   "end": "19:15",
+   "room": "Lab 3.02",
+   "type": "lab"
+  },
+  {
+   "id": "seed-b-3-0",
+   "subjectId": "seed-s4",
+   "weekday": 3,
+   "start": "08:30",
+   "end": "10:30",
+   "room": "Aula 1.03",
+   "type": "theory"
+  },
+  {
+   "id": "seed-b-3-1",
+   "subjectId": "seed-s1",
+   "weekday": 3,
+   "start": "11:00",
+   "end": "13:00",
+   "room": "Aula 2.03",
+   "type": "practice"
+  },
+  {
+   "id": "seed-b-3-2",
+   "subjectId": "seed-s2",
+   "weekday": 3,
+   "start": "15:30",
+   "end": "17:30",
+   "room": "Lab 3.03",
+   "type": "lab"
+  },
+  {
+   "id": "seed-b-3-3",
+   "subjectId": "seed-s8",
+   "weekday": 3,
+   "start": "17:45",
+   "end": "19:15",
+   "room": "Aula 1.03",
+   "type": "theory"
+  },
+  {
+   "id": "seed-b-4-0",
+   "subjectId": "seed-s1",
+   "weekday": 4,
+   "start": "08:30",
+   "end": "10:30",
+   "room": "Aula 2.04",
+   "type": "practice"
+  },
+  {
+   "id": "seed-b-4-1",
+   "subjectId": "seed-s2",
+   "weekday": 4,
+   "start": "11:00",
+   "end": "13:00",
+   "room": "Lab 3.04",
+   "type": "lab"
+  },
+  {
+   "id": "seed-b-4-2",
+   "subjectId": "seed-s3",
+   "weekday": 4,
+   "start": "15:30",
+   "end": "17:30",
+   "room": "Aula 1.04",
+   "type": "theory"
+  },
+  {
+   "id": "seed-b-4-3",
+   "subjectId": "seed-s5",
+   "weekday": 4,
+   "start": "17:45",
+   "end": "19:15",
+   "room": "Aula 2.04",
+   "type": "practice"
+  },
+  {
+   "id": "seed-b-5-0",
+   "subjectId": "seed-s2",
+   "weekday": 5,
+   "start": "08:30",
+   "end": "10:30",
+   "room": "Lab 3.05",
+   "type": "lab"
+  },
+  {
+   "id": "seed-b-5-1",
+   "subjectId": "seed-s3",
+   "weekday": 5,
+   "start": "11:00",
+   "end": "13:00",
+   "room": "Aula 1.05",
+   "type": "theory"
+  },
+  {
+   "id": "seed-b-5-2",
+   "subjectId": "seed-s4",
+   "weekday": 5,
+   "start": "15:30",
+   "end": "17:30",
+   "room": "Aula 2.05",
+   "type": "practice"
+  }
+ ],
+ "exceptions": [
+  {
+   "room": "",
+   "start": "",
+   "end": "",
+   "label": "",
+   "blockId": "seed-b-2-0",
+   "id": "seed-x1",
+   "date": "2026-12-01",
+   "kind": "cancel"
+  },
+  {
+   "room": "Aula 4.02",
+   "start": "11:30",
+   "end": "13:30",
+   "label": "",
+   "blockId": "seed-b-2-1",
+   "id": "seed-x2",
+   "date": "2026-12-01",
+   "kind": "move"
+  },
+  {
+   "room": "",
+   "start": "",
+   "end": "",
+   "label": "",
+   "blockId": "seed-b-3-2",
+   "id": "seed-x3",
+   "date": "2026-12-02",
+   "kind": "cancel"
+  },
+  {
+   "room": "Seminario 2",
+   "start": "",
+   "end": "",
+   "label": "",
+   "blockId": "seed-b-4-1",
+   "id": "seed-x4",
+   "date": "2026-12-03",
+   "kind": "move"
+  },
+  {
+   "room": "",
+   "start": "",
+   "end": "",
+   "label": "Festivo local",
+   "blockId": null,
+   "id": "seed-x5",
+   "date": "2026-12-04",
+   "kind": "holiday"
+  }
+ ],
+ "milestones": [
+  {
+   "id": "seed-m01",
+   "subjectId": "seed-s1",
+   "type": "exam",
+   "title": "Parcial 1",
+   "date": "2026-10-28",
+   "time": "09:00",
+   "status": "done",
+   "weight": 40,
+   "grade": 8.5,
+   "checklist": []
+  },
+  {
+   "id": "seed-m02",
+   "subjectId": "seed-s1",
+   "type": "delivery",
+   "title": "Hoja de problemas 1",
+   "date": "2026-11-11",
+   "time": null,
+   "status": "done",
+   "weight": 10,
+   "grade": 9,
+   "checklist": []
+  },
+  {
+   "id": "seed-m03",
+   "subjectId": "seed-s1",
+   "type": "work",
+   "title": "Trabajo de series",
+   "date": "2026-11-19",
+   "time": null,
+   "status": "done",
+   "weight": 20,
+   "grade": 8,
+   "checklist": []
+  },
+  {
+   "id": "seed-m04",
+   "subjectId": "seed-s1",
+   "type": "exam",
+   "title": "Examen final",
+   "date": "2026-12-11",
+   "time": "09:00",
+   "status": "pending",
+   "weight": 30,
+   "grade": null,
+   "checklist": []
+  },
+  {
+   "id": "seed-m05",
+   "subjectId": "seed-s2",
+   "type": "delivery",
+   "title": "Práctica 1",
+   "date": "2026-11-06",
+   "time": "23:59",
+   "status": "done",
+   "weight": 30,
+   "grade": 3,
+   "checklist": []
+  },
+  {
+   "id": "seed-m06",
+   "subjectId": "seed-s2",
+   "type": "exam",
+   "title": "Parcial",
+   "date": "2026-11-16",
+   "time": "10:00",
+   "status": "done",
+   "weight": 30,
+   "grade": 4,
+   "checklist": []
+  },
+  {
+   "id": "seed-m07",
+   "subjectId": "seed-s2",
+   "type": "work",
+   "title": "Proyecto de módulos",
+   "date": "2026-12-05",
+   "time": "20:00",
+   "status": "progress",
+   "weight": 20,
+   "grade": null,
+   "checklist": [
+    {
+     "id": "seed-m07-c1",
+     "text": "Diseñar el diagrama de clases",
+     "done": true
+    },
+    {
+     "id": "seed-m07-c2",
+     "text": "Implementar el módulo base",
+     "done": false
+    },
+    {
+     "id": "seed-m07-c3",
+     "text": "Escribir las pruebas",
+     "done": false
+    },
+    {
+     "id": "seed-m07-c4",
+     "text": "Redactar la memoria",
+     "done": false
+    }
+   ]
+  },
+  {
+   "id": "seed-m08",
+   "subjectId": "seed-s2",
+   "type": "defense",
+   "title": "Defensa del proyecto",
+   "date": "2026-12-13",
+   "time": "10:30",
+   "status": "pending",
+   "weight": 20,
+   "grade": null,
+   "checklist": []
+  },
+  {
+   "id": "seed-m09",
+   "subjectId": "seed-s3",
+   "type": "exam",
+   "title": "Parcial de mecánica",
+   "date": "2026-12-02",
+   "time": "09:00",
+   "status": "pending",
+   "weight": 25,
+   "grade": null,
+   "checklist": []
+  },
+  {
+   "id": "seed-m10",
+   "subjectId": "seed-s3",
+   "type": "delivery",
+   "title": "Informe de laboratorio",
+   "date": "2026-12-01",
+   "time": "21:00",
+   "status": "progress",
+   "weight": 15,
+   "grade": null,
+   "checklist": [
+    {
+     "id": "seed-m10-c1",
+     "text": "Tomar las medidas",
+     "done": true
+    },
+    {
+     "id": "seed-m10-c2",
+     "text": "Calcular los errores",
+     "done": true
+    },
+    {
+     "id": "seed-m10-c3",
+     "text": "Redactar las conclusiones",
+     "done": false
+    }
+   ]
+  },
+  {
+   "id": "seed-m11",
+   "subjectId": "seed-s3",
+   "type": "defense",
+   "title": "Defensa de prácticas",
+   "date": "2026-12-09",
+   "time": "12:00",
+   "status": "progress",
+   "weight": 20,
+   "grade": null,
+   "checklist": []
+  },
+  {
+   "id": "seed-m12",
+   "subjectId": "seed-s3",
+   "type": "work",
+   "title": "Cuaderno de problemas",
+   "date": "2026-12-16",
+   "time": null,
+   "status": "pending",
+   "weight": 10,
+   "grade": null,
+   "checklist": []
+  },
+  {
+   "id": "seed-m14",
+   "subjectId": "seed-s4",
+   "type": "exam",
+   "title": "Examen de grafos",
+   "date": "2026-12-07",
+   "time": "16:00",
+   "status": "progress",
+   "weight": 30,
+   "grade": null,
+   "checklist": []
+  },
+  {
+   "id": "seed-m15",
+   "subjectId": "seed-s4",
+   "type": "defense",
+   "title": "Defensa del TAD",
+   "date": "2026-11-22",
+   "time": "12:00",
+   "status": "done",
+   "weight": 15,
+   "grade": 6,
+   "checklist": []
+  },
+  {
+   "id": "seed-m16",
+   "subjectId": "seed-s4",
+   "type": "delivery",
+   "title": "Ejercicios de colas",
+   "date": "2026-12-01",
+   "time": null,
+   "status": "pending",
+   "weight": 5,
+   "grade": null,
+   "checklist": []
+  },
+  {
+   "id": "seed-m17",
+   "subjectId": "seed-s4",
+   "type": "exam",
+   "title": "Examen final EDA",
+   "date": "2026-12-21",
+   "time": "09:00",
+   "status": "pending",
+   "weight": 40,
+   "grade": null,
+   "checklist": []
+  },
+  {
+   "id": "seed-m18",
+   "subjectId": "seed-s5",
+   "type": "exam",
+   "title": "Parcial",
+   "date": "2026-11-01",
+   "time": "09:00",
+   "status": "done",
+   "weight": 40,
+   "grade": 6,
+   "checklist": []
+  },
+  {
+   "id": "seed-m19",
+   "subjectId": "seed-s5",
+   "type": "delivery",
+   "title": "Modelo entidad-relación",
+   "date": "2026-11-13",
+   "time": null,
+   "status": "done",
+   "weight": 30,
+   "grade": 7,
+   "checklist": []
+  },
+  {
+   "id": "seed-m20",
+   "subjectId": "seed-s5",
+   "type": "work",
+   "title": "Proyecto SQL",
+   "date": "2026-12-19",
+   "time": null,
+   "status": "pending",
+   "weight": 40,
+   "grade": null,
+   "checklist": []
+  },
+  {
+   "id": "seed-m21",
+   "subjectId": "seed-s6",
+   "type": "exam",
+   "title": "Examen",
+   "date": "2026-11-09",
+   "time": "10:00",
+   "status": "done",
+   "weight": 60,
+   "grade": 5.5,
+   "checklist": []
+  },
+  {
+   "id": "seed-m22",
+   "subjectId": "seed-s6",
+   "type": "work",
+   "title": "Scripts de shell",
+   "date": "2026-11-21",
+   "time": null,
+   "status": "done",
+   "weight": 40,
+   "grade": 8,
+   "checklist": []
+  },
+  {
+   "id": "seed-m23",
+   "subjectId": "seed-s7",
+   "type": "exam",
+   "title": "Examen final",
+   "date": "2026-12-26",
+   "time": "12:00",
+   "status": "pending",
+   "weight": 100,
+   "grade": null,
+   "checklist": []
+  },
+  {
+   "id": "seed-m24",
+   "subjectId": "seed-s8",
+   "type": "delivery",
+   "title": "Redacción técnica",
+   "date": "2026-12-15",
+   "time": null,
+   "status": "progress",
+   "weight": 20,
+   "grade": null,
+   "checklist": []
+  },
+  {
+   "id": "seed-m25",
+   "subjectId": "seed-s8",
+   "type": "exam",
+   "title": "Prueba oral",
+   "date": "2026-12-31",
+   "time": "11:00",
+   "status": "pending",
+   "weight": 30,
+   "grade": null,
+   "checklist": []
+  }
+ ],
+ "gymRoutine": [
+  {
+   "weekday": 1,
+   "name": "Empuje",
+   "time": "19:00",
+   "rest": false
+  },
+  {
+   "weekday": 2,
+   "name": "Pierna",
+   "time": "19:00",
+   "rest": false
+  },
+  {
+   "weekday": 3,
+   "name": "Descanso",
+   "time": "18:00",
+   "rest": true
+  },
+  {
+   "weekday": 4,
+   "name": "Tirón",
+   "time": "19:00",
+   "rest": false
+  },
+  {
+   "weekday": 5,
+   "name": "Torso completo",
+   "time": "18:30",
+   "rest": false
+  },
+  {
+   "weekday": 6,
+   "name": "Pierna y core",
+   "time": "11:00",
+   "rest": false
+  },
+  {
+   "weekday": 7,
+   "name": "Cardio suave",
+   "time": "11:00",
+   "rest": false
+  }
+ ],
+ "gymLog": [
+  {
+   "date": "2026-11-30",
+   "done": true
+  },
+  {
+   "date": "2026-11-29",
+   "done": true
+  },
+  {
+   "date": "2026-11-27",
+   "done": true
+  }
+ ],
+ "prefs": {
+  "theme": "obsidian",
+  "activeTerm": "Q1",
+  "gymUrl": "https://example.com/gym/",
+  "targets": [
+   7,
+   9
+  ]
+ }
+}

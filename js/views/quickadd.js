@@ -1,70 +1,109 @@
-// Quick Add (+): crea un hito en <5 s con tipo, atajo de fecha, asignatura y título.
+// Quick Add (+): crea un evento en pocos toques: título, categoría, fecha (atajos) y hora opcional.
+// Si la categoría tiene nota, aparece además una fila opcional de asignatura.
 
+import { sortCategories } from '../lib/categories.js';
 import { now } from '../lib/clock.js';
 import { addDays, nextWeekday } from '../lib/dates.js';
 import { newId } from '../lib/ids.js';
-import { normalizeMilestone, validateMilestone } from '../lib/model.js';
+import { normalizeEvent, validateEvent } from '../lib/model.js';
 import * as store from '../state/store.js';
-import { bindChoice } from '../ui/chips.js';
-import { byId, fillSelect, role } from '../ui/dom.js';
+import { bindChoice, bindTimeSwitch, chipList } from '../ui/chips.js';
+import { byId, role, setVisible } from '../ui/dom.js';
 import { closeSheet, openSheet } from '../ui/sheets.js';
 import { showToast } from '../ui/toast.js';
 
 function shortcutDate(value) {
   const today = now().date;
+  if (value === 'today') return today;
   if (value === 'next-monday') return nextWeekday(today, 1);
   if (value === 'week') return addDays(today, 7);
   return addDays(today, 1); // 'tomorrow'
 }
 
 export function initQuickAdd() {
+  const sheet = byId('sheet-quickadd');
   const form = byId('form-quickadd');
   const field = (name) => form.elements.namedItem(name);
-  const type = bindChoice(form, 'type');
-  const shortcut = bindChoice(form, 'shortcut', {
-    onChange: (value) => {
-      field('date').value = shortcutDate(value);
-    },
-  });
-  const errorEl = role(form, 'error');
+  const errorEl = role(sheet, 'error');
   const showError = (text) => {
     errorEl.textContent = text;
     errorEl.hidden = !text;
   };
 
-  field('date').addEventListener('change', () => shortcut.set(null));
+  const time = bindTimeSwitch(form, 'time');
+  const subjects = chipList(byId('qa-subjects'), { allowEmpty: true });
+  let categories = [];
+  const categoryChips = chipList(byId('qa-categories'), { onChange: syncSubjectRow });
+
+  function syncSubjectRow() {
+    const category = categories.find((c) => c.id === categoryChips.get());
+    const termSubjects = store.context().termSubjects;
+    setVisible(role(form, 'subject-field'), Boolean(category?.graded) && termSubjects.length > 0);
+  }
+
+  const dateInput = field('date');
+  const shortcut = bindChoice(form, 'shortcut', {
+    onChange: (value) => {
+      if (value === 'other') {
+        dateInput.hidden = false;
+        dateInput.focus({ preventScroll: true });
+        try {
+          dateInput.showPicker?.();
+        } catch {
+          /* showPicker exige un gesto reciente y no existe en todos los navegadores: el campo ya es visible */
+        }
+        return;
+      }
+      dateInput.hidden = true;
+      dateInput.value = shortcutDate(value);
+    },
+  });
+  dateInput.addEventListener('change', () => shortcut.set('other'));
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const milestone = normalizeMilestone({
-      id: newId('m'),
-      subjectId: field('subjectId').value,
-      type: type.get(),
+    const category = categories.find((c) => c.id === categoryChips.get());
+    const subjectId = category?.graded ? subjects.get() : null;
+    const record = normalizeEvent({
+      id: newId('e'),
       title: field('title').value,
-      date: field('date').value,
-      time: '',
+      categoryId: categoryChips.get(),
+      date: dateInput.value,
+      time: time.get(),
+      endTime: '',
+      place: '',
+      notes: '',
       status: 'pending',
+      subjectId,
       weight: 0,
       grade: null,
       checklist: [],
     });
-    const errors = validateMilestone(milestone);
+    const errors = validateEvent(record);
     showError(errors.join(' '));
     if (errors.length) return;
-    await store.saveMilestone(milestone);
+    store.setUi({ lastCategoryId: record.categoryId });
+    await store.saveEvent(record);
     closeSheet('sheet-quickadd');
-    showToast('Entrega creada.');
+    showToast('Evento creado.');
   });
 
   function open(trigger) {
-    const subjects = store.context().termSubjects.map((s) => ({ value: s.id, label: `${s.name} (${s.code})` }));
-    fillSelect(field('subjectId'), subjects);
-    type.set('delivery');
+    const ctx = store.context();
+    categories = sortCategories(ctx.categories);
+    const last = store.state.ui.lastCategoryId;
+    const selected = categories.some((c) => c.id === last) ? last : categories[0]?.id ?? null;
+    categoryChips.render(categories.map((c) => ({ value: c.id, label: c.name, icon: c.icon, cat: c.color })), selected);
+    subjects.render(ctx.termSubjects.map((s) => ({ value: s.id, label: s.code, subject: s.color })), null);
+    syncSubjectRow();
     shortcut.set('tomorrow');
-    field('date').value = shortcutDate('tomorrow');
+    dateInput.hidden = true;
+    dateInput.value = shortcutDate('tomorrow');
     field('title').value = '';
-    showError(subjects.length ? '' : 'Crea primero una asignatura en Ajustes para este cuatrimestre.');
+    time.set('');
+    showError(categories.length ? '' : 'Crea una categoría.');
     openSheet('sheet-quickadd', { trigger });
+    categoryChips.reveal();
   }
 
   byId('fab-add').addEventListener('click', (event) => open(event.currentTarget));

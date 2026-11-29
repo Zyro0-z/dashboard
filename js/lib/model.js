@@ -1,7 +1,7 @@
 // Normalización y validación de entidades (lógica pura). Cada validate* devuelve string[] de errores.
 
 import {
-  CLASS_TYPES, EXCEPTION_KINDS, MILESTONE_TYPES, STATUSES, SUBJECT_COLORS, TERMS, THEMES,
+  CATEGORY_COLORS, CATEGORY_ICONS, CLASS_TYPES, EMPHASES, EXCEPTION_KINDS, STATUSES, SUBJECT_COLORS, TERMS, THEMES,
 } from './constants.js';
 import { isValidDate, isValidTime } from './dates.js';
 
@@ -77,6 +77,7 @@ export function normalizeException(x) {
     date: x.date,
     kind: x.kind,
     blockId: x.kind === 'holiday' ? null : x.blockId || null,
+    activityId: x.kind === 'holiday' ? null : x.activityId || null,
     room: x.kind === 'move' ? trimOr(x.room) : '',
     start: x.kind === 'move' ? x.start || '' : '',
     end: x.kind === 'move' ? x.end || '' : '',
@@ -89,7 +90,12 @@ export function validateException(x) {
   if (!isNonEmpty(x.id)) e.push('Falta el identificador de la excepción.');
   if (!isValidDate(x.date)) e.push('La fecha no es válida.');
   if (!EXCEPTION_KINDS.includes(x.kind)) e.push('Elige el tipo de excepción.');
-  if ((x.kind === 'cancel' || x.kind === 'move') && !isNonEmpty(x.blockId)) e.push('Elige la clase afectada.');
+  if (x.kind === 'cancel' || x.kind === 'move') {
+    const hasBlock = isNonEmpty(x.blockId);
+    const hasActivity = isNonEmpty(x.activityId);
+    if (!hasBlock && !hasActivity) e.push('Elige qué se ve afectado.');
+    else if (hasBlock && hasActivity) e.push('Una excepción afecta a una sola cosa.');
+  }
   if (x.kind === 'move') {
     if (!x.room && !x.start && !x.end) e.push('Indica el aula o la hora nuevas.');
     if (x.start && !isValidTime(x.start)) e.push('La hora de inicio no es válida.');
@@ -101,36 +107,46 @@ export function validateException(x) {
   return e;
 }
 
-// ---------- Hito ----------
+// ---------- Evento ----------
 export function normalizeChecklistItem(i) {
   return { id: i.id, text: trimOr(i.text), done: Boolean(i.done) };
 }
 
-export function normalizeMilestone(m) {
+export function normalizeEvent(m) {
   return {
     id: m.id,
-    subjectId: m.subjectId,
-    type: m.type,
     title: trimOr(m.title),
+    categoryId: m.categoryId,
     date: m.date,
     time: m.time ? m.time : null,
+    endTime: m.endTime ? m.endTime : null,
+    place: trimOr(m.place),
+    notes: trimOr(m.notes),
     status: m.status,
+    subjectId: isNonEmpty(m.subjectId) ? m.subjectId : null,
     weight: isNum(m.weight) ? m.weight : 0,
     grade: isNum(m.grade) ? m.grade : null,
     checklist: Array.isArray(m.checklist) ? m.checklist.map(normalizeChecklistItem).filter((i) => i.text !== '') : [],
   };
 }
 
-export function validateMilestone(m) {
+export function validateEvent(m) {
   const e = [];
-  if (!isNonEmpty(m.id)) e.push('Falta el identificador del hito.');
-  if (!isNonEmpty(m.subjectId)) e.push('Elige la asignatura.');
-  if (!MILESTONE_TYPES.includes(m.type)) e.push('Elige el tipo de hito.');
+  if (!isNonEmpty(m.id)) e.push('Falta el identificador del evento.');
+  if (!isNonEmpty(m.categoryId)) e.push('Elige una categoría.');
   if (!isNonEmpty(m.title)) e.push('Escribe un título.');
   else if (m.title.length > 120) e.push('El título es demasiado largo (máx. 120).');
   if (!isValidDate(m.date)) e.push('La fecha no es válida.');
   if (m.time !== null && m.time !== undefined && m.time !== '' && !isValidTime(m.time)) e.push('La hora no es válida.');
+  if (m.endTime) {
+    if (!isValidTime(m.endTime)) e.push('La hora de fin no es válida.');
+    else if (!m.time) e.push('La hora de fin necesita una hora de inicio.');
+    else if (isValidTime(m.time) && m.endTime <= m.time) e.push('El fin debe ser posterior al inicio.');
+  }
+  if (isStr(m.place) && m.place.length > 80) e.push('El lugar es demasiado largo (máx. 80).');
+  if (isStr(m.notes) && m.notes.length > 500) e.push('Las notas son demasiado largas (máx. 500).');
   if (!STATUSES.includes(m.status)) e.push('Elige el estado.');
+  if (m.subjectId !== null && m.subjectId !== undefined && !isNonEmpty(m.subjectId)) e.push('La asignatura no es válida.');
   if (!isNum(m.weight) || m.weight < 0 || m.weight > 100) e.push('El peso debe estar entre 0 y 100.');
   if (m.grade !== null && m.grade !== undefined && (!isNum(m.grade) || m.grade < 0 || m.grade > 10)) {
     e.push('La nota debe estar entre 0 y 10.');
@@ -139,6 +155,62 @@ export function validateMilestone(m) {
   else if (m.checklist.some((i) => !isNonEmpty(i.id) || !isStr(i.text) || typeof i.done !== 'boolean')) {
     e.push('La checklist contiene elementos no válidos.');
   }
+  return e;
+}
+
+// ---------- Actividad recurrente ----------
+export function normalizeActivity(a) {
+  const weekdays = Array.isArray(a.weekdays) ? [...new Set(a.weekdays.map(Number))].sort((x, y) => x - y) : [];
+  return {
+    id: a.id,
+    title: trimOr(a.title),
+    categoryId: a.categoryId,
+    weekdays,
+    start: a.start,
+    end: a.end,
+    room: trimOr(a.room),
+  };
+}
+
+export function validateActivity(a) {
+  const e = [];
+  if (!isNonEmpty(a.id)) e.push('Falta el identificador de la actividad.');
+  if (!isNonEmpty(a.title)) e.push('Escribe un título.');
+  else if (a.title.length > 80) e.push('El título es demasiado largo (máx. 80).');
+  if (!isNonEmpty(a.categoryId)) e.push('Elige una categoría.');
+  if (!Array.isArray(a.weekdays) || a.weekdays.length === 0 || a.weekdays.some((d) => !Number.isInteger(d) || d < 1 || d > 7)) {
+    e.push('Elige al menos un día.');
+  }
+  if (!isValidTime(a.start)) e.push('La hora de inicio no es válida.');
+  if (!isValidTime(a.end)) e.push('La hora de fin no es válida.');
+  if (isValidTime(a.start) && isValidTime(a.end) && a.start >= a.end) e.push('El fin debe ser posterior al inicio.');
+  if (isStr(a.room) && a.room.length > 60) e.push('El lugar es demasiado largo (máx. 60).');
+  return e;
+}
+
+// ---------- Categoría ----------
+export function normalizeCategory(c) {
+  return {
+    id: c.id,
+    name: trimOr(c.name),
+    icon: c.icon,
+    color: Number(c.color),
+    emphasis: c.emphasis,
+    graded: Boolean(c.graded),
+    order: Number.isInteger(c.order) ? c.order : 0,
+  };
+}
+
+export function validateCategory(c) {
+  const e = [];
+  if (!isNonEmpty(c.id)) e.push('Falta el identificador de la categoría.');
+  if (!isNonEmpty(c.name)) e.push('Escribe el nombre.');
+  else if (c.name.length > 40) e.push('El nombre es demasiado largo (máx. 40).');
+  if (!CATEGORY_ICONS.includes(c.icon)) e.push('Elige un icono.');
+  if (!CATEGORY_COLORS.includes(c.color)) e.push('Elige un color.');
+  if (!EMPHASES.includes(c.emphasis)) e.push('Elige la prioridad.');
+  if (typeof c.graded !== 'boolean') e.push('El campo de calificación no es válido.');
+  if (!Number.isInteger(c.order) || c.order < 0) e.push('El orden no es válido.');
   return e;
 }
 

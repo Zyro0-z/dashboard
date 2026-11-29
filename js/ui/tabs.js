@@ -1,4 +1,5 @@
 // Pestañas inferiores: role="tablist", aria-selected, paneles con `hidden`, <main data-view>.
+// Tocar la pestaña ya activa llama a `reselect` (en Ajustes vuelve a la lista).
 
 import { byId, roles } from './dom.js';
 
@@ -6,6 +7,7 @@ export const VIEWS = ['today', 'calendar', 'radar', 'settings'];
 
 let current = 'today';
 let onChange = () => {};
+let onReselect = () => {};
 
 export function currentView() {
   return current;
@@ -25,12 +27,14 @@ export function setView(view, { focus = false } = {}) {
     if (selected && focus) tab.focus();
   }
   for (const name of VIEWS) byId(`panel-${name}`).hidden = name !== view;
-  if (changed) app.scrollTop = 0;
+  if (changed) byId('app-scroll').scrollTop = 0;
+  if (!changed) onReselect(view);
   onChange(view, changed);
 }
 
-export function initTabs(callback) {
+export function initTabs(callback, { reselect = () => {} } = {}) {
   onChange = callback;
+  onReselect = reselect;
   const tabs = roles(byId('tabbar'), 'tab');
   for (const tab of tabs) {
     tab.addEventListener('click', () => setView(tab.dataset.tab));

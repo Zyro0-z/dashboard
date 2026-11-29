@@ -6,7 +6,8 @@
 
 import { nowMs } from '../lib/clock.js';
 import { KEY_FIELD, isTombstone, mergeRecord, nextStamp, purgeExpired, stableStringify, tombstone } from '../lib/merge.js';
-import { DATA_STORES, done, openDB, req } from './db.js';
+import { defaultCategories } from '../lib/categories.js';
+import { DATA_STORES, PRE_MIGRATION_KEY, done, openDB, req } from './db.js';
 
 const live = (records) => records.filter((r) => !isTombstone(r));
 
@@ -73,23 +74,23 @@ function killAll(os, records, at) {
   for (const record of records) if (!isTombstone(record)) os.put(tombstoneAt(record, at));
 }
 
-/** Borra una asignatura y TODO lo que depende de ella (bloques, excepciones de esos bloques, hitos). */
+/** Borra una asignatura y TODO lo que depende de ella (clases, excepciones de esas clases y eventos con ella). */
 export async function removeSubjectCascade(subjectId) {
   const at = nowMs();
   const db = await openDB();
-  const tx = db.transaction(['subjects', 'blocks', 'exceptions', 'milestones'], 'readwrite');
+  const tx = db.transaction(['subjects', 'blocks', 'exceptions', 'events'], 'readwrite');
   const blocks = await req(tx.objectStore('blocks').index('subjectId').getAll(subjectId));
   for (const block of blocks) {
     killAll(tx.objectStore('exceptions'), await req(tx.objectStore('exceptions').index('blockId').getAll(block.id)), at);
   }
   killAll(tx.objectStore('blocks'), blocks, at);
-  killAll(tx.objectStore('milestones'), await req(tx.objectStore('milestones').index('subjectId').getAll(subjectId)), at);
+  killAll(tx.objectStore('events'), await req(tx.objectStore('events').index('subjectId').getAll(subjectId)), at);
   const subject = await req(tx.objectStore('subjects').get(subjectId));
   if (subject) killAll(tx.objectStore('subjects'), [subject], at);
   await done(tx);
 }
 
-/** Borra un bloque y sus excepciones. */
+/** Borra una clase y sus excepciones. */
 export async function removeBlockCascade(blockId) {
   const at = nowMs();
   const db = await openDB();
@@ -97,6 +98,39 @@ export async function removeBlockCascade(blockId) {
   killAll(tx.objectStore('exceptions'), await req(tx.objectStore('exceptions').index('blockId').getAll(blockId)), at);
   const block = await req(tx.objectStore('blocks').get(blockId));
   if (block) killAll(tx.objectStore('blocks'), [block], at);
+  await done(tx);
+}
+
+/** Borra una actividad recurrente y sus excepciones. */
+export async function removeActivityCascade(activityId) {
+  const at = nowMs();
+  const db = await openDB();
+  const tx = db.transaction(['activities', 'exceptions'], 'readwrite');
+  const exceptions = (await req(tx.objectStore('exceptions').getAll())).filter((x) => x.activityId === activityId);
+  killAll(tx.objectStore('exceptions'), exceptions, at);
+  const activity = await req(tx.objectStore('activities').get(activityId));
+  if (activity) killAll(tx.objectStore('activities'), [activity], at);
+  await done(tx);
+}
+
+/**
+ * Borra una categoría. Si `reassignTo` se indica, los eventos y actividades que la usan pasan antes a esa otra
+ * (todo en una transacción: o se hace entero o nada).
+ */
+export async function removeCategory(categoryId, reassignTo = null) {
+  const at = nowMs();
+  const db = await openDB();
+  const tx = db.transaction(['categories', 'events', 'activities'], 'readwrite');
+  if (reassignTo) {
+    for (const name of ['events', 'activities']) {
+      const os = tx.objectStore(name);
+      for (const record of await req(os.index('categoryId').getAll(categoryId))) {
+        if (!isTombstone(record)) os.put(stamped({ ...record, categoryId: reassignTo }, nextStamp(record, at)));
+      }
+    }
+  }
+  const category = await req(tx.objectStore('categories').get(categoryId));
+  if (category) killAll(tx.objectStore('categories'), [category], at);
   await done(tx);
 }
 
@@ -121,9 +155,23 @@ export async function replaceAll(data) {
   await done(tx);
 }
 
-/** Borra todo (tombstones, para que la nube también se vacíe). */
+/** Borra todo (tombstones, para que la nube también se vacíe) y vuelve a crear las categorías por defecto. */
 export async function clearAll() {
-  await replaceAll({});
+  await replaceAll({ categories: defaultCategories() });
+}
+
+// ---------- Copia previa a la migración (meta) ----------
+
+export async function readPreMigrationBackup() {
+  const db = await openDB();
+  return (await req(db.transaction('meta', 'readonly').objectStore('meta').get(PRE_MIGRATION_KEY))) ?? null;
+}
+
+export async function clearPreMigrationBackup() {
+  const db = await openDB();
+  const tx = db.transaction('meta', 'readwrite');
+  tx.objectStore('meta').delete(PRE_MIGRATION_KEY);
+  await done(tx);
 }
 
 /**

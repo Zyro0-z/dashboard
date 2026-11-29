@@ -1,7 +1,8 @@
-// Vista «Calendario»: rejilla mensual (sin texto de eventos) + detalle del día seleccionado.
+// Vista «Calendario»: rejilla mensual (marcadores, sin texto) + detalle del día seleccionado.
 
 import { dayInfo, monthGrid } from '../lib/calendar.js';
 import { now } from '../lib/clock.js';
+import { FALLBACK_CATEGORY } from '../lib/constants.js';
 import { addDays, addMonths, capitalize, formatLongDate, formatMonthTitle, parseDate, startOfMonth } from '../lib/dates.js';
 import { buildDay } from '../state/day.js';
 import * as store from '../state/store.js';
@@ -55,13 +56,13 @@ export function renderCalendar() {
       });
       day.setAttribute('aria-selected', String(selected));
       day.tabIndex = selected ? 0 : -1;
-      day.setAttribute('aria-label', `${formatLongDate(cell.date)}, ${info.count} ${info.count === 1 ? 'elemento' : 'elementos'}`);
+      day.setAttribute('aria-label', `${formatLongDate(cell.date)}, ${info.count} ${info.count === 1 ? 'evento' : 'eventos'}`);
       setText(day, 'number', String(parseDate(cell.date).d));
       const markers = role(day, 'markers');
       markers.replaceChildren(
-        ...info.markers.map((type) => {
+        ...info.markers.map(({ kind, cat }) => {
           const marker = clone('tpl-marker', 'marker');
-          setData(marker, { type });
+          setData(marker, { kind, cat: cat ? ctx.categoriesById.get(cat)?.color ?? FALLBACK_CATEGORY.color : null });
           return marker;
         }),
       );

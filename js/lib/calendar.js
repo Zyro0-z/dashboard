@@ -3,7 +3,6 @@
 import { daysInMonth, formatDate, isoWeekday, parseDate, addDays } from './dates.js';
 import { gymForDate } from './gym.js';
 import { isActiveClass, resolveDay } from './schedule.js';
-import { MILESTONE_TYPES } from './constants.js';
 
 /**
  * Semanas (lunes→domingo) que cubren el mes de `anyDateInMonth`.
@@ -37,22 +36,26 @@ export function densityOf(count) {
 
 /**
  * Resumen de un día para la celda del calendario.
- * @returns {{count:number, density:number, markers:string[], holiday:boolean}}
- *   markers: como máximo uno por tipo, en orden fijo (class, gym, exam, delivery, work, defense).
+ * @returns {{count:number, density:number, markers:{kind:string, cat:string|null}[], holiday:boolean}}
+ *   markers: uno por tipo (clase, actividad, gym) y uno por categoría de evento, en ese orden, hasta MAX_MARKERS.
  */
-export function dayInfo(date, { blocks = [], exceptions = [], milestones = [], gymRoutine = [], gymDone = new Set() } = {}) {
-  const day = resolveDay(date, { blocks, exceptions });
+export const MAX_MARKERS = 5;
+
+export function dayInfo(date, { blocks = [], activities = [], exceptions = [], events = [], categories = [], gymRoutine = [], gymDone = new Set() } = {}) {
+  const day = resolveDay(date, { blocks, activities, exceptions });
   const classes = day.classes.filter(isActiveClass);
+  const recurring = day.activities.filter(isActiveClass);
   const gym = gymForDate(date, gymRoutine, gymDone);
-  const dayMilestones = milestones.filter((m) => m.date === date);
+  const dayEvents = events.filter((m) => m.date === date);
 
   const markers = [];
-  if (classes.length) markers.push('class');
-  if (gym) markers.push('gym');
-  for (const type of MILESTONE_TYPES) {
-    if (dayMilestones.some((m) => m.type === type)) markers.push(type);
-  }
+  if (classes.length) markers.push({ kind: 'class', cat: null });
+  if (recurring.length) markers.push({ kind: 'activity', cat: recurring[0].categoryId });
+  if (gym) markers.push({ kind: 'gym', cat: null });
+  const order = new Map(categories.map((c, i) => [c.id, i]));
+  const cats = [...new Set(dayEvents.map((m) => m.categoryId))].sort((a, b) => (order.get(a) ?? 999) - (order.get(b) ?? 999));
+  for (const cat of cats) markers.push({ kind: 'event', cat });
 
-  const count = classes.length + (gym ? 1 : 0) + dayMilestones.length;
-  return { count, density: densityOf(count), markers, holiday: Boolean(day.holiday) };
+  const count = classes.length + recurring.length + (gym ? 1 : 0) + dayEvents.length;
+  return { count, density: densityOf(count), markers: markers.slice(0, MAX_MARKERS), holiday: Boolean(day.holiday) };
 }

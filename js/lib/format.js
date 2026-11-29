@@ -34,15 +34,15 @@ export function formatDuration(minutes) {
   return h ? `${d} d ${h} h` : `${d} d`;
 }
 
-/** Texto relativo de un hito: 'Vencido hace 2 d', 'Hoy · en 3 h', 'Mañana', 'En 5 d'. */
-export function deadlineText(milestone, now, minutesUntil, urgency) {
+/** Texto relativo de un evento: 'Hace 2 d', 'Hoy · en 3 h', 'Mañana', 'En 5 d'. */
+export function deadlineText(event, now, minutesUntil, urgency) {
   if (urgency === 'done') return '';
-  const days = diffDays(now.date, milestone.date);
-  const timed = Boolean(milestone.time);
+  const days = diffDays(now.date, event.date);
+  const timed = Boolean(event.time);
   if (urgency === 'overdue') {
     return timed && days === 0
-      ? `Vencido hace ${formatDuration(-minutesUntil)}`
-      : `Vencido hace ${Math.max(1, -days)} d`;
+      ? `Hace ${formatDuration(-minutesUntil)}`
+      : `Hace ${Math.max(1, -days)} d`;
   }
   if (days === 0) return timed ? `Hoy · en ${formatDuration(minutesUntil)}` : 'Hoy';
   if (urgency === 'soon' && timed) return `En ${formatDuration(minutesUntil)}`;

@@ -1,13 +1,27 @@
 // Render de las listas de día (timeline de Hoy y detalle del Calendario) clonando plantillas.
+// Elementos: clase (data-subject), actividad recurrente y evento (data-cat + data-emphasis), gimnasio.
 
-import { CLASS_TYPE_LABELS, MILESTONE_TYPE_LABELS, STATUS_LABELS } from '../lib/constants.js';
-import { clone, role, setData, setText } from './dom.js';
+import { categoryOf } from '../lib/categories.js';
+import { CLASS_TYPE_LABELS, STATUS_LABELS } from '../lib/constants.js';
+import { clone, role, setData, setText, setVar } from './dom.js';
 import { setIcon } from './icons.js';
 
 export const CLASS_TYPE_ICON = { theory: 'type-theory', practice: 'type-practice', lab: 'type-lab' };
 export const STATUS_ICON = { pending: 'status-pending', progress: 'status-progress', done: 'status-done' };
 
-const CLASS_BADGE = { cancelled: 'Cancelada', moved: 'Cambiada', holiday: 'Festivo' };
+const BADGE = { cancelled: 'Cancelada', moved: 'Cambiada', holiday: 'Festivo' };
+
+/** Atributos de categoría para el CSS: color (1-12) y énfasis. */
+export const catAttrs = (category) => ({ cat: category.color, emphasis: category.emphasis });
+
+function fillOriginal(root, item) {
+  const original = role(root, 'original');
+  const c = item.ref;
+  if (c.state === 'moved' && c.original) {
+    original.textContent = `Antes ${c.original.start}–${c.original.end}${c.original.room ? ` · ${c.original.room}` : ''}`;
+    original.hidden = false;
+  }
+}
 
 function renderClass(item, ctx) {
   const c = item.ref;
@@ -17,38 +31,66 @@ function renderClass(item, ctx) {
   setIcon(role(root, 'icon'), CLASS_TYPE_ICON[c.type]);
   setText(root, 'start', c.start);
   setText(root, 'end', c.end);
-  setText(root, 'title', subject?.name ?? 'Asignatura');
+  setText(root, 'title', subject?.name ?? 'Clase');
   setText(root, 'subject', subject?.code ?? '');
   setText(root, 'type', CLASS_TYPE_LABELS[c.type] ?? '');
   setText(root, 'room', c.room);
   role(root, 'room').hidden = !c.room;
-  setText(root, 'badge', CLASS_BADGE[c.state] ?? '');
-  role(root, 'badge').hidden = !CLASS_BADGE[c.state];
-  const original = role(root, 'original');
-  if (c.state === 'moved' && c.original) {
-    original.textContent = `Antes: ${c.original.start}–${c.original.end}${c.original.room ? ` · ${c.original.room}` : ''}`;
-    original.hidden = false;
-  }
+  setText(root, 'badge', BADGE[c.state] ?? '');
+  role(root, 'badge').hidden = !BADGE[c.state];
+  fillOriginal(root, item);
   return root;
 }
 
-function renderMilestone(item, ctx) {
+function renderActivity(item, ctx) {
+  const a = item.ref;
+  const category = categoryOf(ctx.categoriesById, a.categoryId);
+  const root = clone('tpl-timeline-item');
+  setData(root, { kind: 'activity', state: item.state, phase: item.phase, ...catAttrs(category) });
+  setIcon(role(root, 'icon'), category.icon);
+  setText(root, 'start', a.start);
+  setText(root, 'end', a.end);
+  setText(root, 'title', a.title);
+  role(root, 'subject').hidden = true;
+  setText(root, 'type', category.name);
+  setText(root, 'room', a.room);
+  role(root, 'room').hidden = !a.room;
+  setText(root, 'badge', BADGE[a.state] ?? '');
+  role(root, 'badge').hidden = !BADGE[a.state];
+  fillOriginal(root, item);
+  return root;
+}
+
+function renderEvent(item, ctx) {
   const m = item.ref;
-  const subject = ctx.subjectsById.get(m.subjectId);
+  const subject = m.subjectId ? ctx.subjectsById.get(m.subjectId) : null;
+  const category = categoryOf(ctx.categoriesById, m.categoryId);
   const root = clone('tpl-timeline-item');
   setData(root, {
-    kind: 'milestone', state: item.state, phase: item.phase, type: m.type, status: m.status, subject: subject?.color, allday: item.allDay,
+    kind: 'event', state: item.state, phase: item.phase, status: m.status, allday: item.allDay, subject: subject?.color, ...catAttrs(category),
   });
-  setIcon(role(root, 'icon'), m.type);
+  setIcon(role(root, 'icon'), category.icon);
   role(root, 'start').hidden = item.allDay;
-  role(root, 'end').hidden = true;
+  role(root, 'end').hidden = !m.endTime;
   if (!item.allDay) setText(root, 'start', m.time);
+  if (m.endTime) setText(root, 'end', m.endTime);
   role(root, 'allday').hidden = !item.allDay;
   setText(root, 'title', m.title);
   setText(root, 'subject', subject?.code ?? '');
-  setText(root, 'type', MILESTONE_TYPE_LABELS[m.type] ?? '');
-  role(root, 'room').hidden = true;
+  role(root, 'subject').hidden = !subject;
+  setText(root, 'type', category.name);
+  setText(root, 'room', m.place);
+  role(root, 'room').hidden = !m.place;
   setText(root, 'badge', STATUS_LABELS[m.status] ?? '');
+
+  const progress = role(root, 'progress');
+  const total = m.checklist.length;
+  if (total) {
+    const done = m.checklist.filter((i) => i.done).length;
+    progress.textContent = `${done}/${total}`;
+    setVar(progress, '--progress', Math.round((done / total) * 100));
+    progress.hidden = false;
+  }
   return root;
 }
 
@@ -62,7 +104,7 @@ function renderGym(item, ctx, opts) {
 
   const toggle = role(root, 'toggle');
   toggle.setAttribute('aria-pressed', String(gym.done));
-  setText(root, 'toggle-label', gym.done ? 'Completado' : 'Marcar completado');
+  setText(root, 'toggle-label', gym.done ? 'Hecho' : 'Marcar hecho');
   toggle.addEventListener('click', () => opts.onGymToggle?.(gym.date, !gym.done));
 
   const link = role(root, 'open-app');
@@ -78,11 +120,13 @@ function renderGym(item, ctx, opts) {
   return root;
 }
 
+const RENDERERS = { class: renderClass, activity: renderActivity, event: renderEvent };
+
 /**
  * @param {HTMLElement} list contenedor <ol>
  * @param {object[]} items salida de buildDay().items
  * @param {object} ctx contexto del store + gymUrl
- * @param {{onClass?:Function,onMilestone?:Function,onGymToggle?:Function}} opts
+ * @param {{onClass?:Function,onActivity?:Function,onEvent?:Function,onGymToggle?:Function}} opts
  */
 export function renderDayList(list, items, ctx, opts = {}) {
   const nodes = items.map((item) => {
@@ -92,10 +136,11 @@ export function renderDayList(list, items, ctx, opts = {}) {
       return root;
     }
     if (item.kind === 'gym') return renderGym(item, ctx, opts);
-    const root = item.kind === 'class' ? renderClass(item, ctx) : renderMilestone(item, ctx);
+    const root = RENDERERS[item.kind](item, ctx);
     role(root, 'open').addEventListener('click', (event) => {
       if (item.kind === 'class') opts.onClass?.(item, event.currentTarget);
-      else opts.onMilestone?.(item.ref, event.currentTarget);
+      else if (item.kind === 'activity') opts.onActivity?.(item, event.currentTarget);
+      else opts.onEvent?.(item.ref, event.currentTarget);
     });
     return root;
   });

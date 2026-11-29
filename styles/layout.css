@@ -528,3 +528,305 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
     animation: none;
   }
 }
+
+/* WIREFRAME-V2: a sustituir por agy */
+/* Esqueleto mínimo de la ronda 3 (shell sin hueco inferior, sheets con pie fijo, teclado). Solo estructura:
+   agy lo sustituye por el diseño final respetando el contrato (DESIGN_CONTRACT.md §2, §8, §11). */
+
+/* ---------- Shell: #shell > #app-scroll (scroll) + #tabbar (hermana, no fija) ---------- */
+
+html,
+body {
+  height: 100%;
+  background: var(--bg);
+}
+
+#shell {
+  position: fixed;
+  inset: 0;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+#app-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+
+body[data-scroll-lock] #app-scroll {
+  overflow: hidden;
+}
+
+#app,
+body[data-scroll-lock] #app {
+  flex: none;
+  min-height: auto;
+  overflow: visible;
+  padding-bottom: calc(52px + var(--space-6));
+}
+
+#tabbar {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  flex: none;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+#fab-add {
+  position: absolute;
+}
+
+/* ---------- Sheets: cabecera + cuerpo (único scroll) + pie siempre visible ---------- */
+
+.sheet-header {
+  flex: none;
+}
+
+.sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.sheet-footer {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border-top: 1px solid var(--border-hairline);
+}
+
+.sheet-footer .sheet-actions {
+  padding-top: 0;
+}
+
+.sheet-footer [data-role="error"] {
+  color: var(--danger);
+  font-size: var(--fs-s);
+}
+
+.sheet[data-state="keyboard"] {
+  transform: translateY(0);
+  bottom: calc(var(--vv-offset, 0) * 1px);
+  max-height: calc(var(--vv-height, 600) * 0.96px);
+  padding-bottom: 0;
+}
+
+/* ---------- Ajustes: inicio y subpáginas ---------- */
+
+#settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+#settings > [data-role="settings-header"] {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+[data-role="settings-page"] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* ---------- Filas agrupadas (inicio de Ajustes y bloques de valores) ---------- */
+
+[data-role="group"] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+[data-role="group"] > [data-role="row"] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--hit-min);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-bottom: 1px solid var(--border-hairline);
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+}
+
+[data-role="group"] > [data-role="row"]:last-child {
+  border-bottom: 0;
+}
+
+[data-role="row"] > [data-slot="label"] {
+  flex: 1;
+  min-width: 0;
+}
+
+[data-role="row"] > [data-slot="value"] {
+  flex: none;
+  max-width: 55%;
+  color: var(--text-secondary);
+  font-size: var(--fs-s);
+  text-align: right;
+}
+
+[data-role="row"] > input[data-slot="value"] {
+  width: 55%;
+  min-height: 36px;
+}
+
+[data-role="row"] > [data-slot="icon"] .icon,
+[data-role="row"] > [data-slot="chevron"] .icon {
+  width: 20px;
+  height: 20px;
+}
+
+[data-role="row"] > [data-slot="chevron"] {
+  color: var(--text-tertiary);
+}
+
+/* ---------- Controles: segmentado, interruptor, fila de chips con scroll, «Más» ---------- */
+
+.segmented {
+  display: flex;
+  min-width: 0;
+  padding: 2px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-s);
+  background: var(--surface-subtle);
+}
+
+.segmented > [role="radio"] {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+.segmented > [role="radio"][aria-checked="true"] {
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  box-shadow: 0 0 0 1px var(--border-strong);
+}
+
+[role="switch"] {
+  position: relative;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  padding: 0;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-pill);
+  background: var(--surface-subtle);
+  transition: background var(--dur-fast) var(--ease-out);
+}
+
+[role="switch"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+
+[role="switch"][aria-checked="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+[role="switch"][aria-checked="true"]::after {
+  background: var(--accent);
+  transform: translateX(20px);
+}
+
+[data-role="time-control"] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--hit-min);
+}
+
+[data-role="time-control"] input {
+  flex: 1;
+  min-width: 0;
+}
+
+.chips[data-scroll] {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.chips[data-scroll]::-webkit-scrollbar {
+  display: none;
+}
+
+.chips[data-scroll] > .chip {
+  scroll-snap-align: start;
+}
+
+[data-role="more-panel"] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+[data-role="more-panel"][hidden] {
+  display: none;
+}
+
+#settings-back {
+  flex: none;
+}
+
+/* Diagnóstico */
+[data-role="debug"] dl {
+  display: flex;
+  flex-direction: column;
+}
+
+[data-role="debug"] [data-role="root"] {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border-hairline);
+  font-size: var(--fs-s);
+}
+
+[data-role="debug"] dd {
+  margin: 0;
+  color: var(--text-secondary);
+  text-align: right;
+}

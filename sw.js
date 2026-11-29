@@ -8,7 +8,7 @@
 // Todas las rutas son relativas al scope del SW (GitHub Pages en subruta).
 // Subir CACHE_VERSION solo hace falta si cambia la lista PRECACHE o se quiere purgar todo.
 
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const CACHE = `panel-shell-${CACHE_VERSION}`;
 
 const PRECACHE = [
@@ -18,16 +18,21 @@ const PRECACHE = [
   './styles/tokens.css',
   './styles/layout.css',
   './styles/components.css',
+  './styles/debug.css',
   './assets/icons.svg',
   './assets/icons/icon-180.png',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
+  './js/boot-theme.js',
   './js/main.js',
   './js/seed.js',
-  './js/boot-theme.js',
+  './js/db/db.js',
+  './js/db/prefs.js',
+  './js/db/repo.js',
   './js/lib/backup.js',
   './js/lib/base64.js',
   './js/lib/calendar.js',
+  './js/lib/categories.js',
   './js/lib/clock.js',
   './js/lib/constants.js',
   './js/lib/dates.js',
@@ -37,14 +42,12 @@ const PRECACHE = [
   './js/lib/ics.js',
   './js/lib/ids.js',
   './js/lib/merge.js',
+  './js/lib/migrate.js',
   './js/lib/model.js',
   './js/lib/schedule.js',
   './js/lib/syncstate.js',
   './js/lib/timeline.js',
   './js/lib/urgency.js',
-  './js/db/db.js',
-  './js/db/prefs.js',
-  './js/db/repo.js',
   './js/state/day.js',
   './js/state/store.js',
   './js/sync/engine.js',
@@ -60,7 +63,9 @@ const PRECACHE = [
   './js/ui/sheets.js',
   './js/ui/tabs.js',
   './js/ui/toast.js',
+  './js/ui/viewport.js',
   './js/views/calendar.js',
+  './js/views/diagnostics.js',
   './js/views/forms.js',
   './js/views/openers.js',
   './js/views/quickadd.js',

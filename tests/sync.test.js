@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { buildBackup } from '../js/lib/backup.js';
 import { decodeUtf8Base64, encodeUtf8Base64 } from '../js/lib/base64.js';
-import { countLive, docEquals, emptyDoc, mergeDocs, serializeDoc } from '../js/lib/merge.js';
+import { countLive, docEquals, emptyDoc, mergeDocs, readRemoteDoc, serializeDoc } from '../js/lib/merge.js';
 import { deriveStatus, parseSyncSim } from '../js/lib/syncstate.js';
 import { KEYS, MAX_ATTEMPTS, createSyncEngine } from '../js/sync/engine.js';
 import { validateTarget } from '../js/sync/github.js';
@@ -425,4 +426,117 @@ test('merge sigue siendo estable tras un ciclo completo de sync', async () => {
   await t.engine.connect(connectArgs());
   const remote = JSON.parse(t.gh.file.text);
   assert.deepEqual(mergeDocs(t.local.doc, remote, { now: NOW }), mergeDocs(remote, t.local.doc, { now: NOW }));
+});
+
+// ---------- Versiones del documento (v2 → v3) ----------
+
+const v2Text = () => readFileSync(new URL('./fixtures/v2-remote.json', import.meta.url), 'utf8');
+
+test('versión remota MÁS NUEVA: bloquea con «Actualiza la app» y no escribe nada', async () => {
+  const future = JSON.stringify({ ...emptyDoc(), schemaVersion: 4 });
+  const gh = fakeGithub();
+  gh.file = { text: future, sha: 'sha-f', etag: '"f"' };
+  const local = fakeLocal({ ...emptyDoc(), subjects: [subject('a', NOW - 1000)] });
+  const t = setup({ gh, local });
+
+  await assert.rejects(t.engine.connect(connectArgs()), (e) => e.code === 'update-required' && e.fatal && /Actualiza la app/.test(e.message));
+  assert.equal(gh.requests.some((r) => r.init.method === 'PUT'), false);
+  assert.equal(gh.file.text, future);
+  assert.equal(t.storage.getItem(KEYS.token), null, 'no se guarda el token');
+  assert.equal(local.applied, 0, 'tampoco se tocan los datos locales');
+});
+
+test('si el remoto se actualiza tras conectar, el ciclo se detiene con error y estado error', async () => {
+  const gh = fakeGithub({ doc: { ...emptyDoc(), subjects: [subject('r', NOW - 5000)] } });
+  const t = setup({ gh });
+  await t.engine.connect(connectArgs());
+  gh.file = { text: JSON.stringify({ ...emptyDoc(), schemaVersion: 9 }), sha: 'sha-n', etag: '"n"' };
+  const putsBefore = gh.requests.filter((r) => r.init.method === 'PUT').length;
+
+  t.engine.markDirty();
+  const result = await t.engine.syncNow('manual');
+  assert.equal(result.ok, false);
+  const state = t.engine.getState();
+  assert.equal(state.status, 'error');
+  assert.equal(state.errorCode, 'update-required');
+  assert.equal(state.message.text, 'Actualiza la app.');
+  assert.equal(gh.requests.filter((r) => r.init.method === 'PUT').length, putsBefore);
+
+  const auto = await t.engine.syncNow('auto');
+  assert.equal(auto.skipped, 'fatal', 'la sincronización automática no insiste');
+});
+
+test('remoto v2: se migra en memoria, se fusiona y se sube YA como v3 aunque el contenido coincida', async () => {
+  const gh = fakeGithub();
+  gh.file = { text: v2Text(), sha: 'sha-v2', etag: '"v2"' };
+  const raw = JSON.parse(v2Text());
+  const t = setup({ gh });
+  const result = await t.engine.connect(connectArgs());
+  assert.equal(result.ok, true);
+  assert.equal(result.pushed, true);
+
+  const written = JSON.parse(gh.file.text);
+  assert.equal(written.schemaVersion, 3);
+  assert.equal(written.milestones, undefined);
+  assert.equal(written.events.length, raw.milestones.length, 'ningún hito se pierde');
+  assert.equal(written.subjects.length, raw.subjects.length);
+  assert.equal(written.blocks.length, raw.blocks.length);
+  assert.equal(written.exceptions.length, raw.exceptions.length);
+  assert.ok(written.categories.length >= 8);
+  assert.ok(Array.isArray(written.activities));
+  assert.deepEqual(written.prefs, raw.prefs);
+  assert.equal(t.storage.getItem(KEYS.schema), '3');
+});
+
+test('remoto v2 + datos locales v3: nada se pierde en ninguno de los dos lados', async () => {
+  const gh = fakeGithub();
+  gh.file = { text: v2Text(), sha: 'sha-v2', etag: '"v2"' };
+  const raw = JSON.parse(v2Text());
+  const localEvent = {
+    id: 'solo-local', subjectId: null, categoryId: 'cat-medical', title: 'Dentista', date: '2026-12-02', time: '17:00', endTime: null,
+    place: '', notes: '', status: 'pending', weight: 0, grade: null, checklist: [], updatedAt: NOW - 100,
+  };
+  const local = fakeLocal({ ...emptyDoc(), events: [localEvent] });
+  const t = setup({ gh, local });
+  await t.engine.connect(connectArgs({ confirmMerge: async () => true }));
+  const written = JSON.parse(gh.file.text);
+  assert.ok(written.events.some((e) => e.id === 'solo-local'));
+  assert.equal(written.events.length, raw.milestones.length + 1);
+  assert.ok(local.doc.events.some((e) => e.id === 'solo-local'));
+  assert.equal(local.doc.events.length, raw.milestones.length + 1, 'el dispositivo recibe también los hitos migrados');
+});
+
+test('tras actualizar la app se descarta el ETag viejo para forzar una lectura completa', async () => {
+  const gh = fakeGithub({ doc: { ...emptyDoc(), subjects: [subject('r', NOW - 5000)] } });
+  const t = setup({ gh });
+  await t.engine.connect(connectArgs());
+  assert.equal(t.storage.getItem(KEYS.schema), '3');
+  t.storage.setItem(KEYS.schema, '2'); // estado dejado por la versión anterior de la app
+  t.storage.setItem(KEYS.etag, gh.file.etag);
+  t.storage.setItem(KEYS.sha, gh.file.sha);
+  t.engine.markDirty();
+  await t.engine.syncNow('manual');
+  const lastGet = gh.requests.filter((r) => r.init.method === 'GET' && r.url.endsWith('/contents/data.json')).at(-1);
+  assert.equal(lastGet.init.headers['If-None-Match'], undefined);
+  assert.equal(t.storage.getItem(KEYS.schema), '3');
+});
+
+test('onSynced se llama tras cada sincronización correcta y no tras un error', async () => {
+  const gh = fakeGithub({ doc: { ...emptyDoc(), subjects: [subject('r', NOW - 5000)] } });
+  const storage = memoryStorage();
+  let synced = 0;
+  const engine = createSyncEngine({
+    fetch: gh.fetch, storage, local: fakeLocal(), nowMs: () => NOW, localStamp: () => '2026-11-29T10:00', onSynced: () => { synced += 1; },
+  });
+  await engine.connect(connectArgs());
+  assert.equal(synced, 1);
+  gh.networkDown = true;
+  engine.markDirty();
+  await engine.syncNow('manual');
+  assert.equal(synced, 1);
+});
+
+test('readRemoteDoc coincide con lo que el motor acepta: v2 migrable y v3 directo', () => {
+  assert.ok(readRemoteDoc(JSON.parse(v2Text())).migrated);
+  assert.equal(readRemoteDoc(JSON.parse(serializeDoc(emptyDoc()))).migrated, false);
 });

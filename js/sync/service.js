@@ -86,15 +86,17 @@ function createRealEngine() {
       }
     },
   };
+  const local = createLocalAdapter();
   return createSyncEngine({
     fetch: (...args) => globalThis.fetch(...args),
     storage,
-    local: createLocalAdapter(),
+    local,
     nowMs,
     localStamp,
     isOnline: () => navigator.onLine !== false,
     onChange: emit,
     onApplied: () => store.refresh(),
+    onSynced: () => local.afterSync(),
   });
 }
 

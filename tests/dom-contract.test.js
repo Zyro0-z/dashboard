@@ -57,7 +57,7 @@ test('toda plantilla clonada existe y tiene un raíz con data-role', () => {
 test('todo icono usado (HTML y JS) existe en el sprite', () => {
   const used = new Set([...html.matchAll(/data-icon="([^"]+)"/g)].map((m) => m[1]).filter(Boolean));
   for (const { text } of sources) {
-    for (const m of text.matchAll(/'(type-(?:theory|practice|lab)|status-(?:pending|progress|done)|tab-[a-z]+|exam|delivery|work|defense|gym|rest|holiday|cancelled|moved|check)'/g)) {
+    for (const m of text.matchAll(/'(type-(?:theory|practice|lab)|status-(?:pending|progress|done)|tab-[a-z]+|gym|rest|holiday|cancelled|moved|check|cat-(?:examen|entrega|trabajo|defensa|coche|medico|salud|maletin|casa|compra|viaje|libro|estrella|bandera|personas|telefono|musica|codigo|cafe|calendario|dinero|llave|corazon|otro))'/g)) {
       used.add(m[1]);
     }
   }
@@ -119,7 +119,7 @@ test('el precache del SW cubre todos los archivos JS, CSS e iconos', () => {
   const listed = new Set([...sw.matchAll(/'\.\/([^']+)'/g)].map((m) => m[1]));
   const expected = [
     ...jsFiles.map((f) => f.replace(root, '')),
-    ...['styles/tokens.css', 'styles/layout.css', 'styles/components.css', 'assets/icons.svg', 'index.html', 'manifest.json'],
+    ...['styles/tokens.css', 'styles/layout.css', 'styles/components.css', 'styles/debug.css', 'assets/icons.svg', 'index.html', 'manifest.json'],
     ...readdirSync(join(root, 'assets/icons')).map((f) => `assets/icons/${f}`),
   ];
   assert.deepEqual(expected.filter((f) => !listed.has(f)), []);
@@ -187,7 +187,7 @@ test('sección y sheet de sincronización: ids, estados, atributos del token y i
   }
   assert.match(html, /<input id="sync-token" type="password" autocomplete="off"/);
   assert.match(html, /<html[^>]*data-sync="off"/);
-  assert.match(html, /<time id="sync-last" data-numeric/);
+  assert.match(html, /<time id="sync-last"[^>]*data-numeric/);
   assert.match(html, /<p id="sync-message" aria-live="polite" data-state="info"/);
   assert.match(html, /<p id="sync-status"[^>]*data-state="off"/);
   assert.match(html, /<section id="sheet-sync"[^>]*data-connection="off"[^>]*hidden/);
@@ -204,4 +204,161 @@ test('cada estado de sync del JS existe en la lista oficial y hay una etiqueta p
 test('Date.now() solo existe en el reloj', () => {
   const offenders = sources.filter((s) => /Date\.now\(/.test(s.text) && !s.file.endsWith('lib/clock.js')).map((s) => s.file);
   assert.deepEqual(offenders, []);
+});
+
+// ---------- Ronda 3: shell, ajustes por subpáginas, sheets, categorías ----------
+
+const templateOf = (id) => html.match(new RegExp(`<template id="${id}">([\\s\\S]*?)</template>`))?.[1] ?? '';
+const sheetOf = (id) => html.match(new RegExp(`<section id="${id}"[\\s\\S]*?</section>`))?.[0] ?? '';
+
+test('viewport y PWA: meta exactos', () => {
+  assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">/);
+  assert.match(html, /<meta name="mobile-web-app-capable" content="yes">/);
+  assert.match(html, /<meta name="apple-mobile-web-app-capable" content="yes">/);
+});
+
+test('shell: #shell contiene #app-scroll (con <main id="app">) y #tabbar como hermanos; el FAB está dentro', () => {
+  const shell = html.match(/<div id="shell">([\s\S]*?)\n<\/div>\n\n<!-- =+ SHEETS/)?.[1];
+  assert.ok(shell, 'no se encuentra #shell');
+  assert.match(shell, /<div id="app-scroll" data-role="scroll">\s*<main id="app"/);
+  assert.match(shell, /<\/main>\s*<\/div>\s*\n\s*<!--[^>]*-->\s*<nav id="tabbar"/);
+  assert.match(shell, /<button type="button" id="fab-add"/);
+  assert.equal(/id="app-shell"/.test(html), false, 'el id antiguo no debe existir');
+  assert.ok(html.indexOf('id="scrim"') > html.indexOf('id="fab-add"'));
+});
+
+test('Ajustes: subvistas, páginas y botón de volver', () => {
+  const pages = [...html.matchAll(/data-role="settings-page" data-page="([^"]+)"( hidden)?/g)];
+  assert.deepEqual(pages.map((m) => m[1]), ['home', 'subjects', 'schedule', 'exceptions', 'categories', 'gym', 'appearance', 'grades', 'sync', 'data', 'diagnostics']);
+  assert.equal(pages[0][2], undefined, 'home visible');
+  assert.ok(pages.slice(1).every((m) => m[2]), 'el resto oculto');
+  assert.match(html, /<div id="settings" data-subview="home">/);
+  assert.match(html, /<button type="button" id="settings-back"[^>]*hidden/);
+  assert.ok(idsInHtml.has('settings-title'));
+  const targets = [...html.matchAll(/data-role="row" data-target="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(targets.sort(), ['appearance', 'categories', 'data', 'diagnostics', 'exceptions', 'grades', 'gym', 'schedule', 'subjects', 'sync']);
+  const first = html.match(/<div data-role="settings-page" data-page="home">([\s\S]*?)<!-- Asignaturas -->/)[1];
+  assert.ok((first.match(/data-role="group"/g) ?? []).length >= 3);
+  for (const m of first.matchAll(/<button[^>]*data-role="row"[\s\S]*?<\/button>/g)) {
+    for (const slot of ['icon', 'label', 'value', 'chevron']) assert.ok(m[0].includes(`data-slot="${slot}"`), `fila sin slot ${slot}`);
+  }
+});
+
+test('JS: las subvistas de settings.js coinciden con las páginas del HTML', () => {
+  const settings = sources.find((s) => s.file.endsWith('views/settings.js')).text;
+  const listed = settings.match(/export const SUBVIEWS = \[([^\]]+)\]/)[1].match(/'([^']+)'/g).map((x) => x.slice(1, -1));
+  const pages = [...html.matchAll(/data-role="settings-page" data-page="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(listed, pages);
+});
+
+test('sheets: cabecera, cuerpo y pie en cada uno; el pie queda fuera del cuerpo con scroll', () => {
+  const ids = ['sheet-quickadd', 'sheet-event', 'sheet-subject', 'sheet-block', 'sheet-activity', 'sheet-exception', 'sheet-category', 'sheet-reassign', 'sheet-confirm', 'sheet-sync'];
+  for (const id of ids) {
+    const sheet = sheetOf(id);
+    assert.ok(sheet, `falta #${id}`);
+    const header = sheet.indexOf('data-role="sheet-header"');
+    const body = sheet.indexOf('data-role="sheet-body"');
+    const footer = sheet.indexOf('data-role="sheet-footer"');
+    assert.ok(header > -1 && body > header && footer > body, `${id}: orden header < body < footer`);
+    assert.equal((sheet.match(/data-role="sheet-body"/g) ?? []).length, 1, `${id}: un solo cuerpo`);
+    // El botón de enviar vive en el pie y apunta al formulario con form="…".
+    const formId = sheet.match(/<form id="([^"]+)"/)?.[1];
+    if (formId) {
+      const footerText = sheet.slice(footer);
+      assert.match(footerText, new RegExp(`type="submit" form="${formId}"`), `${id}: submit en el pie`);
+      assert.ok(sheet.indexOf('</form>') < footer, `${id}: el pie va después del formulario`);
+    }
+  }
+});
+
+test('sheets con «Más»: un único disparador con aria-expanded y su panel oculto', () => {
+  for (const id of ['sheet-event', 'sheet-subject']) {
+    const sheet = sheetOf(id);
+    assert.equal((sheet.match(/data-role="more"/g) ?? []).length, 1);
+    assert.match(sheet, /data-role="more" aria-expanded="false"/);
+    assert.match(sheet, /data-role="more-panel" hidden/);
+  }
+});
+
+test('controles semánticos: segmentados con radiogroup y radios, interruptores con role="switch" y aria-checked', () => {
+  assert.ok((html.match(/role="radiogroup"/g) ?? []).length >= 6);
+  for (const m of html.matchAll(/<button[^>]*role="radio"[^>]*>/g)) assert.match(m[0], /aria-checked="(true|false)"/);
+  for (const m of html.matchAll(/<button[^>]*role="switch"[^>]*>/g)) assert.match(m[0], /aria-checked="(true|false)"/);
+  assert.ok((html.match(/role="switch"/g) ?? []).length >= 4);
+});
+
+test('plantillas de fila y tarjeta con los slots del contrato', () => {
+  const need = {
+    'tpl-timeline-item': ['accent', 'icon', 'title', 'subtitle', 'meta', 'badge', 'chevron', 'progress', 'time'],
+    'tpl-event-row': ['accent', 'icon', 'title', 'subtitle', 'meta', 'badge', 'chevron', 'progress', 'time', 'countdown'],
+    'tpl-category-row': ['accent', 'icon', 'title', 'meta', 'badge', 'chevron'],
+    'tpl-subject-row': ['title', 'subtitle', 'meta', 'chevron'],
+    'tpl-block-row': ['time', 'title', 'meta', 'chevron'],
+    'tpl-activity-row': ['icon', 'time', 'title', 'meta', 'chevron'],
+    'tpl-exception-row': ['icon', 'time', 'title', 'meta', 'chevron'],
+    'tpl-grade-card': ['accent', 'title', 'subtitle', 'progress'],
+    'tpl-debug-row': ['label', 'value'],
+  };
+  for (const [id, slots] of Object.entries(need)) {
+    const tpl = templateOf(id);
+    assert.ok(tpl, `falta <template id="${id}">`);
+    for (const slot of slots) assert.ok(tpl.includes(`data-slot="${slot}"`), `${id}: falta data-slot="${slot}"`);
+  }
+  assert.ok(!html.includes('tpl-milestone-row') && !html.includes('sheet-milestone'));
+});
+
+test('atributos de categoría: data-cat + data-emphasis; marcadores con data-kind; sin data-type de hito', () => {
+  assert.match(templateOf('tpl-event-row'), /data-cat="" data-emphasis=""/);
+  assert.match(templateOf('tpl-marker'), /data-role="marker" data-kind=""/);
+  assert.match(templateOf('tpl-category-row'), /data-cat="" data-emphasis=""/);
+  const daylist = sources.find((s) => s.file.endsWith('ui/daylist.js')).text;
+  assert.match(daylist, /cat: category\.color, emphasis: category\.emphasis/);
+  for (const { file, text } of sources) {
+    assert.equal(/MILESTONE|milestone/.test(text) && !/migrate|merge|backup|db\/db|constants/.test(file), false, `${file}: rastro de hitos`);
+  }
+});
+
+test('pestaña «Próximos» y textos principales', () => {
+  assert.match(html, /<span data-role="label">Próximos<\/span>/);
+  assert.equal(html.includes('Entregas'), false);
+  assert.equal(html.includes('hito'), false);
+});
+
+test('Diagnóstico: botón, panel y sondas; debug.css enlazado y con las sondas', () => {
+  assert.ok(idsInHtml.has('btn-debug'));
+  assert.match(html, /data-role="debug"/);
+  for (const probe of ['vh', 'svh', 'lvh', 'dvh', 'safe-top', 'safe-bottom']) assert.match(html, new RegExp(`data-probe="${probe}"`));
+  assert.match(html, /<link rel="stylesheet" href="\.\/styles\/debug\.css">/);
+  const css = readFileSync(join(root, 'styles/debug.css'), 'utf8');
+  for (const probe of ['vh', 'svh', 'lvh', 'dvh']) assert.ok(css.includes(`[data-probe="${probe}"] { height: 100${probe}; }`));
+  assert.ok(css.includes('env(safe-area-inset-top)') && css.includes('env(safe-area-inset-bottom)'));
+  const diag = sources.find((s) => s.file.endsWith('views/diagnostics.js')).text;
+  for (const label of ['innerWidth', 'visualViewport', 'screen', 'navigator.standalone', 'display-mode', '#shell', '#app-scroll', '#tabbar']) assert.ok(diag.includes(label), label);
+});
+
+test('categorías: los 24 iconos del conjunto fijo existen en el sprite y hay 12 tokens --cat por tema', async () => {
+  const { CATEGORY_ICONS, DEFAULT_CATEGORIES } = await import('../js/lib/constants.js');
+  assert.equal(CATEGORY_ICONS.length, 24);
+  for (const name of [...CATEGORY_ICONS, 'category', 'activity']) assert.ok(iconsInSprite.has(name), `falta icon-${name}`);
+  for (const c of DEFAULT_CATEGORIES) assert.ok(CATEGORY_ICONS.includes(c.icon));
+  const tokens = readFileSync(join(root, 'styles/tokens.css'), 'utf8');
+  const blocks = tokens.split(/\n(?=:root,|\[data-theme=)/).filter((b) => b.includes('--bg:'));
+  assert.equal(blocks.length, 5);
+  for (const block of blocks) for (let n = 1; n <= 12; n++) assert.match(block, new RegExp(`--cat-${n}: #[0-9a-f]{6};`));
+});
+
+test('V2 wireframe: bloque marcado al final de layout.css y components.css', () => {
+  for (const file of ['styles/layout.css', 'styles/components.css']) {
+    const css = readFileSync(join(root, file), 'utf8');
+    const at = css.indexOf('/* WIREFRAME-V2: a sustituir por agy */');
+    assert.ok(at > 0, `${file}: falta el marcador`);
+    assert.equal(css.indexOf('/* WIREFRAME-V2', at + 10), -1, `${file}: un único bloque`);
+  }
+});
+
+test('teclado: el JS fija --vv-height, --vv-offset y data-state="keyboard"', () => {
+  const vp = sources.find((s) => s.file.endsWith('ui/viewport.js')).text;
+  assert.ok(vp.includes("'--vv-height'") && vp.includes("'--vv-offset'"));
+  const sheets = sources.find((s) => s.file.endsWith('ui/sheets.js')).text;
+  assert.ok(sheets.includes("'keyboard'"));
 });

@@ -12,26 +12,34 @@
 
 import { SYNC_APP_ID, SYNC_SCHEMA_VERSION, TOMBSTONE_RETENTION_DAYS } from './constants.js';
 import { isValidDate } from './dates.js';
+import { migrateDocV2ToV3 } from './migrate.js';
 import {
-  isValidUrl, validateBlock, validateException, validateGymDay, validateGymLog, validateMilestone, validateSubject,
+  isValidUrl, validateActivity, validateBlock, validateCategory, validateEvent, validateException, validateGymDay,
+  validateGymLog, validateSubject,
 } from './model.js';
 
-export const COLLECTIONS = ['subjects', 'blocks', 'exceptions', 'milestones', 'gymRoutine', 'gymLog'];
+export const COLLECTIONS = ['subjects', 'blocks', 'activities', 'exceptions', 'events', 'categories', 'gymRoutine', 'gymLog'];
 export const KEY_FIELD = {
   subjects: 'id',
   blocks: 'id',
+  activities: 'id',
   exceptions: 'id',
-  milestones: 'id',
+  events: 'id',
+  categories: 'id',
   gymRoutine: 'weekday',
   gymLog: 'date',
 };
+/** Colecciones del esquema v2 (el documento remoto v2 y la migración v1→v2). */
+export const V2_COLLECTIONS = ['subjects', 'blocks', 'exceptions', 'milestones', 'gymRoutine', 'gymLog'];
 export const RETENTION_MS = TOMBSTONE_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
 const VALIDATORS = {
   subjects: validateSubject,
   blocks: validateBlock,
+  activities: validateActivity,
   exceptions: validateException,
-  milestones: validateMilestone,
+  events: validateEvent,
+  categories: validateCategory,
   gymRoutine: validateGymDay,
   gymLog: validateGymLog,
 };
@@ -68,7 +76,7 @@ export function ensureUpdatedAt(record, stamp) {
 /** Migración v1 → v2 de un conjunto de datos completo. */
 export function migrateV1ToV2(data, stamp) {
   const out = { ...data };
-  for (const name of COLLECTIONS) out[name] = (data[name] ?? []).map((r) => ensureUpdatedAt(r, stamp));
+  for (const name of V2_COLLECTIONS) out[name] = (data[name] ?? []).map((r) => ensureUpdatedAt(r, stamp));
   return out;
 }
 
@@ -142,8 +150,11 @@ export function countLive(doc) {
   const counts = {};
   let total = 0;
   for (const name of COLLECTIONS) {
-    counts[name] = d[name].filter((r) => !isTombstone(r)).length;
-    total += counts[name];
+    const live = d[name].filter((r) => !isTombstone(r));
+    counts[name] = live.length;
+    // Las categorías por defecto sin tocar (updatedAt 0) no son «datos del usuario»: un dispositivo recién
+    // instalado no debe pedir confirmación de fusión por tenerlas.
+    total += name === 'categories' ? live.filter((r) => stampOf(r) !== 0).length : live.length;
   }
   counts.total = total;
   return counts;
@@ -179,10 +190,16 @@ function reconcile(doc, now) {
 
   const subjects = index(doc.subjects);
   doc.blocks = doc.blocks.map((b) => settle(b, subjects, b.subjectId));
-  doc.milestones = doc.milestones.map((m) => settle(m, subjects, m.subjectId));
+  // Un evento depende de su asignatura solo si tiene una (los eventos sin asignatura no tienen padre).
+  doc.events = doc.events.map((m) => (m.subjectId ? settle(m, subjects, m.subjectId) : m));
 
   const blocks = index(doc.blocks);
-  doc.exceptions = doc.exceptions.map((x) => (x.blockId ? settle(x, blocks, x.blockId) : x));
+  const activities = index(doc.activities);
+  doc.exceptions = doc.exceptions.map((x) => {
+    if (x.blockId) return settle(x, blocks, x.blockId);
+    if (x.activityId) return settle(x, activities, x.activityId);
+    return x;
+  });
 }
 
 /**
@@ -226,6 +243,8 @@ export function validateRemoteDoc(raw) {
   if (!Number.isInteger(raw.schemaVersion) || raw.schemaVersion < 1) errors.push('Falta schemaVersion.');
   else if (raw.schemaVersion > SYNC_SCHEMA_VERSION) {
     errors.push(`Creado con una versión más reciente (${raw.schemaVersion}) que la soportada (${SYNC_SCHEMA_VERSION}).`);
+  } else if (raw.schemaVersion < SYNC_SCHEMA_VERSION) {
+    errors.push(`Versión anterior sin migrar (${raw.schemaVersion}).`);
   }
   for (const name of COLLECTIONS) if (!Array.isArray(raw[name])) errors.push(`Falta la lista «${name}».`);
   if (errors.length) return fail();
@@ -263,4 +282,28 @@ export function validateRemoteDoc(raw) {
   if (errors.length) return fail();
 
   return { ok: true, errors: [], doc: normalizeDoc(raw) };
+}
+
+/**
+ * Lee un data.json remoto de cualquier versión soportada.
+ *  - versión mayor que la del cliente → `tooNew` (NO se debe escribir nada: un cliente antiguo nunca pisa datos nuevos).
+ *  - versión 2 → se migra en memoria a la 3 (`migrated: true`; el cliente la escribirá ya migrada en su primera subida).
+ * @returns {{ok:boolean, tooNew:boolean, migrated:boolean, version:number|null, errors:string[], doc:object|null}}
+ */
+export function readRemoteDoc(raw) {
+  const base = { tooNew: false, migrated: false, version: null, doc: null };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ...base, ok: false, errors: ['El contenido no es un objeto JSON.'] };
+  }
+  if (raw.app !== SYNC_APP_ID) return { ...base, ok: false, errors: ['El archivo no pertenece a esta aplicación.'] };
+  const version = Number.isInteger(raw.schemaVersion) ? raw.schemaVersion : null;
+  if (version !== null && version > SYNC_SCHEMA_VERSION) {
+    return { ...base, ok: false, tooNew: true, version, errors: [`Versión ${version} más reciente que la soportada (${SYNC_SCHEMA_VERSION}).`] };
+  }
+  if (version === 2) {
+    const missing = V2_COLLECTIONS.find((name) => !Array.isArray(raw[name]));
+    if (missing) return { ...base, ok: false, version, errors: [`Falta la lista «${missing}».`] };
+    return { ...validateRemoteDoc(migrateDocV2ToV3(raw)), tooNew: false, migrated: true, version };
+  }
+  return { ...validateRemoteDoc(raw), tooNew: false, migrated: false, version };
 }

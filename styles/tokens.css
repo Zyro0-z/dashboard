@@ -41,6 +41,20 @@
   --milestone-work: #eab85d;
   --milestone-defense: #c69df5;
 
+  /* Categorías (data-cat="1".."12"; 1-4 = tipos de evento originales) */
+  --cat-1: #f58080;
+  --cat-2: #72b8f8;
+  --cat-3: #eab85d;
+  --cat-4: #c69df5;
+  --cat-5: #59cfc5;
+  --cat-6: #5ec979;
+  --cat-7: #e78e40;
+  --cat-8: #d65189;
+  --cat-9: #7c73e6;
+  --cat-10: #b1cf59;
+  --cat-11: #49b9df;
+  --cat-12: #8591a3;
+
   /* Asignaturas (data-subject="1".."8") */
   --subject-1: #ea7b66;
   --subject-2: #e2ae55;
@@ -137,6 +151,20 @@
   --milestone-delivery: #1d61ad;
   --milestone-work: #985e08;
   --milestone-defense: #6b3ea6;
+
+  /* Categorías (data-cat="1".."12"; 1-4 = tipos de evento originales) */
+  --cat-1: #b92d2d;
+  --cat-2: #1d61ad;
+  --cat-3: #985e08;
+  --cat-4: #6b3ea6;
+  --cat-5: #227770;
+  --cat-6: #297a3d;
+  --cat-7: #a35714;
+  --cat-8: #ae2960;
+  --cat-9: #2d20b6;
+  --cat-10: #5e7221;
+  --cat-11: #1a7492;
+  --cat-12: #5c697a;
 
   /* Asignaturas (data-subject="1".."8") */
   --subject-1: #c4462e;
@@ -240,6 +268,20 @@
   --milestone-work: #f0bc62;
   --milestone-defense: #c8a2f7;
 
+  /* Categorías (data-cat="1".."12"; 1-4 = tipos de evento originales) */
+  --cat-1: #f58787;
+  --cat-2: #7cc0fa;
+  --cat-3: #f0bc62;
+  --cat-4: #c8a2f7;
+  --cat-5: #59cfc5;
+  --cat-6: #5ec979;
+  --cat-7: #e78e40;
+  --cat-8: #da6395;
+  --cat-9: #8880e9;
+  --cat-10: #b1cf59;
+  --cat-11: #49b9df;
+  --cat-12: #8591a3;
+
   /* Asignaturas (data-subject="1".."8") */
   --subject-1: #ee8470;
   --subject-2: #e5b45f;
@@ -336,6 +378,20 @@
   --milestone-delivery: #215c8f;
   --milestone-work: #8d560a;
   --milestone-defense: #6a3e96;
+
+  /* Categorías (data-cat="1".."12"; 1-4 = tipos de evento originales) */
+  --cat-1: #af2e26;
+  --cat-2: #215c8f;
+  --cat-3: #8d560a;
+  --cat-4: #6a3e96;
+  --cat-5: #206f69;
+  --cat-6: #267339;
+  --cat-7: #9b5313;
+  --cat-8: #ae2960;
+  --cat-9: #2d20b6;
+  --cat-10: #5a6d20;
+  --cat-11: #186d8a;
+  --cat-12: #5b6778;
 
   /* Asignaturas (data-subject="1".."8") */
   --subject-1: #b9422b;
@@ -438,6 +494,20 @@
   --milestone-delivery: #7cb8df;
   --milestone-work: #e8b961;
   --milestone-defense: #c5a1e8;
+
+  /* Categorías (data-cat="1".."12"; 1-4 = tipos de evento originales) */
+  --cat-1: #f08484;
+  --cat-2: #7cb8df;
+  --cat-3: #e8b961;
+  --cat-4: #c5a1e8;
+  --cat-5: #59cfc5;
+  --cat-6: #5ec979;
+  --cat-7: #e78e40;
+  --cat-8: #d95e91;
+  --cat-9: #837ae8;
+  --cat-10: #b1cf59;
+  --cat-11: #49b9df;
+  --cat-12: #8591a3;
 
   /* Asignaturas (data-subject="1".."8") */
   --subject-1: #e6806b;

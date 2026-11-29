@@ -2159,3 +2159,190 @@ html[data-sync="error"] #sync-section > [data-slot="accent"] { background: var(-
     border-width: 0.5px;
   }
 }
+
+/* WIREFRAME-V2: a sustituir por agy */
+/* Esqueleto mínimo de la ronda 3: categorías (data-cat / data-emphasis), marcadores por tipo y filas nuevas.
+   Contrato: DESIGN_CONTRACT.md §2, §5 y §8. Las reglas antiguas de «tipo de hito» ya no se aplican. */
+
+/* Color de categoría: --cat-color desde --cat-1..12 */
+[data-cat="1"] { --cat-color: var(--cat-1); }
+[data-cat="2"] { --cat-color: var(--cat-2); }
+[data-cat="3"] { --cat-color: var(--cat-3); }
+[data-cat="4"] { --cat-color: var(--cat-4); }
+[data-cat="5"] { --cat-color: var(--cat-5); }
+[data-cat="6"] { --cat-color: var(--cat-6); }
+[data-cat="7"] { --cat-color: var(--cat-7); }
+[data-cat="8"] { --cat-color: var(--cat-8); }
+[data-cat="9"] { --cat-color: var(--cat-9); }
+[data-cat="10"] { --cat-color: var(--cat-10); }
+[data-cat="11"] { --cat-color: var(--cat-11); }
+[data-cat="12"] { --cat-color: var(--cat-12); }
+
+/* Acento y icono con el color de la categoría */
+li[data-kind="event"] > [data-slot="accent"],
+li[data-kind="activity"] > [data-slot="accent"],
+li[data-urgency] > [data-slot="accent"],
+li[data-cat] > [data-slot="accent"] {
+  background: var(--cat-color, var(--border-strong));
+}
+
+.timeline > li[data-kind="event"] > button [data-role="icon"],
+.timeline > li[data-kind="activity"] > button [data-role="icon"],
+li[data-urgency] [data-role="icon"],
+li[data-cat] [data-role="icon"] {
+  color: var(--cat-color, var(--text-secondary));
+}
+
+/* Énfasis alto: grosor + color + tipografía (antes solo Examen y Defensa) */
+li[data-emphasis="high"] > [data-slot="accent"] {
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  border-radius: 0;
+}
+
+li[data-kind="event"][data-emphasis="high"],
+li[data-kind="activity"][data-emphasis="high"],
+li[data-urgency][data-emphasis="high"] {
+  background: color-mix(in srgb, var(--cat-color) 6%, var(--surface));
+  border-color: color-mix(in srgb, var(--cat-color) 28%, var(--border-hairline));
+}
+
+li[data-emphasis="high"] [data-role="title"],
+li[data-emphasis="high"] [data-role="name"] {
+  font-weight: var(--fw-bold);
+}
+
+li[data-emphasis="high"] [data-role="type"] {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--cat-color) 16%, transparent);
+  color: var(--cat-color);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+}
+
+/* «Siguiente» con eventos y actividades */
+#next-card[data-kind="event"] > [data-slot="accent"],
+#next-card[data-kind="activity"] > [data-slot="accent"] {
+  background: var(--cat-color, var(--warning));
+}
+
+#next-card[data-kind="event"] [data-role="icon"],
+#next-card[data-kind="activity"] [data-role="icon"] {
+  background: color-mix(in srgb, var(--cat-color, var(--warning)) 16%, transparent);
+  color: var(--cat-color, var(--warning));
+}
+
+#next-card[data-kind="event"] [data-role="countdown"],
+#next-card[data-kind="activity"] [data-role="countdown"] {
+  color: var(--cat-color, var(--warning));
+}
+
+/* Marcadores del calendario: data-kind = class | activity | gym | event */
+[data-role="marker"][data-kind="class"] { background: var(--text-secondary); }
+[data-role="marker"][data-kind="gym"] { background: var(--success); }
+[data-role="marker"][data-kind="activity"] {
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 1px;
+  background: var(--cat-color, var(--text-secondary));
+}
+[data-role="marker"][data-kind="event"] { background: var(--cat-color, var(--text-secondary)); }
+
+/* Chips con color de categoría (swatch) o icono */
+.chip[data-cat] [data-slot="swatch"] {
+  width: 14px;
+  height: 14px;
+  background: var(--cat-color);
+}
+
+.chip[data-cat][aria-pressed="true"] {
+  border-color: var(--cat-color);
+  background: color-mix(in srgb, var(--cat-color) 18%, transparent);
+  color: var(--text-primary);
+}
+
+.chip [data-role="icon"][hidden],
+.chip [data-role="label"][hidden] {
+  display: none;
+}
+
+/* La flecha de fila solo existe donde la fila abre una pantalla; en timeline y «Próximos» queda oculta */
+.timeline > li [data-slot="chevron"],
+li[data-urgency] [data-slot="chevron"] {
+  display: none;
+}
+
+[data-slot="chevron"] {
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+[data-slot="chevron"] .icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* Filas de categoría y de actividad en Ajustes */
+#categories-list > li > [data-role="open"],
+#schedule-editor li[data-cat] > [data-role="open"] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--hit-min);
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+#categories-list [data-role="name"] {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--fw-medium);
+}
+
+#categories-list [data-role="summary"],
+#schedule-editor li[data-cat] [data-role="type"] {
+  color: var(--text-secondary);
+  font-size: var(--fs-xs);
+}
+
+#categories-list [data-role="icon"] .icon {
+  width: 20px;
+  height: 20px;
+}
+
+#schedule-editor li[data-cat] [data-role="start"] {
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-s);
+}
+
+#schedule-editor li[data-cat] [data-role="end"],
+#schedule-editor li[data-cat] [data-role="room"] {
+  color: var(--text-tertiary);
+  font-size: var(--fs-xs);
+}
+
+#schedule-editor li[data-cat] [data-role="title"] {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Interruptor de descanso en la rutina de gimnasio */
+#gym-routine [role="switch"] {
+  margin-left: auto;
+}
+
+/* Calculadora: el bloque solo se muestra si hay notas que calcular (lo decide el JS con hidden) */
+#grades-section[hidden] {
+  display: none;
+}
+
+/* Interruptores y filas en subpáginas con inputs */
+[data-role="debug"] {
+  min-width: 0;
+}

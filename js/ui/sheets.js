@@ -4,6 +4,9 @@
 //   Cerrar: data-state="closed" y, tras EXIT_MS, `hidden`.
 //   Foco: entra al control [data-autofocus] o al primero; al cerrar vuelve al disparador.
 //   Escape cierra el sheet superior; <body data-scroll-lock> mientras haya alguno abierto.
+//   Teclado de iOS: con el teclado abierto el sheet abierto pasa a data-state="keyboard" (ver ui/viewport.js).
+//   Estructura de cada sheet: grabber + [data-role="sheet-header"] + [data-role="sheet-body"] (único scroll)
+//   + [data-role="sheet-footer"] (siempre visible).
 
 import { byId, role } from './dom.js';
 
@@ -11,6 +14,18 @@ export const EXIT_MS = 250;
 
 const stack = []; // [{ id, el, trigger, onClose }]
 const timers = new Map();
+let keyboardOpen = false;
+
+const openState = () => (keyboardOpen ? 'keyboard' : 'open');
+
+/** Marca (o desmarca) el teclado en los sheets abiertos. */
+export function setKeyboard(open) {
+  if (open === keyboardOpen) return;
+  keyboardOpen = open;
+  for (const { el } of stack) {
+    if (el.dataset.state === 'open' || el.dataset.state === 'keyboard') el.dataset.state = openState();
+  }
+}
 
 const FOCUSABLE = 'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), a[href]';
 
@@ -58,7 +73,7 @@ export function openSheet(id, { trigger = document.activeElement, onClose = null
   el.hidden = false;
   el.dataset.state = 'closed';
   void el.offsetWidth; // reflow: permite animar la entrada
-  el.dataset.state = 'open';
+  el.dataset.state = openState();
   stack.push({ id, el, trigger, onClose });
   if (wasEmpty) setScrim(true);
   syncLock();
@@ -134,7 +149,7 @@ export function initSheets() {
  * Sheet de confirmación (id="sheet-confirm"). Resuelve true si se confirma, false si se cancela o se cierra.
  * variant: 'default' | 'danger' | 'alert' (alert = solo botón de aceptar).
  */
-export function confirmDialog({ title, message, details = [], confirmLabel = 'Confirmar', cancelLabel = 'Cancelar', variant = 'default', trigger } = {}) {
+export function confirmDialog({ title, message, details = [], confirmLabel = 'Aceptar', cancelLabel = 'Cancelar', variant = 'default', trigger } = {}) {
   const sheet = byId('sheet-confirm');
   sheet.dataset.variant = variant;
   role(sheet, 'title').textContent = title;

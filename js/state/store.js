@@ -2,7 +2,8 @@
 // (volumen pequeño) y se notifica a los suscriptores.
 
 import { DEFAULT_PREFS } from '../lib/constants.js';
-import { filterByTerm } from '../lib/schedule.js';
+import { categoryMap, sortCategories } from '../lib/categories.js';
+import { filterByTerm, filterEventsByTerm } from '../lib/schedule.js';
 import { loadPrefs, savePref, savePrefs, writeGymUrlFromRemote } from '../db/prefs.js';
 import * as repo from '../db/repo.js';
 import { now } from '../lib/clock.js';
@@ -11,16 +12,19 @@ import { startOfMonth } from '../lib/dates.js';
 export const state = {
   subjects: [],
   blocks: [],
+  activities: [],
   exceptions: [],
-  milestones: [],
+  events: [],
+  categories: [],
   gymRoutine: [],
   gymLog: [],
   prefs: { ...DEFAULT_PREFS },
   ui: {
     selectedDate: now().date,
     calMonth: startOfMonth(now().date),
-    filterTypes: new Set(),
+    filterCategories: new Set(),
     filterSubjects: new Set(),
+    lastCategoryId: null,
   },
 };
 
@@ -68,8 +72,11 @@ export function context() {
     subjectsById: new Map(state.subjects.map((s) => [s.id, s])),
     termSubjects,
     blocks: filterByTerm(state.blocks, state.subjects, term),
+    activities: state.activities,
     exceptions: state.exceptions,
-    milestones: filterByTerm(state.milestones, state.subjects, term),
+    events: filterEventsByTerm(state.events, state.subjects, term),
+    categories: sortCategories(state.categories),
+    categoriesById: categoryMap(state.categories),
     gymRoutine: state.gymRoutine,
     gymDone: new Set(state.gymLog.filter((g) => g.done).map((g) => g.date)),
   };
@@ -104,12 +111,31 @@ export async function deleteException(id) {
   await mutated();
 }
 
-export async function saveMilestone(milestone) {
-  await repo.put('milestones', milestone);
+export async function saveActivity(activity) {
+  await repo.put('activities', activity);
   await mutated();
 }
-export async function deleteMilestone(id) {
-  await repo.remove('milestones', id);
+export async function deleteActivity(id) {
+  await repo.removeActivityCascade(id);
+  await mutated();
+}
+
+export async function saveEvent(event) {
+  await repo.put('events', event);
+  await mutated();
+}
+export async function deleteEvent(id) {
+  await repo.remove('events', id);
+  await mutated();
+}
+
+export async function saveCategory(category) {
+  await repo.put('categories', category);
+  await mutated();
+}
+/** Borra una categoría; `reassignTo` (id) recoloca antes sus eventos y actividades. */
+export async function deleteCategory(id, reassignTo = null) {
+  await repo.removeCategory(id, reassignTo);
   await mutated();
 }
 

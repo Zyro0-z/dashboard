@@ -1,6 +1,8 @@
 // Constantes de dominio compartidas (lógica pura, sin DOM).
 
-export const SCHEMA_VERSION = 1;
+/** Formato del backup JSON. 1 y 2 = formato legado (hitos con tipo fijo); 3 = categorías, eventos y actividades. */
+export const SCHEMA_VERSION = 3;
+export const LEGACY_BACKUP_VERSIONS = [1, 2];
 export const APP_ID = 'dashboard-personal';
 
 export const THEMES = ['obsidian', 'paper', 'slate-glass', 'sand', 'nordic-moss'];
@@ -18,19 +20,55 @@ export const TERM_LABELS = { Q1: 'Cuatrimestre 1', Q2: 'Cuatrimestre 2' };
 export const CLASS_TYPES = ['theory', 'practice', 'lab'];
 export const CLASS_TYPE_LABELS = { theory: 'Teoría', practice: 'Prácticas', lab: 'Laboratorio' };
 
-export const MILESTONE_TYPES = ['exam', 'delivery', 'work', 'defense'];
-export const MILESTONE_TYPE_LABELS = {
-  exam: 'Examen',
-  delivery: 'Entrega',
-  work: 'Trabajo',
-  defense: 'Defensa',
+/** Tipos fijos del esquema anterior; solo se usan al migrar datos y backups antiguos. */
+export const LEGACY_TYPE_TO_CATEGORY = {
+  exam: 'cat-exam',
+  delivery: 'cat-delivery',
+  work: 'cat-work',
+  defense: 'cat-defense',
 };
 
+/** Iconos de categoría (símbolos `icon-cat-*` del sprite). */
+export const CATEGORY_ICONS = [
+  'cat-examen', 'cat-entrega', 'cat-trabajo', 'cat-defensa', 'cat-coche', 'cat-medico',
+  'cat-salud', 'cat-maletin', 'cat-casa', 'cat-compra', 'cat-viaje', 'cat-libro',
+  'cat-estrella', 'cat-bandera', 'cat-personas', 'cat-telefono', 'cat-musica', 'cat-codigo',
+  'cat-cafe', 'cat-calendario', 'cat-dinero', 'cat-llave', 'cat-corazon', 'cat-otro',
+];
+export const CATEGORY_ICON_LABELS = {
+  'cat-examen': 'Examen', 'cat-entrega': 'Entrega', 'cat-trabajo': 'Trabajo', 'cat-defensa': 'Defensa',
+  'cat-coche': 'Coche', 'cat-medico': 'Médico', 'cat-salud': 'Salud', 'cat-maletin': 'Maletín',
+  'cat-casa': 'Casa', 'cat-compra': 'Compra', 'cat-viaje': 'Viaje', 'cat-libro': 'Libro',
+  'cat-estrella': 'Estrella', 'cat-bandera': 'Bandera', 'cat-personas': 'Personas', 'cat-telefono': 'Teléfono',
+  'cat-musica': 'Música', 'cat-codigo': 'Código', 'cat-cafe': 'Café', 'cat-calendario': 'Calendario',
+  'cat-dinero': 'Dinero', 'cat-llave': 'Llave', 'cat-corazon': 'Corazón', 'cat-otro': 'Otro',
+};
+export const CATEGORY_COLORS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+export const EMPHASES = ['high', 'normal'];
+export const EMPHASIS_LABELS = { high: 'Alta', normal: 'Normal' };
+
+/**
+ * Categorías por defecto (migración y «Vaciar datos»). Los ids son FIJOS: dos dispositivos que migran
+ * por separado generan los mismos registros y la fusión no duplica nada.
+ */
+export const DEFAULT_CATEGORIES = [
+  { id: 'cat-exam', name: 'Examen', icon: 'cat-examen', color: 1, emphasis: 'high', graded: true, order: 1 },
+  { id: 'cat-delivery', name: 'Entrega', icon: 'cat-entrega', color: 2, emphasis: 'normal', graded: true, order: 2 },
+  { id: 'cat-work', name: 'Trabajo', icon: 'cat-trabajo', color: 3, emphasis: 'normal', graded: true, order: 3 },
+  { id: 'cat-defense', name: 'Defensa', icon: 'cat-defensa', color: 4, emphasis: 'high', graded: true, order: 4 },
+  { id: 'cat-medical', name: 'Cita médica', icon: 'cat-medico', color: 5, emphasis: 'normal', graded: false, order: 5 },
+  { id: 'cat-driving', name: 'Prácticas de coche', icon: 'cat-coche', color: 6, emphasis: 'normal', graded: false, order: 6 },
+  { id: 'cat-personal', name: 'Personal', icon: 'cat-estrella', color: 7, emphasis: 'normal', graded: false, order: 7 },
+  { id: 'cat-other', name: 'Otro', icon: 'cat-otro', color: 8, emphasis: 'normal', graded: false, order: 8 },
+];
+/** Categoría que se muestra cuando un evento apunta a una que ya no existe. */
+export const FALLBACK_CATEGORY = { id: '', name: 'Sin categoría', icon: 'cat-otro', color: 8, emphasis: 'normal', graded: false, order: 999 };
+
 export const STATUSES = ['pending', 'progress', 'done'];
-export const STATUS_LABELS = { pending: 'Pendiente', progress: 'En progreso', done: 'Entregado' };
+export const STATUS_LABELS = { pending: 'Pendiente', progress: 'En curso', done: 'Hecho' };
 
 export const EXCEPTION_KINDS = ['cancel', 'move', 'holiday'];
-export const EXCEPTION_LABELS = { cancel: 'Clase cancelada', move: 'Clase cambiada', holiday: 'Festivo' };
+export const EXCEPTION_LABELS = { cancel: 'Cancelada', move: 'Cambiada', holiday: 'Festivo' };
 
 export const SUBJECT_COLORS = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -49,8 +87,8 @@ export const DEFAULT_PREFS = {
 /** Duración asumida de una sesión de gimnasio (min), solo para el timeline. */
 export const GYM_DURATION_MIN = 60;
 
-/** Versión del documento remoto data.json (coincide con el esquema v2 de IndexedDB). */
-export const SYNC_SCHEMA_VERSION = 2;
+/** Versión del documento remoto data.json (coincide con el esquema de IndexedDB). */
+export const SYNC_SCHEMA_VERSION = 3;
 export const SYNC_APP_ID = 'dashboard-personal-sync';
 /** Días que se conserva un tombstone antes de purgarlo. */
 export const TOMBSTONE_RETENTION_DAYS = 90;

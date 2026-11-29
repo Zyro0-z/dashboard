@@ -18,6 +18,11 @@ export function createLocalAdapter() {
       };
     },
 
+    /** Tras una sincronización correcta ya no hace falta la copia previa a la migración. */
+    async afterSync() {
+      if (await repo.readPreMigrationBackup()) await repo.clearPreMigrationBackup();
+    },
+
     /** Aplica el documento fusionado. @returns {Promise<boolean>} true si cambió algo local */
     async applyDoc(doc) {
       let changed = await repo.applyDoc(doc);

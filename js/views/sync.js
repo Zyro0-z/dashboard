@@ -1,7 +1,8 @@
-// Sección «Sincronización» de Ajustes y su sheet (#sheet-sync). Solo estructura y estados:
+// Subpágina «Sincronización» de Ajustes y su sheet (#sheet-sync). Solo estructura y estados:
 // el estado visible va en #sync-status[data-state], <html data-sync> y [data-connection] de la sección y el sheet.
 
 import { sync } from '../sync/service.js';
+import { renderSettingsSummaries } from './settings.js';
 import { byId, role, setData, setText, setVisible } from '../ui/dom.js';
 import { setIcon } from '../ui/icons.js';
 import { closeSheet, confirmDialog, openSheet } from '../ui/sheets.js';
@@ -16,7 +17,7 @@ const LABELS = {
   error: 'Error',
 };
 const ICONS = { off: 'cloud-off', idle: 'cloud', syncing: 'sync', pending: 'cloud', offline: 'cloud-off', error: 'alert' };
-const SIM_TEXT = 'Simulación de interfaz: no se realiza ninguna petición.';
+const SIM_TEXT = 'Simulación: sin peticiones.';
 
 let busy = false; // mientras se conecta, el mensaje lo gobierna este módulo
 
@@ -27,13 +28,13 @@ function setMessage(kind, text) {
   el.hidden = !text;
 }
 
-const describe = (c) => `${c.subjects} asignaturas, ${c.blocks} bloques, ${c.exceptions} excepciones, ${c.milestones} hitos`;
+const describe = (c) => `${c.subjects} asignaturas, ${c.blocks} clases, ${c.events} eventos, ${c.categories} categorías`;
 
 function askMerge({ local, remote }) {
   return confirmDialog({
     title: 'Fusionar datos',
-    message: 'Este dispositivo y la nube ya tienen datos. Se fusionarán sin sobrescribir nada: en cada registro prevalece la versión más reciente.',
-    details: [`Este dispositivo: ${describe(local)}`, `Nube: ${describe(remote)}`],
+    message: 'Hay datos en ambos lados. Se fusionan; gana lo más reciente.',
+    details: [`Aquí: ${describe(local)}`, `Nube: ${describe(remote)}`],
     confirmLabel: 'Fusionar',
   });
 }
@@ -76,6 +77,7 @@ function render(state) {
   setData(seed, { state: state.connected ? 'locked' : 'available' });
 
   if (!busy) setMessage(state.message?.kind ?? 'info', state.message?.text ?? '');
+  renderSettingsSummaries();
 }
 
 export function initSync() {
@@ -90,7 +92,7 @@ export function initSync() {
     event.preventDefault();
     if (busy) return;
     busy = true;
-    setMessage('info', 'Comprobando el repositorio…');
+    setMessage('info', 'Comprobando…');
     try {
       const result = await sync.connect({
         owner: byId('sync-owner').value,
@@ -107,7 +109,7 @@ export function initSync() {
       render(sync.getState());
       if (result.ok) {
         closeSheet('sheet-sync');
-        showToast('Sincronización conectada.');
+        showToast('Conectada.');
       }
     } catch (error) {
       busy = false;
@@ -125,8 +127,8 @@ export function initSync() {
 
   byId('btn-sync-disconnect').addEventListener('click', async (event) => {
     const ok = await confirmDialog({
-      title: 'Desconectar sincronización',
-      message: 'Se borrará el token de este dispositivo. Tus datos locales y los de la nube se conservan.',
+      title: 'Desconectar',
+      message: '¿Borrar el token de este dispositivo? Los datos se conservan.',
       confirmLabel: 'Desconectar',
       variant: 'danger',
       trigger: event.currentTarget,
@@ -134,7 +136,7 @@ export function initSync() {
     if (!ok) return;
     sync.disconnect();
     if (sync.simulated) setMessage('info', SIM_TEXT);
-    else showToast('Sincronización desconectada.');
+    else showToast('Desconectada.');
   });
 
   sync.subscribe(render);

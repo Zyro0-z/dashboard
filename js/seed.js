@@ -8,9 +8,12 @@
 //    a hoy para que la vista Hoy no salga vacía.
 //  - Excepciones: cancelada y cambiada HOY, cancelada/cambiada mañana o pasado, festivos futuro y pasado.
 //  - Gym con sesiones, un día de descanso (miércoles) y días completados.
-//  - Hitos: 4 tipos × 3 estados, uno hoy, uno en <48 h, uno vencido, con/sin hora, con/sin nota, con checklist.
+//  - Eventos con nota (categorías Examen/Entrega/Trabajo/Defensa × 3 estados): uno hoy, uno en <48 h, uno pasado,
+//    con/sin hora, con/sin nota, con checklist.
+//  - Eventos sin asignatura (cita médica, prácticas de coche, personal) y dos actividades recurrentes.
 //  - Notas: una aprobada (CAL), una con objetivo inalcanzable (POO), una con pesos incompletos (FIS).
 
+import { defaultCategories } from './lib/categories.js';
 import { CLASS_TYPES } from './lib/constants.js';
 import { addDays, isoWeekday } from './lib/dates.js';
 
@@ -75,7 +78,7 @@ export function generateSeed(now) {
 
   // ---------- Excepciones ----------
   const exceptions = [];
-  const addException = (x) => exceptions.push({ room: '', start: '', end: '', label: '', blockId: null, ...x });
+  const addException = (x) => exceptions.push({ room: '', start: '', end: '', label: '', blockId: null, activityId: null, ...x });
   const today0 = blockOn(todayWd, 0);
   const today1 = blockOn(todayWd, 1);
   if (today0) addException({ id: 'seed-x1', date: today, kind: 'cancel', blockId: today0.id });
@@ -88,6 +91,15 @@ export function generateSeed(now) {
   if (in2Block) addException({ id: 'seed-x4', date: in2, kind: 'move', blockId: in2Block.id, room: 'Seminario 2' });
   addException({ id: 'seed-x5', date: addDays(today, 3), kind: 'holiday', label: 'Festivo local' });
   addException({ id: 'seed-x6', date: addDays(today, -6), kind: 'holiday', label: 'Día del centro' });
+  // Las prácticas de coche (martes y jueves) se cancelan en su próxima aparición.
+  const nextCarDay = [1, 2, 3, 4, 5, 6, 7].map((n) => addDays(today, n)).find((d) => [2, 4].includes(isoWeekday(d)));
+  addException({ id: 'seed-x7', date: nextCarDay, kind: 'cancel', activityId: 'seed-a1' });
+
+  // ---------- Actividades recurrentes ----------
+  const activities = [
+    { id: 'seed-a1', title: 'Prácticas de coche', categoryId: 'cat-driving', weekdays: [2, 4], start: '18:30', end: '19:30', room: 'Autoescuela Centro' },
+    { id: 'seed-a2', title: 'Piano', categoryId: 'cat-personal', weekdays: [1, 3], start: '20:30', end: '21:15', room: '' },
+  ];
 
   // ---------- Gimnasio ----------
   const gymRoutine = [
@@ -106,21 +118,32 @@ export function generateSeed(now) {
     if (entry && !entry.rest) gymLog.push({ date, done: true });
   }
 
-  // ---------- Hitos ----------
-  const milestones = [];
+  // ---------- Eventos ----------
+  const events = [];
+  const TYPE_CATEGORY = { exam: 'cat-exam', delivery: 'cat-delivery', work: 'cat-work', defense: 'cat-defense' };
   const ms = (n, subject, type, title, offset, time, status, weight, grade, checklist = []) => {
-    const id = `seed-m${String(n).padStart(2, '0')}`;
-    milestones.push({
+    const id = `seed-e${String(n).padStart(2, '0')}`;
+    events.push({
       id,
-      subjectId: subject,
-      type,
       title,
+      categoryId: TYPE_CATEGORY[type],
       date: addDays(today, offset),
       time,
+      endTime: null,
+      place: '',
+      notes: '',
       status,
+      subjectId: subject,
       weight,
       grade,
       checklist: checklist.map(([text, done], i) => ({ id: `${id}-c${i + 1}`, text, done })),
+    });
+  };
+  // Eventos sin asignatura ni nota.
+  const personal = (n, categoryId, title, offset, time, endTime, place, status, notes = '') => {
+    events.push({
+      id: `seed-e${n}`, title, categoryId, date: addDays(today, offset), time, endTime, place, notes, status,
+      subjectId: null, weight: 0, grade: null, checklist: [],
     });
   };
 
@@ -165,12 +188,19 @@ export function generateSeed(now) {
   ms(23, B[2], 'exam', 'Examen final', 25, '12:00', 'pending', 100, null);
   ms(24, B[3], 'delivery', 'Redacción técnica', 14, null, 'progress', 20, null);
   ms(25, B[3], 'exam', 'Prueba oral', 30, '11:00', 'pending', 30, null);
+  // Sin asignatura: cita médica, carné de conducir y trámites personales.
+  personal(26, 'cat-medical', 'Dentista', 2, '17:30', '18:15', 'Clínica Sur', 'pending');
+  personal(27, 'cat-driving', 'Examen teórico', 9, '10:00', null, 'Tráfico', 'pending');
+  personal(28, 'cat-personal', 'Renovar documentación', 5, null, null, '', 'progress', 'Llevar fotocopias.');
+  personal(29, 'cat-medical', 'Revisión anual', -4, '09:30', null, 'Centro de salud', 'done');
 
   return {
     subjects,
     blocks,
+    activities,
     exceptions,
-    milestones,
+    events,
+    categories: defaultCategories(),
     gymRoutine,
     gymLog,
     // Parcial: la app solo aplica activeTerm (y gymUrl si estaba vacía); tema y objetivos no se tocan.

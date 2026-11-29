@@ -1,6 +1,6 @@
 // Composición del timeline de un día (lógica pura).
 //
-// Cada elemento: { kind: 'class'|'gym'|'milestone', state, phase, startMin, endMin, allDay, ... }
+// Cada elemento: { kind: 'class'|'activity'|'gym'|'event', state, phase, startMin, endMin, allDay, ... }
 //   state: past | current | upcoming | cancelled | moved | holiday | done
 //   phase: past | current | upcoming  (siempre presente, independiente del estado)
 // Además, si la fecha es hoy, se inserta { kind: 'now', time, minutes } en su posición cronológica.
@@ -8,7 +8,7 @@
 import { addDays, timeToMinutes } from './dates.js';
 import { GYM_DURATION_MIN } from './constants.js';
 
-const KIND_ORDER = { class: 0, gym: 1, milestone: 2 };
+const KIND_ORDER = { class: 0, activity: 1, gym: 2, event: 3 };
 
 function phaseOf(date, now, startMin, endMin) {
   if (date < now.date) return 'past';
@@ -23,10 +23,11 @@ function phaseOf(date, now, startMin, endMin) {
  * @param {string} p.date
  * @param {{date,time,minutes}} p.now
  * @param {object[]} p.classes  salida de resolveDay().classes
+ * @param {object[]} p.activities salida de resolveDay().activities
  * @param {object|null} p.gym   salida de gymForDate()
- * @param {object[]} p.milestones hitos de esa fecha
+ * @param {object[]} p.events eventos de esa fecha
  */
-export function buildDayTimeline({ date, now, classes = [], gym = null, milestones = [] }) {
+export function buildDayTimeline({ date, now, classes = [], activities = [], gym = null, events = [] }) {
   const items = [];
 
   for (const c of classes) {
@@ -43,6 +44,23 @@ export function buildDayTimeline({ date, now, classes = [], gym = null, mileston
       phase,
       state: c.state === 'normal' ? phase : c.state,
       ref: c,
+    });
+  }
+
+  for (const a of activities) {
+    const startMin = timeToMinutes(a.start);
+    const endMin = timeToMinutes(a.end);
+    const phase = phaseOf(date, now, startMin, endMin);
+    items.push({
+      kind: 'activity',
+      id: `activity:${a.activityId}`,
+      date,
+      startMin,
+      endMin,
+      allDay: false,
+      phase,
+      state: a.state === 'normal' ? phase : a.state,
+      ref: a,
     });
   }
 
@@ -63,20 +81,17 @@ export function buildDayTimeline({ date, now, classes = [], gym = null, mileston
     });
   }
 
-  for (const m of milestones) {
+  for (const m of events) {
     const allDay = !m.time;
     const startMin = allDay ? -1 : timeToMinutes(m.time);
-    const phase = allDay
-      ? date < now.date
-        ? 'past'
-        : 'upcoming'
-      : phaseOf(date, now, startMin, startMin);
+    const endMin = m.time && m.endTime ? timeToMinutes(m.endTime) : startMin;
+    const phase = allDay ? (date < now.date ? 'past' : 'upcoming') : phaseOf(date, now, startMin, endMin);
     items.push({
-      kind: 'milestone',
-      id: `milestone:${m.id}`,
+      kind: 'event',
+      id: `event:${m.id}`,
       date,
       startMin,
-      endMin: startMin,
+      endMin,
       allDay,
       phase,
       state: m.status === 'done' ? 'done' : phase,
@@ -100,7 +115,7 @@ export function buildDayTimeline({ date, now, classes = [], gym = null, mileston
 
 function isUpcomingActivity(item) {
   if (item.kind === 'now' || item.allDay) return false;
-  if (item.kind === 'class') return item.state !== 'cancelled' && item.state !== 'holiday';
+  if (item.kind === 'class' || item.kind === 'activity') return item.state !== 'cancelled' && item.state !== 'holiday';
   if (item.kind === 'gym') return item.state !== 'done';
   return item.state !== 'done';
 }

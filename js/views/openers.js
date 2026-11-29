@@ -2,12 +2,16 @@
 // Evita dependencias circulares entre vistas y formularios.
 
 export const openers = {
-  /** (milestone|null, trigger) */
-  milestone: () => {},
+  /** (event|null, trigger, {date, categoryId}) */
+  event: () => {},
   /** (subject|null, trigger) */
   subject: () => {},
   /** (block|null, trigger, {weekday}) */
   block: () => {},
-  /** (exception|null, trigger, {date, blockId, kind}) */
+  /** (activity|null, trigger, {weekday}) */
+  activity: () => {},
+  /** (exception|null, trigger, {date, blockId, activityId, kind}) */
   exception: () => {},
+  /** (category|null, trigger) */
+  category: () => {},
 };

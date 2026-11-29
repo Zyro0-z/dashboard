@@ -10,13 +10,14 @@ export const SYNC_MESSAGES = {
   conflict: 'No se pudo resolver el conflicto tras 3 intentos. Vuelve a intentarlo.',
   'rate-limit': 'GitHub ha limitado las peticiones. Se reintentará más tarde.',
   'invalid-remote': 'El archivo data.json de la nube no tiene un formato válido. No se ha modificado.',
+  'update-required': 'Actualiza la app.',
   'too-large': 'El archivo data.json de la nube es demasiado grande para la API de contenidos.',
   http: 'GitHub ha devuelto un error inesperado.',
   cancelled: 'Conexión cancelada.',
 };
 
 /** Errores que no se arreglan reintentando solos: la sincronización automática se detiene. */
-export const FATAL_CODES = new Set(['invalid-input', 'auth', 'forbidden', 'not-found', 'public-repo', 'invalid-remote', 'too-large']);
+export const FATAL_CODES = new Set(['invalid-input', 'auth', 'forbidden', 'not-found', 'public-repo', 'invalid-remote', 'too-large', 'update-required']);
 
 export class SyncError extends Error {
   constructor(code, detail) {
