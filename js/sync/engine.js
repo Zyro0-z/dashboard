@@ -126,7 +126,9 @@ export function createSyncEngine({
     const connected = isConnected();
     const status = deriveStatus({ connected, syncing, error, dirty: isDirty(), online: isOnline() && !offlineFlag });
     let message = null;
-    if (status === 'error') {
+    if (status === 'conflict') {
+      message = { kind: 'error', text: error.message };
+    } else if (status === 'error') {
       const wait = error.code === 'rate-limit' ? blockedUntil() - nowMs() : 0;
       message = { kind: 'error', text: wait > 0 ? `${error.message} Reintento en ${Math.ceil(wait / 60_000)} min.` : error.message };
     } else if (status === 'idle' && ignored > 0) {
@@ -138,7 +140,7 @@ export function createSyncEngine({
       connected,
       last: readLast(),
       message,
-      errorCode: status === 'error' ? error.code : null,
+      errorCode: status === 'error' || status === 'conflict' ? error.code : null,
       ignored,
       owner: connected ? config.owner : '',
       repo: connected ? config.repo : '',

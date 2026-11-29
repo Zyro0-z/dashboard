@@ -77,7 +77,8 @@ test('409 persistente: se rinde tras 3 intentos con mensaje legible', async () =
   assert.equal(result.error, 'conflict');
   assert.equal(gh.requests.filter((r) => r.init.method === 'PUT').length, MAX_ATTEMPTS);
   const state = t.engine.getState();
-  assert.equal(state.status, 'error');
+  assert.equal(state.status, 'conflict');
+  assert.equal(state.errorCode, 'conflict');
   assert.match(state.message.text, /conflicto/);
 });
 
@@ -310,6 +311,8 @@ test('deriveStatus: prioridades', () => {
   assert.equal(deriveStatus(base), 'idle');
   assert.equal(deriveStatus({ ...base, syncing: true, error: {} }), 'syncing');
   assert.equal(deriveStatus({ ...base, error: {}, dirty: true }), 'error');
+  assert.equal(deriveStatus({ ...base, error: { code: 'conflict' }, dirty: true }), 'conflict');
+  assert.equal(deriveStatus({ ...base, syncing: true, error: { code: 'conflict' } }), 'syncing');
   assert.equal(deriveStatus({ ...base, dirty: true, online: false }), 'pending');
   assert.equal(deriveStatus({ ...base, online: false }), 'offline');
 });
@@ -317,6 +320,7 @@ test('deriveStatus: prioridades', () => {
 test('parseSyncSim: solo estados válidos', () => {
   assert.equal(parseSyncSim('?sync=pending'), 'pending');
   assert.equal(parseSyncSim('?now=2026-11-29T10:00&sync=error'), 'error');
+  assert.equal(parseSyncSim('?sync=conflict'), 'conflict');
   assert.equal(parseSyncSim('?sync=hack'), null);
   assert.equal(parseSyncSim(''), null);
 });

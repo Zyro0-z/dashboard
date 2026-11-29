@@ -812,3 +812,15 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
 .sheet[data-dragging="true"] { transition: none; }
 .sheet > [data-slot="grabber"], .sheet-header { touch-action: none; }
 .sheet-header .icon-btn { touch-action: manipulation; }
+
+/* WIREFRAME-V3: a sustituir por agy (ronda 3 · bloque 5: tirar para sincronizar y conflicto) */
+#pull-sync { position: sticky; top: 0; z-index: 5; height: 0; overflow: visible; pointer-events: none; }
+#pull-sync[hidden] { display: none; }
+#pull-sync > [data-slot="indicator"] { position: absolute; inset-inline: 0; margin-inline: auto; width: max-content; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border: 1px solid var(--border-hairline); border-radius: var(--radius-pill); background: var(--surface-elevated); color: var(--text-secondary); font-size: var(--fs-s); transform: translateY(calc(var(--pull, 0) * 1px - 100%)); }
+#pull-sync[data-state="ready"] > [data-slot="indicator"] { color: var(--accent); }
+#pull-sync[data-state="syncing"] > [data-slot="indicator"] [data-role="icon"] .icon { animation: sync-pulse 1.3s ease-in-out infinite; }
+#sync-status[data-state="conflict"] { background: var(--warning-soft); border-color: color-mix(in srgb, var(--warning) 45%, transparent); color: var(--warning); }
+#sync-status[data-state="conflict"] [data-slot="dot"] { background: var(--warning); }
+html[data-sync="conflict"] #tab-settings [data-icon="tab-settings"]::after { background: var(--warning); opacity: 1; transform: scale(1); }
+html[data-sync="conflict"] [data-page="home"] [data-target="sync"] > [data-slot="icon"] { --tile-color: var(--warning); }
+html[data-sync="conflict"] #sync-section > [data-role="group"] { border-color: color-mix(in srgb, var(--warning) 45%, transparent); }

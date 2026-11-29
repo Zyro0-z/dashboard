@@ -1,16 +1,17 @@
 // Estados de la sincronización (lógica pura).
 
-export const SYNC_STATES = ['off', 'idle', 'syncing', 'pending', 'offline', 'error'];
+export const SYNC_STATES = ['off', 'idle', 'syncing', 'pending', 'offline', 'error', 'conflict'];
 
 /**
  * Estado visible a partir de la situación interna. Prioridad:
- * sin conexión de cuenta → off · sincronizando → syncing · error → error · cambios sin subir → pending ·
+ * sin conexión de cuenta → off · sincronizando → syncing · conflicto (el remoto cambió mientras se subía, agotados los
+ * reintentos; se resuelve solo al siguiente ciclo) → conflict · error → error · cambios sin subir → pending ·
  * sin red → offline · resto → idle.
  */
 export function deriveStatus({ connected, syncing, error, dirty, online }) {
   if (!connected) return 'off';
   if (syncing) return 'syncing';
-  if (error) return 'error';
+  if (error) return error.code === 'conflict' ? 'conflict' : 'error';
   if (dirty) return 'pending';
   if (!online) return 'offline';
   return 'idle';

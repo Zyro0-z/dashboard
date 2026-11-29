@@ -15,8 +15,9 @@ const LABELS = {
   pending: 'Pendiente',
   offline: 'Sin conexión',
   error: 'Error',
+  conflict: 'Conflicto',
 };
-const ICONS = { off: 'cloud-off', idle: 'cloud', syncing: 'sync', pending: 'cloud', offline: 'cloud-off', error: 'alert' };
+const ICONS = { off: 'cloud-off', idle: 'cloud', syncing: 'sync', pending: 'cloud', offline: 'cloud-off', error: 'alert', conflict: 'alert' };
 const SIM_TEXT = 'Simulación: sin peticiones.';
 
 let busy = false; // mientras se conecta, el mensaje lo gobierna este módulo

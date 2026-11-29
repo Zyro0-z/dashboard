@@ -215,8 +215,10 @@ async function touchDrag(page, context, from, to, { steps = 6, release = true } 
     const p = { x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps };
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(p) });
   }
-  if (release) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  if (!release) return cdp; // el llamador sigue moviendo y suelta él
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach();
+  return null;
 }
 const center = async (locator) => {
   const box = await locator.boundingBox();
@@ -320,6 +322,47 @@ test('bloque 4: arrastrar un sheet desde el tirador lo cierra; un arrastre corto
   const g2 = await center(page.locator('#sheet-quickadd [data-slot="grabber"]'));
   await touchDrag(page, context, { x: g2.x, y: g2.y }, { x: g2.x, y: g2.y + 380 });
   await page.waitForSelector('#sheet-confirm[data-state="open"]');
+  noErrors(errors);
+  await context.close();
+});
+
+test('bloque 5: tirar para sincronizar: pulling, ready, syncing y vuelta; sin conexión no hace nada', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage({ viewport: { width: 390, height: 800 }, query: '?sync=idle', hasTouch: true });
+  const state = () => page.getAttribute('#pull-sync', 'data-state');
+  assert.equal(await state(), 'idle');
+  const cdp = await touchDrag(page, context, { x: 195, y: 300 }, { x: 195, y: 340 }, { release: false });
+  await page.waitForFunction(() => document.getElementById('pull-sync').dataset.state === 'pulling');
+  assert.equal(await page.evaluate(() => document.getElementById('pull-sync').hidden), false);
+  assert.ok(Number(await page.evaluate(() => document.getElementById('pull-sync').style.getPropertyValue('--pull'))) > 0);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 195, y: 560, id: 1 }] });
+  await page.waitForFunction(() => document.getElementById('pull-sync').dataset.state === 'ready');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  await page.waitForFunction(() => document.getElementById('pull-sync').dataset.state === 'syncing');
+  await page.waitForSelector('#toast[data-state="open"]');
+  assert.match(await page.locator('#toast [data-role="text"]').textContent(), /Simulación/);
+  await page.waitForFunction(() => document.getElementById('pull-sync').dataset.state === 'idle');
+  assert.equal(await page.evaluate(() => document.getElementById('pull-sync').hidden), true);
+
+  // Soltar antes del umbral cancela.
+  await touchDrag(page, context, { x: 195, y: 300 }, { x: 195, y: 340 });
+  await page.waitForFunction(() => document.getElementById('pull-sync').dataset.state === 'idle');
+  noErrors(errors);
+  await context.close();
+
+  const off = await app.newPage({ viewport: { width: 390, height: 800 }, hasTouch: true });
+  await touchDrag(off.page, off.context, { x: 195, y: 300 }, { x: 195, y: 560 });
+  assert.equal(await off.page.getAttribute('#pull-sync', 'data-state'), 'idle');
+  assert.equal(await off.page.evaluate(() => document.getElementById('pull-sync').hidden), true, 'desconectada: no hay gesto');
+  noErrors(off.errors);
+  await off.context.close();
+});
+
+test('bloque 5: estado de conflicto de sincronización en #sync-status y <html data-sync>', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage({ viewport: { width: 390, height: 800 }, query: '?sync=conflict' });
+  assert.equal(await page.getAttribute('html', 'data-sync'), 'conflict');
+  assert.equal(await page.getAttribute('#sync-status', 'data-state'), 'conflict');
+  assert.equal((await page.locator('#sync-status [data-role="label"]').textContent()).trim(), 'Conflicto');
   noErrors(errors);
   await context.close();
 });

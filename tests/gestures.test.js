@@ -52,3 +52,14 @@ test('swipeResult: derecha completa, izquierda borra, corto no hace nada y el em
   assert.equal(swipeResult(-100, 1000, { canDelete: false }), null);
   assert.equal(swipeResult(0, 100), null);
 });
+
+test('pull: resistencia, tope y estados', async () => {
+  const { PULL_MAX, PULL_THRESHOLD, pullOffset, pullState } = await import('../js/lib/gestures.js');
+  assert.equal(pullOffset(-20), 0);
+  assert.equal(pullOffset(0), 0);
+  assert.ok(pullOffset(100) < 100 && pullOffset(100) > 0);
+  assert.equal(pullOffset(10_000), PULL_MAX);
+  assert.equal(pullState(0), 'idle');
+  assert.equal(pullState(PULL_THRESHOLD - 1), 'pulling');
+  assert.equal(pullState(PULL_THRESHOLD), 'ready');
+});

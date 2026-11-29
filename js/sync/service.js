@@ -39,6 +39,7 @@ function createSimulation(status) {
     pending: { kind: 'info', text: 'Hay cambios pendientes de sincronizar.' },
     offline: { kind: 'info', text: 'Sin conexión. Los cambios se subirán cuando vuelva la red.' },
     error: { kind: 'error', text: SYNC_MESSAGES.auth },
+    conflict: { kind: 'error', text: SYNC_MESSAGES.conflict },
   };
   const state = {
     status,

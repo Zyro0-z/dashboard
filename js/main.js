@@ -32,6 +32,7 @@ import { initToday, renderToday } from './views/today.js';
 import { initDetail, renderDetail } from './views/detail.js';
 import { initLayout, isRegular, onLayoutChange } from './ui/layout.js';
 import { initShortcuts } from './ui/shortcuts.js';
+import { initPullSync } from './ui/pullsync.js';
 import { initSheetDrag } from './ui/sheetdrag.js';
 
 const RENDERERS = {
@@ -131,6 +132,7 @@ async function boot() {
   setupSimClock();
   initSheets();
   initSheetDrag();
+  initPullSync();
 
   initViewport();
 

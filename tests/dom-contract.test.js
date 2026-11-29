@@ -196,7 +196,7 @@ test('sección y sheet de sincronización: ids, estados, atributos del token y i
 
 test('cada estado de sync del JS existe en la lista oficial y hay una etiqueta por estado', async () => {
   const { SYNC_STATES } = await import('../js/lib/syncstate.js');
-  assert.deepEqual(SYNC_STATES, ['off', 'idle', 'syncing', 'pending', 'offline', 'error']);
+  assert.deepEqual(SYNC_STATES, ['off', 'idle', 'syncing', 'pending', 'offline', 'error', 'conflict']);
   const view = sources.find((s) => s.file.endsWith('views/sync.js')).text;
   for (const state of SYNC_STATES) assert.ok(new RegExp(`\\b${state}:`).test(view), `etiqueta/icono para «${state}»`);
 });
@@ -220,7 +220,7 @@ test('viewport y PWA: meta exactos', () => {
 test('shell: #shell contiene #app-scroll (con <main id="app">) y #tabbar como hermanos; el FAB está dentro', () => {
   const shell = html.match(/<div id="shell">([\s\S]*?)\n<\/div>\n\n<!-- =+ SHEETS/)?.[1];
   assert.ok(shell, 'no se encuentra #shell');
-  assert.match(shell, /<div id="app-scroll" data-role="scroll">\s*<main id="app"/);
+  assert.match(shell, /<div id="app-scroll" data-role="scroll">\s*(?:<!--[^>]*-->\s*<div id="pull-sync"[\s\S]*?<\/div>\s*)?<main id="app"/);
   assert.match(shell, /<\/main>\s*<\/div>\s*\n\s*<!--[^>]*-->\s*<nav id="tabbar"/);
   assert.match(shell, /<button type="button" id="fab-add"/);
   assert.equal(/id="app-shell"/.test(html), false, 'el id antiguo no debe existir');

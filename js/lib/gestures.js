@@ -59,3 +59,17 @@ export function swipeResult(dx, dt, { canComplete = true, canDelete = true } = {
   if (dx < 0) return canDelete ? 'delete' : null;
   return null;
 }
+
+/** Tirar para sincronizar: umbral al soltar, recorrido máximo mostrado y resistencia (el dedo recorre más que el contenido). */
+export const PULL_THRESHOLD = 64;
+export const PULL_MAX = 110;
+export const PULL_RESISTANCE = 0.6;
+
+/** Desplazamiento mostrado para un arrastre `dy` hacia abajo (0 si no es hacia abajo). */
+export const pullOffset = (dy) => (dy > 0 ? Math.min(PULL_MAX, dy * PULL_RESISTANCE) : 0);
+
+/** @returns {'idle'|'pulling'|'ready'} */
+export function pullState(offset) {
+  if (!(offset > 0)) return 'idle';
+  return offset >= PULL_THRESHOLD ? 'ready' : 'pulling';
+}

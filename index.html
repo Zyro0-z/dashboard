@@ -66,6 +66,13 @@
 
   <!-- Única zona con scroll de la app. La barra de pestañas es hermana (no fija): ocupa el resto del alto. -->
   <div id="app-scroll" data-role="scroll">
+    <!-- Tirar para sincronizar: data-state idle|pulling|ready|syncing; recorrido en --pull (px). Solo táctil y con la sincronización conectada. -->
+    <div id="pull-sync" data-state="idle" aria-hidden="true" hidden>
+      <span data-slot="indicator">
+        <span data-role="icon" data-icon="sync"></span>
+        <span data-role="label"></span>
+      </span>
+    </div>
     <main id="app" data-view="today">
 
       <!-- ======================= HOY ======================= -->
