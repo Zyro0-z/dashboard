@@ -132,12 +132,12 @@ La calculadora **solo** usa eventos de categoría con nota (`graded`) y asignatu
 #### Ajustes (`#panel-settings`) — inicio y subpáginas
 
 ```
-#settings[data-subview="home|subjects|schedule|exceptions|categories|gym|appearance|grades|sync|data|diagnostics"]
+#settings[data-subview="home|subjects|schedule|exceptions|categories|periods|templates|gym|appearance|grades|sync|archive|trash|data|diagnostics"]
 ├─ header[data-role=settings-header] > #settings-back (hidden en home) + h1#settings-title
-└─ [data-role=settings-page][data-page=…][hidden]   (11 páginas; solo una sin hidden)
+└─ [data-role=settings-page][data-page=…][hidden]   (15 páginas; solo una sin hidden; el orden del HTML es el de `SUBVIEWS` en `settings.js`, y un test lo exige)
 ```
 
-- `#settings-title` toma el nombre de la página: Ajustes · Asignaturas · Horario · Excepciones · Categorías · Gimnasio · Apariencia · Notas · Sincronización · Datos · Diagnóstico.
+- `#settings-title` toma el nombre de la página: Ajustes · Asignaturas · Horario · Excepciones · Categorías · Exámenes · Plantillas · Gimnasio · Apariencia · Notas · Sincronización · Archivo · Papelera · Datos · Diagnóstico.
 - Tocar la pestaña **Ajustes** estando en una subpágina vuelve a `home`. Al cambiar de pestaña, la subpágina abierta se recuerda (solo durante la sesión).
 - **Inicio (`data-page="home"`)**: 3 grupos `[data-role="group"]` con filas `[data-role="row"][data-target="<subview>"]`, cada una con `data-slot="icon" | "label" | "value" | "chevron"` (el valor es el resumen: «8», «20 + 2», «7 · 9»…).
 - **Fila agrupada genérica**: `[data-role="group"] > [data-role="row"]` con `data-slot="label"` y `data-slot="value"`. El valor puede ser texto, un `<input>`, un `segmented` o un `status-chip`.
@@ -148,11 +148,15 @@ La calculadora **solo** usa eventos de categoría con nota (`graded`) y asignatu
 | `schedule` | `#schedule-editor` (7 `tpl-schedule-day`: clases `tpl-block-row` + actividades `tpl-activity-row`), `#btn-add-block`, `#btn-add-activity` |
 | `exceptions` | `#exceptions-list` / `#exceptions-empty`, `#btn-add-exception` |
 | `categories` | `#categories-list` / `#categories-empty`, `#btn-add-category` |
-| `gym` | `#gym-routine` (7 `tpl-gym-day`, con `role="switch"`), `#gym-url` (`aria-invalid`), `#gym-url-hint[data-state=set|unset|invalid]` |
+| `gym` | `#gym-summary[data-state=empty|filled]` (ver §2.10), `#gym-routine` (7 `tpl-gym-day`, con `role="switch"`), `#gym-url` (`aria-invalid`), `#gym-url-hint[data-state=set|unset|invalid]` |
 | `appearance` | `#theme-options` (chips `data-group="theme"`) |
 | `grades` | `#target-a`, `#target-b` (objetivos de la calculadora) |
 | `sync` | `#sync-section[data-connection]` (ver §2.8), `#btn-sync-open` |
-| `data` | `#btn-export-ics`, `#btn-export-backup`, `#btn-import-backup`, `#input-import-file` (`hidden`), `#btn-seed`, `#btn-clear`; además `#storage-state` (`data-state`: `persisted` · `best-effort` · `unknown`; texto «Protegido» / «Sin proteger» / «Desconocido») y `#last-backup` (`data-state`: `ok` · `old` (más de 30 días) · `none`; texto = fecha o «Nunca») dentro de `[data-role="data-status"]` |
+| `data` | `#btn-export-ics`, `#btn-import-ics`, `#input-import-ics` (`hidden`), `#btn-add-holidays`, `#backup-days` y `#alarm-options` (chips), `#btn-export-backup`, `#btn-import-backup`, `#input-import-file` (`hidden`), `#btn-export-premigration` (`hidden` salvo que quede una copia previa a una migración), `#btn-seed`, `#btn-clear`; además `#storage-state` (`data-state`: `persisted` · `best-effort` · `unknown`; texto «Protegido» / «Sin proteger» / «Desconocido») y `#last-backup` (`data-state`: `ok` · `old` (más de `backupDays` días; 0 = nunca `old`) · `none`; texto = fecha o «Nunca») dentro de `[data-role="data-status"]` |
+| `periods` | `#periods-list` (`tpl-period-row`) / `#periods-empty`, `#btn-add-period` |
+| `templates` | `#templates-list` (`tpl-template-row`) / `#templates-empty` |
+| `archive` | `#archive-list` (`tpl-archive-row`) / `#archive-empty`, `#btn-add-archive` |
+| `trash` | `#trash-list` (`tpl-trash-row`) / `#trash-empty`, `#btn-empty-trash` |
 | `diagnostics` | `#btn-debug`, `[data-role="debug"]` > `[data-role="debug-list"]` (`<dl>` de `tpl-debug-row`), `[data-role="probes"]` (sondas; ver §2.9) |
 
 Filas:
@@ -222,7 +226,7 @@ Todos los botones de cierre llevan `data-role="close"`; `delete` está `hidden` 
 ### 2.5 Plantillas (`<template>`)
 
 Cada una con **un** elemento raíz `data-role="root"` (la de marcador usa `data-role="marker"`):
-`tpl-timeline-item`, `tpl-gym-block`, `tpl-now`, `tpl-cal-week`, `tpl-cal-day`, `tpl-marker`, `tpl-event-row`, `tpl-chip`, `tpl-grade-card`, `tpl-grade-target`, `tpl-subject-row`, `tpl-schedule-day`, `tpl-block-row`, `tpl-activity-row`, `tpl-exception-row`, `tpl-category-row`, `tpl-gym-day`, `tpl-checklist-edit-item`, `tpl-debug-row`.
+`tpl-timeline-item`, `tpl-gym-block`, `tpl-now`, `tpl-cal-week`, `tpl-cal-day`, `tpl-marker`, `tpl-event-row`, `tpl-chip`, `tpl-grade-card`, `tpl-grade-target`, `tpl-subject-row`, `tpl-schedule-day`, `tpl-block-row`, `tpl-activity-row`, `tpl-exception-row`, `tpl-category-row`, `tpl-gym-day`, `tpl-checklist-edit-item`, `tpl-debug-row`, y las de la Ronda 2: `tpl-trash-row`, `tpl-template-row`, `tpl-period-row`, `tpl-archive-row`, `tpl-archive-count`, `tpl-ics-count`, `tpl-ics-map`, `tpl-gym-week-day`, `tpl-search-row`, `tpl-search-part` (ver §2.10).
 
 ### 2.6 `data-slot` (puntos de decoración / semántica visual)
 
@@ -235,7 +239,7 @@ Disponibles en tarjetas y filas: **`icon`, `title`, `subtitle`, `meta`, `badge`,
 | `line` | `tpl-now` | línea de la hora actual |
 | `swatch` | filas de asignatura y bloque, chips de color | muestra de color |
 | `dot` | `#sync-status` | punto de estado |
-| `grabber` | los 10 sheets | tirador |
+| `grabber` | los 15 sheets | tirador |
 | `label` / `value` | filas agrupadas, `tpl-debug-row`, `tpl-gym-day` | pares etiqueta/valor |
 | `chevron` | filas que abren una pantalla | flecha (en timeline y «Próximos» el wireframe la oculta) |
 
@@ -286,6 +290,50 @@ La barra de pestañas **no** es `position: fixed` ni se compensa con `padding-bo
 **Diagnóstico** (Ajustes → Diagnóstico): `#btn-debug` mide y rellena `[data-role="debug-list"]` con `tpl-debug-row` (`key` / `val`): `innerWidth × innerHeight`, `visualViewport`, `screen`, `100vh/svh/lvh/dvh` (por sondas), `env(safe-area-inset-top/bottom)` (por sondas), `navigator.standalone`, `display-mode: standalone`, `bottom` de `#shell`, `#app-scroll`, `#tabbar` y el hueco bajo `#tabbar` (debe ser 0). Las sondas (`[data-probe="vh|svh|lvh|dvh|safe-top|safe-bottom"]`) y su CSS viven en `styles/debug.css`, **no editable**: no ocultes ni cambies `[data-role="probes"]` salvo con `visibility`/posición fuera de pantalla ya definidos allí.
 
 ---
+
+### 2.10 Ronda 2 (esquema v4): funciones nuevas y su contrato
+
+Todo el DOM de esta ronda sigue las reglas de siempre: el JS solo usa `id`, `data-role`, plantillas, `data-*`, `aria-*` y `hidden`; ningún estilo en línea salvo custom properties. El CSS de esta ronda es un esqueleto en el bloque `/* WIREFRAME-V3: a sustituir por agy */` de `styles/components.css` (y de `layout.css` donde haga falta): se reemplaza entero.
+
+**Sheets nuevos** (mismas zonas obligatorias que §2.4: grabber, cabecera, cuerpo, pie con error + acciones):
+
+| Sheet | Contenido |
+|---|---|
+| `#sheet-ics` (`data-result`: `ready` · `empty`) | `[data-role=ics-name]`, `[data-role=ics-counts]` (`<dl>` de `tpl-ics-count`), `[data-role=ics-mapping-field]` > `[data-role=ics-mapping]` (`tpl-ics-map`), `[data-role=ics-invalid]`, `cancel`, `confirm`. Se usa `data-result` y no `data-state` porque `openSheet` ya escribe `data-state`. |
+| `#sheet-holidays` | `#hol-years` (chips), chips multi `data-group="holidayScope"` (`national|region|local`), `<dl data-role=holiday-summary>` con `holiday-new` y `holiday-existing`, `cancel`, `confirm`. |
+| `#sheet-period` (`#form-period`) | `name`, `#per-terms` (chips), `start`, `end`; pie con `delete` (oculto al crear) y `submit`. |
+| `#sheet-archive` | segmentado `data-group="archiveScope"` (`term|before`), `[data-role=archive-term-field]` con `#arc-terms`, `[data-role=archive-before-field]` con `#arc-cutoffs`, `[data-role=archive-counts]` (`tpl-archive-count`), `[data-role=archive-label]`, `cancel`, `confirm`. |
+| `#sheet-search` (`data-result`: `idle` · `results` · `empty`) | `[data-role=search-field]` con `#search-input` (`type=search`) y `[data-role=clear]`; `[data-role=search-count]`; `#search-results` (`tpl-search-row`); `[data-role=search-empty]`; `cancel`. Cada resultado abre el editor correspondiente ENCIMA (apilado); al cerrarlo se vuelve a la búsqueda. |
+
+**Campos nuevos del evento** (`#sheet-event`, `#sheet-quickadd`):
+
+- `#sheet-quickadd`: chip `data-group="shortcut"` `data-value="none"` («Sin fecha»: sin fecha ni hora, el evento va a la bandeja) y `[data-role=template-field]` (`hidden` sin plantillas) con `#qa-templates`.
+- `#sheet-event`: `[data-role=undated-field]` con el interruptor `[data-role=undated-switch]`; `[data-role=dated-fields]` (fecha y hora, ocultos si no tiene fecha); en «Más», `[data-role=dated-more]` con `endDate` (varios días / nocturno), `[data-role=repeat-field]` (segmentado `data-group="repeat"`: `none|weekly|monthly|yearly`), `[data-role=repeat-options]` (`repeatEvery`, `repeatUntil`; `hidden` si no repite) y `[data-role=occurrence]` (`hidden` salvo que se abra una ocurrencia de un evento recurrente) con `occ-skip` («Saltar»), `occ-done` («Hecha») y `occ-move` («Mover»). Botones del pie, visibles solo al editar: `add-calendar` («Calendario», solo con fecha), `duplicate`, `save-template`.
+
+**Marcas y controles nuevos en las vistas** (`span`, `repeat`, `attend` y `streak` son de los elementos de `tpl-timeline-item` / `tpl-gym-block`, es decir de Hoy y del detalle del Calendario):
+
+- `data-span` en la raíz del elemento de día: `start` · `middle` · `end` (evento de varios días); ausente si es de un día. `[data-role=span-count]` muestra «2/3» (`hidden` si no es de varios días).
+- `[data-role=repeat-mark]` (`data-icon="refresh"`, `hidden`) y `data-repeat="yes"` en la raíz: ocurrencia de un evento recurrente.
+- `[data-role=attend]` en las clases: `hidden` si la clase está cancelada, en festivo o aún no ha empezado. `data-attendance`: `none` · `yes` · `no` (ciclo al tocar: sin marcar → «Asistí» → «Falté» → sin marcar); `aria-pressed` = `true` salvo en `none`. Su etiqueta está en `[data-role=attend-label]`.
+- `tpl-gym-block`: `[data-role=streak]` (`data-slot="streak"`, `data-numeric`): racha actual, solo hoy y si es mayor que 0.
+- `#radar-scope` (segmentado `data-group="radarScope"`: `dated` · `inbox`): «Fechas» / «Sin fecha»; `[data-role=inbox-count]` (`data-slot="badge"`) dentro del segundo, `hidden` con 0.
+- `#today-period` y `[data-role=period]` del detalle del Calendario (`.notice[data-state=period]`, `hidden`): periodo de exámenes en curso.
+- `#backup-banner` (`.notice[data-state=backup]`, `hidden`; `role` de texto `text`, botones `export` y `dismiss`): aviso de copia en Hoy. Se muestra si hay datos, `backupDays` > 0 y hace más de ese número de días de la última exportación (o nunca); «Luego» lo oculta el resto del día.
+- `#btn-search` (`.icon-btn`, en la cabecera de Hoy): abre `#sheet-search`.
+
+**Filas nuevas (plantillas con raíz `data-role="root"`):**
+
+- `tpl-trash-row`: `data-kind` = nombre del almacén (`events|subjects|blocks|activities|exceptions|categories|templates|examPeriods`), `data-cat`, `data-subject`. Hijos `icon`, `title`, `kind`, `date`, `count` (`hidden` si es una sola pieza; número de elementos en cascada), `restore`.
+- `tpl-template-row`: `data-cat`. Hijos `icon`, `title`, `summary`, `remove`.
+- `tpl-period-row`: `data-state` `past|active|upcoming`, `data-term`. Hijos `open`, `title`, `term`, `range`.
+- `tpl-archive-row`: `data-scope` `term|before`, `data-content` `local|cloud` (dónde está el contenido en este dispositivo). Hijos `title`, `summary`, `size`, `restore`, `remove`.
+- `tpl-archive-count`, `tpl-ics-count`: `dl` > `div[data-role=root][data-kind]` con `dt[data-role=label]` y `dd[data-role=value]`. `data-kind` del archivo: `subjects|blocks|exceptions|events|gymLog|attendance|examPeriods`; del `.ics`: `events|duplicates|cancelled|invalid|recurring|multi|allday|exceptions|converted|truncated|expanded|unsupported`.
+- `tpl-ics-map`: `data-matched` (`yes|no`); hijos `name`, `count`, `target` (`<select>`).
+- `tpl-gym-week-day` (resumen del gimnasio): `data-state` `rest|pending|done|missed`, `data-today="yes"`; hijo `label` (inicial del día).
+- `tpl-search-row`: `data-kind` `event|class|activity|subject`, `data-cat`, `data-emphasis`; un único botón `open` con `icon`, `title`, `meta`, `date` y `chevron`. `title` se compone de `tpl-search-part` (`data-mark` `yes|no`): lo marcado es lo que coincide con la consulta (se pinta como resaltado; el texto nunca se inserta como HTML).
+- `#gym-summary` (`dl`, `data-state` `empty|filled`): `div[data-kind=week|streak|best]` con `dd` `gym-week` («2/3»), `gym-streak`, `gym-best`, y `ol[data-role=gym-week-days]` con 7 `tpl-gym-week-day`.
+
+Contenido que escribe el JS en la ronda 2 (todo en español, sin emojis): «Asistí», «Falté», «Asistencia», «Sin copia» / «Sin copia hace N d», «Sin fecha», «Hecha», «Saltar», «Mover», «Calendario», «Duplicar», «Plantilla», «Copia previa», «Archivar», «Restaurar», «Papelera», «Buscar», «Sin resultados», «Racha», «Semana», «Mejor», «En curso» (evento de varios días ya empezado).
 
 ## 3. Tema, tokens y categorías
 
@@ -340,7 +388,7 @@ Sprite de `<symbol id="icon-<nombre>" viewBox="0 0 24 24">`, trazo `currentColor
 
 **Interfaz y estados:** `tab-today`, `tab-calendar`, `tab-radar`, `tab-settings`, `add`, `close`, `check`, `chevron-left`, `chevron-right`, `chevron-up`, `chevron-down`, `external-link`, `download`, `upload`, `edit`, `trash`, `refresh`, `filter`, `link`, `gym`, `rest`, `type-theory`, `type-practice`, `type-lab`, `class`, `subject`, `status-pending`, `status-progress`, `status-done`, `clock`, `room`, `alert`, `holiday`, `cancelled`, `moved`, `subtasks`, `grade`, `weight`, `target`, `info`, `teacher`, `sample-data`, `theme`, `empty-today`, `empty-calendar`, `empty-radar`, `sync`, `cloud`, `cloud-off`, `key`.
 
-**Nuevos de esta ronda:** `category` (fila de Categorías), `activity` (actividad recurrente).
+**Nuevos de la ronda 1:** `category` (fila de Categorías), `activity` (actividad recurrente). **Nuevo de la ronda 2:** `search` (lupa; botón `#btn-search` y campo de la búsqueda). Reutilizados sin icono propio: `download` (archivo, copia, calendario), `exam` (periodos de examen), `edit` (plantillas), `refresh` (repetición y restaurar).
 
 **Categorías (24, `icon-cat-*`)**: `cat-examen`, `cat-entrega`, `cat-trabajo`, `cat-defensa`, `cat-coche`, `cat-medico`, `cat-salud`, `cat-maletin`, `cat-casa`, `cat-compra`, `cat-viaje`, `cat-libro`, `cat-estrella`, `cat-bandera`, `cat-personas`, `cat-telefono`, `cat-musica`, `cat-codigo`, `cat-cafe`, `cat-calendario`, `cat-dinero`, `cat-llave`, `cat-corazon`, `cat-otro`. El usuario elige uno por categoría; el JS pone `data-icon` con ese nombre.
 
@@ -369,6 +417,14 @@ PNG de la PWA: `assets/icons/icon-180.png`, `icon-192.png`, `icon-512.png` (mism
 | Ajustes · categorías | `#categories-empty` | visible (solo si se borran todas) | `hidden` |
 | Ajustes · gym | `tpl-gym-day[data-state]`, `#gym-url-hint[data-state]` | `rest` / `unset` | `training` / `set` |
 | Gym (bloque) | `open-app[data-state]` | `unset` | `set` |
+| Ajustes · papelera / plantillas / exámenes / archivo | `#trash-empty`, `#templates-empty`, `#periods-empty`, `#archive-empty` | visible | `hidden` |
+| Ajustes · gimnasio | `#gym-summary[data-state]` | `empty` (ningún día de entreno) | `filled` |
+| Próximos · bandeja | `#radar-scope` valor `inbox`, `#radar-list[data-state]` | `empty` | `filled`; `inbox-count` visible si > 0 |
+| Hoy · aviso de copia | `#backup-banner[hidden]` | `hidden` | visible |
+| Hoy · periodo | `#today-period[hidden]` | `hidden` | visible |
+| Clase · asistencia | `[data-role=attend][data-attendance]` | `none` (o `hidden`) | `yes` / `no` |
+| Búsqueda | `#sheet-search[data-result]` | `idle` (consulta corta) · `empty` | `results` |
+| Importar .ics | `#sheet-ics[data-result]` | `empty` | `ready` |
 | Sync | ver §2.8 | `off` | `idle`… |
 
 | Situación | `html[data-sync]` | `#sync-status` | `data-connection` | Botones | `#btn-seed` |
@@ -439,10 +495,10 @@ Reglas: etiquetas de 1–3 palabras; estados vacíos = icono + 2–4 palabras; c
 | Pestañas | Hoy · Calendario · Próximos · Ajustes |
 | Hoy | Siguiente · Nada próximo · Agenda · Sin eventos · Ver |
 | Próximos | Sin eventos · Sin resultados · Notas · Acumulada · Evaluado · Restante · Sin peso restante |
-| Ajustes (inicio) | Asignaturas · Horario · Excepciones · Notas · Categorías · Gimnasio · Apariencia · Sincronización · Datos · Diagnóstico · (grupos: Estudio, Agenda, App) |
+| Ajustes (inicio) | Asignaturas · Horario · Excepciones · Notas · Categorías · Exámenes · Plantillas · Gimnasio · Apariencia · Sincronización · Archivo · Papelera · Datos · Diagnóstico · (grupos: Estudio, Agenda, App) |
 | Vacíos de Ajustes | Sin asignaturas · Libre · Sin excepciones · Sin categorías · Sin URL |
 | Botones | Añadir · Clase · Actividad · Crear · Guardar · Eliminar · Cancelar · Aceptar · Conectar · Sincronizar · Desconectar · Configurar · Medir · Mover y eliminar |
-| Datos | Exportar .ics · Exportar backup · Importar backup · Datos de ejemplo · Vaciar |
+| Datos | Exportar .ics · Importar .ics · Añadir festivos · Alarma .ics (No · A la hora · 15 min · 1 h · 1 d · 2 d) · Avisar a los (No · 7 d · 14 d · 30 d · 60 d · 90 d) · Exportar backup · Importar backup · Copia previa · Datos de ejemplo · Vaciar |
 | Sheets (títulos) | Nuevo evento · Evento · Asignatura · Clase · Actividad · Excepción · Categoría · Categoría en uso · Sincronización |
 | Campos | Título · Categoría · Fecha · Hora · Fin · Lugar · Notas · Estado · Más · Subtareas · Nombre · Siglas · Color · Cuatrimestre · Profesor · Asignatura · Día · Días · Inicio · Tipo · Aula · Afecta a · Icono · Prioridad · Con nota · Peso % · Nota · Mover a · Usuario · Repositorio · Token · Entreno |
 | Atajos de fecha | Hoy · Mañana · Próx. lunes · +1 sem · Otra |

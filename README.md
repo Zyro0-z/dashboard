@@ -2,7 +2,7 @@
 
 PWA para iPhone (también funciona en escritorio) que reúne en un solo sitio el calendario universitario
 (asignaturas por cuatrimestre, horario semanal, excepciones por fecha, eventos con categoría, checklist y calculadora
-de notas) y una rutina de gimnasio. Es JavaScript vanilla con módulos ES, sin dependencias ni paso de build, y funciona
+de notas) y una rutina de gimnasio. Los eventos pueden repetirse, durar varios días o no tener fecha. Es JavaScript vanilla con módulos ES, sin dependencias ni paso de build, y funciona
 sin conexión: los datos viven en el propio dispositivo (IndexedDB).
 
 Este repositorio es **público y solo contiene código**. Tus datos nunca se guardan aquí.
@@ -18,13 +18,64 @@ Cuando haya una versión nueva aparece un aviso para recargar. Si la app no arra
 
 ## Tus datos
 
-- **Dónde viven:** IndexedDB del dispositivo (esquema v3). Las preferencias rápidas (tema, cuatrimestre, URL del
+- **Dónde viven:** IndexedDB del dispositivo (esquema v4). Las preferencias rápidas (tema, cuatrimestre, URL del
   gimnasio, objetivos) están en `localStorage`.
 - **Copias:** Ajustes → Datos → *Exportar backup* guarda un `.json` completo; *Importar backup* reemplaza todos los
   datos por los del archivo, tras confirmar. Ahí mismo se ve si iOS ha concedido almacenamiento «Protegido» y la fecha
   de la última copia. Exporta de vez en cuando: sin sincronización, el respaldo real son tus copias.
-- **Calendario:** *Exportar .ics* genera un archivo para tu app de calendario (hora local, sin zona).
-- **Borrados:** casi todos se pueden deshacer desde el aviso que aparece abajo durante unos segundos.
+- **Calendario:** *Exportar .ics* genera un archivo para tu app de calendario (hora local, sin zona), con las repeticiones
+  y sus excepciones y una alarma configurable (Ajustes → Datos → *Alarma .ics*; por defecto, un día antes). En cada evento,
+  *Calendario* exporta solo ese evento con la misma alarma. *Importar .ics* lee un archivo de otra app (vista previa con
+  recuentos y mapeo de categorías; los eventos que ya estaban no se duplican) y *Añadir festivos* crea los festivos
+  oficiales como excepciones editables.
+- **Borrados:** casi todos se pueden deshacer desde el aviso que aparece abajo durante unos segundos, y además van a la
+  **Papelera** (Ajustes → Papelera) durante 90 días: se restauran uno a uno, con lo que dependía de ellos si se borró en
+  cascada.
+- **Aviso de copia:** si hay datos y hace más de 30 días de la última exportación (o nunca se exportó) aparece un aviso
+  en Hoy. Los días son configurables en Ajustes → Datos (7, 14, 30, 60, 90 o sin aviso); «Luego» lo oculta ese día.
+- **Antes de migrar:** al actualizar el esquema (v3 → v4) la app guarda en el dispositivo una copia del estado anterior.
+  Si queda alguna, Ajustes → Datos → *Copia previa* la exporta como backup importable del formato antiguo. Se conserva
+  hasta la siguiente sincronización correcta.
+
+### Eventos, plantillas y archivo
+
+- **Repetir:** semanal, mensual o anual (cada N, hasta una fecha). Las ocurrencias se calculan, no se guardan; saltar,
+  marcar como hecha o mover **una** ocurrencia crea una excepción. Un evento mensual que cae en día 31 se ajusta al último
+  día de cada mes sin desplazar los siguientes.
+- **Varios días y nocturnos:** un evento con fecha de fin aparece cada día con «n/N»; si termina de madrugada, el día
+  siguiente muestra la parte final.
+- **Sin fecha:** una bandeja en Próximos («Sin fecha») para lo que aún no tiene día.
+- **Duplicar y plantillas:** *Duplicar* copia el evento; *Plantilla* lo guarda para crear otros desde «+».
+- **Exámenes:** los periodos de examen (Ajustes → Exámenes) se avisan en Hoy y en el detalle del Calendario.
+- **Estadísticas (solo datos; la visualización llega en la ronda 3):** en Hoy cada clase que ya empezó tiene un botón de
+  asistencia (asistí, falté, sin marcar). `js/lib/stats.js` calcula la asistencia por asignatura y la evolución de las
+  notas (acumulada y media ponderada).
+- **Gimnasio:** racha de sesiones seguidas (los descansos no la rompen; hoy sin hacer todavía no cuenta como fallo) y
+  resumen de la semana, en Ajustes → Gimnasio.
+- **Búsqueda:** la lupa de Hoy busca sin acentos ni mayúsculas en eventos, clases, actividades y asignaturas.
+
+### Archivo de histórico (diseño)
+
+`data.json` tiene un techo práctico de 1 MB en la API de contenido de GitHub, así que lo antiguo se puede **archivar**
+(Ajustes → Archivo): un cuatrimestre completo, o lo anterior a una fecha (eventos hechos sin asignatura, registros de
+gimnasio, festivos y periodos ya terminados).
+
+- En `data.json` solo queda el **índice** (`archives`: etiqueta, ámbito, recuentos, tamaño). Es un registro más del merge,
+  así que se sincroniza y se funde como el resto, con sus borrados.
+- El **contenido** de cada archivo va en su propio fichero `archive/<id>.json` del repositorio de datos. Es inmutable (el
+  id es único): nunca hay conflicto de fusión, se sube una vez y los demás dispositivos lo descargan.
+- Lo archivado sale de los almacenes vivos como un **tombstone delgado** (solo la clave, los sellos y `archiveId`):
+  propaga el borrado a los demás dispositivos sin dejar el contenido en `data.json`, y la papelera lo ignora. No se purga
+  mientras exista el archivo.
+- **Orden de subida:** primero se suben los `archive/<id>.json` pendientes y solo después `data.json`. Si falla la
+  subida de un archivo, `data.json` no se escribe y nada queda apuntando a un contenido que no existe. Un fichero de
+  archivo huérfano en la nube (subido pero sin índice porque el segundo paso falló) es inofensivo: no lo lee nadie y se
+  reutiliza al reintentar, con el mismo id.
+- **Versión:** cada contenido lleva `schemaVersion`; la guardia de versión de `data.json` (ahora v4) ya impide que un
+  cliente antiguo llegue a los archivos. Un cliente v3 **no escribe** sobre datos v4: se le pide actualizar.
+- **Restaurar** devuelve los registros a sus almacenes (comprobando que existen sus padres) y quita el archivo;
+  **Eliminar** descarta el archivo. Un archivo no cabe si pesa más de 900 kB: se divide por cuatrimestre.
+- El backup completo incluye el índice y el contenido de los archivos.
 
 ## Sincronizar entre dispositivos (opcional)
 
@@ -71,6 +122,35 @@ token y los datos de esta app. Mitigaciones, de menor a mayor coste:
 2. Mantén el token fine-grained, limitado al repositorio de datos y con caducidad corta (arriba).
 3. Para aislarlo del todo, sirve el panel desde un dominio propio o desde otra cuenta u organización. Cambia la URL y
    obliga a reinstalar la app y a traer los datos con la sincronización o con un backup.
+
+## Fuentes y límites de la plataforma
+
+**Festivos** (`js/lib/holidays.js`, 2026 y 2027; solo lo que figura en fuentes oficiales, ninguna fecha inventada):
+
+- Nacionales 2026: BOE núm. 282, de 24-11-2025, Resolución de 18-11-2025 (días inhábiles AGE 2026), BOE-A-2025-23702,
+  que remite a la Resolución de 17-10-2025 de la Dirección General de Trabajo (BOE de 28-10-2025).
+- Nacionales 2027: BOE núm. 284, de 14-11-2026, Resolución de 5-11-2026 (días inhábiles 2027), BOE-A-2026-23826, que
+  remite a la Resolución de 8-10-2026 de la Dirección General de Trabajo (BOE de 13-10-2026).
+- Castilla y León 2027: Decreto 7/2026, de 26 de marzo (BOCYL nº 61, de 30-03-2026, BOCYL-D-30032026-61-1), para el
+  1 de mayo y el 25 de diciembre.
+- Locales de Palencia (2 de febrero, Virgen de la Calle, y 2 de septiembre, San Antolín): Ayuntamiento de Palencia,
+  «Calendario Laboral»; 2026 según el Boletín Oficial de la Provincia nº 112 (17-09-2025) y 2027 según el nº 83
+  (13-07-2026).
+- **No verificado:** el número del decreto de Castilla y León de 2026 (no se pudo confirmar) y el 15 de agosto de 2026
+  (sábado), que no figura como trasladado. Revisa la lista antes de fiarte de ella; los festivos añadidos son
+  excepciones normales que puedes editar o borrar.
+
+**iOS y archivos `.ics`.** Los botones de exportar usan la hoja de compartir (`navigator.share` con archivo) si
+`navigator.canShare` lo permite y, si no, una descarga. La documentación de la API
+([web.dev](https://web.dev/articles/web-share), [MDN](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/How_to/Share_data_between_apps))
+indica que Safari soporta `canShare` desde la versión 14 pero limita los tipos de archivo compartibles a una lista segura
+en la que no figura `text/calendar` de forma expresa, y ninguna fuente confirma el comportamiento con `.ics` en una PWA
+instalada. Por eso se hace la comprobación en tiempo de ejecución con descarga como alternativa, y está en la lista de
+**cosas por verificar en el iPhone** (abajo). La Fase 2 de CC-036 (avisos con Web Push) **no** está hecha.
+
+**Cosas por verificar en el iPhone** tras instalar esta versión: que *Calendario* y *Exportar .ics* abren o guardan el
+archivo y el Calendario lo importa con su alarma; que *Importar .ics* acepta un archivo de Archivos; que el aviso de
+copia aparece tras 30 días (o al instante si nunca exportaste) y que *Copia previa* aparece solo tras la actualización.
 
 ## Desarrollo
 
