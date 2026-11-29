@@ -7,6 +7,7 @@ import { addDays, capitalize, diffDays, formatLongDate } from '../lib/dates.js';
 import { expandEvents } from '../lib/events.js';
 import { formatDuration } from '../lib/format.js';
 import { periodOn } from '../lib/periods.js';
+import { nextAttendance } from '../lib/stats.js';
 import { findNext } from '../lib/timeline.js';
 import { alertInfo } from '../lib/urgency.js';
 import { buildDay } from '../state/day.js';
@@ -35,6 +36,7 @@ export function dayListHandlers() {
     },
     onEvent: (event, trigger) => openers.event(event, trigger),
     onGymToggle: (date, done) => guarded(() => store.setGymDone(date, done)),
+    onAttend: (ref, current) => guarded(() => store.setAttendance(ref, nextAttendance(current ?? undefined))),
   };
 }
 

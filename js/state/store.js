@@ -8,6 +8,7 @@ import { loadPrefs, savePref, savePrefs, writeGymUrlFromRemote } from '../db/pre
 import * as repo from '../db/repo.js';
 import { now, nowMs } from '../lib/clock.js';
 import { newId } from '../lib/ids.js';
+import { attendanceKey } from '../lib/model.js';
 import { startOfMonth } from '../lib/dates.js';
 import { createTabSync } from './tabsync.js';
 import {
@@ -250,6 +251,14 @@ export async function deletePeriod(id) {
   await repo.remove('examPeriods', id);
   await mutated();
   return undoer(snapshot);
+}
+
+/** Marca asistencia a una clase (true = asistí, false = falté, null = quitar la marca). */
+export async function setAttendance({ blockId, subjectId, date }, attended) {
+  const key = attendanceKey(blockId, date);
+  if (attended === null) await repo.remove('attendance', key);
+  else await repo.put('attendance', { key, blockId, subjectId, date, attended });
+  await mutated();
 }
 
 export async function saveTemplate(template) {

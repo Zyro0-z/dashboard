@@ -42,6 +42,23 @@ function renderClass(item, ctx) {
   return root;
 }
 
+const ATTEND_LABELS = { none: 'Asistencia', yes: 'Asistí', no: 'Falté' };
+
+/** Botón de asistencia de una clase que ya empezó (ni cancelada ni en festivo): sin marcar → asistí → falté → sin marcar. */
+function fillAttendance(root, item, ctx, opts) {
+  const c = item.ref;
+  const button = role(root, 'attend');
+  const active = (c.state === 'normal' || c.state === 'moved') && item.phase !== 'upcoming';
+  button.hidden = !active;
+  if (!active) return;
+  const mark = ctx.attendance?.find((a) => a.blockId === c.blockId && a.date === item.date);
+  const value = mark ? (mark.attended ? 'yes' : 'no') : 'none';
+  setData(button, { attendance: value });
+  button.setAttribute('aria-pressed', String(value !== 'none'));
+  setText(button, 'attend-label', ATTEND_LABELS[value]);
+  button.addEventListener('click', () => opts.onAttend?.({ blockId: c.blockId, subjectId: c.subjectId, date: item.date }, mark ? mark.attended : null));
+}
+
 function renderActivity(item, ctx) {
   const a = item.ref;
   const category = categoryOf(ctx.categoriesById, a.categoryId);
@@ -142,6 +159,7 @@ export function renderDayList(list, items, ctx, opts = {}) {
     }
     if (item.kind === 'gym') return renderGym(item, ctx, opts);
     const root = RENDERERS[item.kind](item, ctx);
+    if (item.kind === 'class') fillAttendance(root, item, ctx, opts);
     role(root, 'open').addEventListener('click', (event) => {
       if (item.kind === 'class') opts.onClass?.(item, event.currentTarget);
       else if (item.kind === 'activity') opts.onActivity?.(item, event.currentTarget);

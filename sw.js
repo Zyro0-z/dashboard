@@ -56,6 +56,7 @@ const PRECACHE = [
   './js/lib/icsimport.js',
   './js/lib/icsparse.js',
   './js/lib/periods.js',
+  './js/lib/stats.js',
   './js/lib/syncstate.js',
   './js/lib/templates.js',
   './js/lib/trash.js',
