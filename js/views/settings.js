@@ -15,6 +15,9 @@ import { formatNumber, parseDecimal } from '../lib/format.js';
 import { routineDay } from '../lib/gym.js';
 import { buildICS } from '../lib/ics.js';
 import { isValidUrl, validateGymDay } from '../lib/model.js';
+import { getPersistence, onPersistence } from '../db/persistence.js';
+import { loadLastBackup, saveLastBackup } from '../db/prefs.js';
+import { backupInfo, persistenceInfo } from '../lib/storageinfo.js';
 import { generateSeed } from '../seed.js';
 import { sync } from '../sync/service.js';
 import * as store from '../state/store.js';
@@ -124,6 +127,7 @@ export function initSettings() {
   initGymUrl();
   initTargets();
   initDataButtons();
+  onPersistence(() => renderDataStatus());
   showSubview('home');
 }
 
@@ -232,7 +236,11 @@ function initDataButtons() {
       mime: 'application/json',
       content: JSON.stringify(backup, null, 2),
     });
-    if (result !== 'cancelled') showToast(result === 'shared' ? 'Compartido.' : 'Descargado.');
+    if (result !== 'cancelled') {
+      saveLastBackup(`${n.date}T${n.time}`);
+      renderDataStatus();
+      showToast(result === 'shared' ? 'Compartido.' : 'Descargado.');
+    }
   });
 
   const fileInput = byId('input-import-file');
@@ -448,8 +456,21 @@ function renderCategories(ctx) {
   setVisible(byId('categories-empty'), ctx.categories.length === 0);
 }
 
+/** «Almacenamiento» (persistencia concedida o no) y «Última copia» en Ajustes → Datos. */
+function renderDataStatus() {
+  const storage = persistenceInfo(getPersistence());
+  const storageEl = byId('storage-state');
+  storageEl.dataset.state = storage.state;
+  storageEl.textContent = storage.label;
+  const backup = backupInfo(loadLastBackup(), now().date);
+  const backupEl = byId('last-backup');
+  backupEl.dataset.state = backup.state;
+  backupEl.textContent = backup.label;
+}
+
 export function renderSettings() {
   const ctx = store.context();
+  renderDataStatus();
   const { prefs } = store.state;
 
   themeChoice.set(prefs.theme);

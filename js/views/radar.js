@@ -7,7 +7,7 @@ import { now } from '../lib/clock.js';
 import { formatShortDate } from '../lib/dates.js';
 import { formatNumber } from '../lib/format.js';
 import { subjectGrade } from '../lib/grades.js';
-import { sortRadar } from '../lib/urgency.js';
+import { limitRadar, sortRadar } from '../lib/urgency.js';
 import * as store from '../state/store.js';
 import { byId, clone, role, setData, setText, setVar, setVisible } from '../ui/dom.js';
 import { STATUS_ICON, catAttrs } from '../ui/daylist.js';
@@ -17,6 +17,7 @@ import { showToast } from '../ui/toast.js';
 import { openers } from './openers.js';
 
 export function initRadar() {
+  byId('radar-more').addEventListener('click', () => store.setUi({ radarAll: true }));
   const toggle = byId('grades-toggle');
   toggle.addEventListener('click', () => {
     const open = toggle.getAttribute('aria-expanded') !== 'true';
@@ -161,10 +162,16 @@ export function renderRadar() {
   const visible = ctx.events.filter(
     (m) => (filterCategories.size === 0 || filterCategories.has(m.categoryId)) && (filterSubjects.size === 0 || filterSubjects.has(m.subjectId)),
   );
-  const rows = sortRadar(visible, n).map((r) => renderRow(r, ctx));
+  const sorted = sortRadar(visible, n);
+  const { shown, hidden } = store.state.ui.radarAll ? { shown: sorted, hidden: 0 } : limitRadar(sorted, n.date);
+  const rows = shown.map((r) => renderRow(r, ctx));
   const list = byId('radar-list');
   list.replaceChildren(...rows);
   setData(list, { state: rows.length ? 'filled' : 'empty' });
+
+  const more = byId('radar-more');
+  setVisible(more, hidden > 0);
+  setText(more, 'label', `Ver todos (${hidden} más)`);
 
   const empty = byId('radar-empty');
   setVisible(empty, rows.length === 0);

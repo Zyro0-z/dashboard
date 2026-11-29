@@ -43,6 +43,22 @@ export function sortRadar(events, now) {
   return rows;
 }
 
+export const RADAR_WINDOW_DAYS = 60;
+
+/**
+ * Limita lo que pinta «Próximos» (CC-024): los pendientes vencidos se ven siempre; el resto, solo a ≤ 60 días vista, y los
+ * hechos, solo si son de los últimos 60 días. Lo demás queda tras «Ver todos».
+ * @returns {{shown: object[], hidden: number}}
+ */
+export function limitRadar(rows, today, days = RADAR_WINDOW_DAYS) {
+  const shown = rows.filter(({ urgency, event }) => {
+    if (urgency === 'overdue') return true;
+    const away = diffDays(today, event.date);
+    return urgency === 'done' ? Math.abs(away) <= days : away <= days;
+  });
+  return { shown, hidden: rows.length - shown.length };
+}
+
 /** Eventos de hoy o de las próximas 48 h (pendientes) para el banner de alerta. */
 export function alertInfo(events, now) {
   const items = [];

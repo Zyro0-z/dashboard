@@ -25,6 +25,7 @@ export const state = {
     calMonth: startOfMonth(now().date),
     filterCategories: new Set(),
     filterSubjects: new Set(),
+    radarAll: false, // «Ver todos» en Próximos (solo durante la sesión)
     lastCategoryId: null,
   },
 };

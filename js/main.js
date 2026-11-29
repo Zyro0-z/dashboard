@@ -4,6 +4,7 @@ import { isSimulated, now } from './lib/clock.js';
 import { THEMES } from './lib/constants.js';
 import * as store from './state/store.js';
 import { onDbUnavailable } from './db/db.js';
+import { ensurePersistence } from './db/persistence.js';
 import { byId, role } from './ui/dom.js';
 import { installGlobalErrorHandlers, reportError } from './ui/guard.js';
 import { hydrateIcons } from './ui/icons.js';
@@ -112,7 +113,7 @@ async function boot() {
   });
 
   // Pide almacenamiento persistente (evita que iOS/Safari purgue los datos).
-  navigator.storage?.persist?.().catch(() => {});
+  ensurePersistence();
 
   hydrateIcons(document);
   setupSimClock();

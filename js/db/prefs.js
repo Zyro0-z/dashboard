@@ -64,3 +64,13 @@ export function writeGymUrlFromRemote(value, updatedAt) {
 export function savePrefs(prefs) {
   for (const key of Object.keys(DEFAULT_PREFS)) if (key in prefs) savePref(key, prefs[key]);
 }
+
+/** Fecha-hora ('YYYY-MM-DDTHH:mm') de la última copia exportada en este dispositivo, o null. No se sincroniza ni entra en backups. */
+export function loadLastBackup() {
+  const value = read('lastBackup');
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? value : null;
+}
+
+export function saveLastBackup(stamp) {
+  write('lastBackup', stamp);
+}

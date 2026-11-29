@@ -105,6 +105,7 @@ Quedan prohibidos los ids antiguos `#app-shell` y las referencias a `#app` como 
 |---|---|
 | `#radar-filters-category`, `#radar-filters-subject` | filas de chips (`data-scroll`: una sola línea con scroll horizontal) |
 | `#radar-list` (`<ol>`) | `data-state`: `filled` · `empty` |
+| `#radar-more` (`<button>`) | `hidden` salvo que haya eventos fuera de la ventana (vencidos y de ±60 días se ven siempre); `data-role="label"`: «Ver todos (N más)». Al pulsarlo se muestran todos hasta recargar |
 | `#radar-empty` | `hidden`; `data-role="text"`: «Sin eventos» / «Sin resultados» |
 | `#grades-section` | **`hidden` salvo que exista algún evento de categoría con nota y asignatura**; `data-state`: `open` · `closed` |
 | `#grades-toggle` | `aria-expanded`, `aria-controls="grades-panel"` |
@@ -150,7 +151,7 @@ La calculadora **solo** usa eventos de categoría con nota (`graded`) y asignatu
 | `appearance` | `#theme-options` (chips `data-group="theme"`) |
 | `grades` | `#target-a`, `#target-b` (objetivos de la calculadora) |
 | `sync` | `#sync-section[data-connection]` (ver §2.8), `#btn-sync-open` |
-| `data` | `#btn-export-ics`, `#btn-export-backup`, `#btn-import-backup`, `#input-import-file` (`hidden`), `#btn-seed`, `#btn-clear` |
+| `data` | `#btn-export-ics`, `#btn-export-backup`, `#btn-import-backup`, `#input-import-file` (`hidden`), `#btn-seed`, `#btn-clear`; además `#storage-state` (`data-state`: `persisted` · `best-effort` · `unknown`; texto «Protegido» / «Sin proteger» / «Desconocido») y `#last-backup` (`data-state`: `ok` · `old` (más de 30 días) · `none`; texto = fecha o «Nunca») dentro de `[data-role="data-status"]` |
 | `diagnostics` | `#btn-debug`, `[data-role="debug"]` > `[data-role="debug-list"]` (`<dl>` de `tpl-debug-row`), `[data-role="probes"]` (sondas; ver §2.9) |
 
 Filas:

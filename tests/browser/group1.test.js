@@ -98,7 +98,7 @@ test('CC-034: dos diálogos de confirmación seguidos resuelven los dos', { skip
 });
 
 test('CC-018: cambiar el estado desde Próximos ofrece Deshacer y el sello avanza', { skip: skip() }, async () => {
-  const { page, context } = await app.newPage();
+  const { page, context } = await app.newPage({ query: '?now=2031-04-30T10:00' });
   await act(page, 'saveEvent', EVENT('e1'));
   await goTab(page, 'radar');
   const before = (await read(page, 'events'))[0].updatedAt;
@@ -138,7 +138,7 @@ test('CC-009: el repintado periódico no sustituye las filas si nada cambió y c
 });
 
 test('CC-009: tras repintar por cambio de datos el foco vuelve a la misma posición', { skip: skip() }, async () => {
-  const { page, context } = await app.newPage();
+  const { page, context } = await app.newPage({ query: '?now=2031-04-30T10:00' });
   await act(page, 'saveEvent', EVENT('e1'));
   await act(page, 'saveEvent', EVENT('e2', { date: '2031-05-02' }));
   await goTab(page, 'radar');
@@ -163,9 +163,9 @@ test('CC-008: si un módulo no carga aparece el aviso de arranque con «Recargar
 });
 
 test('CC-005: dos pestañas: la otra se refresca y un guardado sobre datos cambiados avisa antes de sobrescribir', { skip: skip() }, async () => {
-  const { page: a, context } = await app.newPage();
+  const { page: a, context } = await app.newPage({ query: '?now=2031-04-30T10:00' });
   const b = await context.newPage();
-  await b.goto(app.url);
+  await b.goto(`${app.url}?now=2031-04-30T10:00`);
   await b.waitForFunction(() => window.__booted === true);
   await goTab(b, 'radar');
 
