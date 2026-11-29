@@ -6,6 +6,7 @@ import { CLASS_TYPE_LABELS, STATUS_LABELS } from '../lib/constants.js';
 import { now } from '../lib/clock.js';
 import { gymStreak } from '../lib/gym.js';
 import { clone, role, setData, setText, setVar } from './dom.js';
+import { bindEventActions } from './eventactions.js';
 import { setIcon } from './icons.js';
 
 export const CLASS_TYPE_ICON = { theory: 'type-theory', practice: 'type-practice', lab: 'type-lab' };
@@ -115,6 +116,7 @@ function renderEvent(item, ctx) {
     setVar(progress, '--progress', Math.round((done / total) * 100));
     progress.hidden = false;
   }
+  bindEventActions(root, m);
   return root;
 }
 

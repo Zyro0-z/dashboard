@@ -32,6 +32,7 @@ import { initToday, renderToday } from './views/today.js';
 import { initDetail, renderDetail } from './views/detail.js';
 import { initLayout, isRegular, onLayoutChange } from './ui/layout.js';
 import { initShortcuts } from './ui/shortcuts.js';
+import { initSheetDrag } from './ui/sheetdrag.js';
 
 const RENDERERS = {
   today: renderToday,
@@ -129,6 +130,7 @@ async function boot() {
   onLayoutChange(() => renderDetail());
   setupSimClock();
   initSheets();
+  initSheetDrag();
 
   initViewport();
 

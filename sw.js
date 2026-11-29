@@ -101,6 +101,10 @@ const PRECACHE = [
   './js/lib/shortcuts.js',
   './js/ui/shortcuts.js',
   './js/lib/weekview.js',
+  './js/lib/gestures.js',
+  './js/ui/eventactions.js',
+  './js/ui/sheetdrag.js',
+  './js/ui/swipe.js',
 ];
 
 const scopeUrl = new URL(self.registration.scope);

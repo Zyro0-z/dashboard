@@ -205,3 +205,121 @@ test('bloque 3: en móvil la semana es una agenda vertical por días (mismo DOM)
   noErrors(errors);
   await context.close();
 });
+
+/** Toque real (CDP): arranca en (x0,y0) y se mueve en pasos hasta (x1,y1). */
+async function touchDrag(page, context, from, to, { steps = 6, release = true } = {}) {
+  const cdp = await context.newCDPSession(page);
+  const point = (p) => [{ x: p.x, y: p.y, id: 1 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(from) });
+  for (let i = 1; i <= steps; i += 1) {
+    const p = { x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps };
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(p) });
+  }
+  if (release) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+const center = async (locator) => {
+  const box = await locator.boundingBox();
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2, box };
+};
+
+test('bloque 4: deslizar una fila (táctil) a la derecha completa y a la izquierda borra, con Deshacer', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage({ viewport: { width: 390, height: 800 }, query: '?now=2031-05-07T12:00', hasTouch: true });
+  await act(page, 'saveEvent', EVENT('a', { title: 'Uno', date: '2031-05-09' }));
+  await act(page, 'saveEvent', EVENT('b', { title: 'Dos', date: '2031-05-10' }));
+  await page.click('#tab-radar');
+  const rowA = page.locator('#radar-list > li[data-swipe]', { hasText: 'Uno' }).first();
+  await rowA.waitFor();
+  assert.equal(await rowA.getAttribute('data-swipe'), 'none');
+
+  const { x, y, box } = await center(rowA);
+  await touchDrag(page, context, { x: x - 60, y }, { x: x + 120, y });
+  await page.waitForFunction(async () => (await import('/js/state/store.js')).state.events.find((m) => m.id === 'a').status === 'done');
+  await page.waitForSelector('#toast [data-role="action"]:not([hidden])');
+  assert.equal(await page.locator('#toast [data-role="action"]').textContent(), 'Deshacer');
+  await page.click('#toast [data-role="action"]');
+  await page.waitForFunction(async () => (await import('/js/state/store.js')).state.events.find((m) => m.id === 'a').status === 'pending');
+  assert.equal(await page.locator('li[data-swipe][data-swiping]').count(), 0, 'sin estado de arrastre residual');
+
+  const rowB = page.locator('#radar-list > li[data-swipe]', { hasText: 'Dos' }).first();
+  await rowB.waitFor();
+  await page.waitForTimeout(350);
+  const b = await center(rowB);
+  await touchDrag(page, context, { x: b.x + 100, y: b.y }, { x: b.x - 120, y: b.y });
+  await page.waitForFunction(async () => !(await import('/js/state/store.js')).state.events.some((m) => m.id === 'b'));
+  await page.click('#toast [data-role="action"]');
+  await page.waitForFunction(async () => (await import('/js/state/store.js')).state.events.some((m) => m.id === 'b'));
+  assert.ok(box.width > 0);
+  noErrors(errors);
+  await context.close();
+});
+
+test('bloque 4: un gesto corto o vertical no ejecuta nada y el clic posterior al deslizar no abre el editor', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage({ viewport: { width: 390, height: 800 }, query: '?now=2031-05-07T12:00', hasTouch: true });
+  await act(page, 'saveEvent', EVENT('a', { title: 'Uno', date: '2031-05-09' }));
+  await page.click('#tab-radar');
+  const row = page.locator('#radar-list > li[data-swipe]', { hasText: 'Uno' }).first();
+  await row.waitFor();
+  const { x, y } = await center(row);
+  await touchDrag(page, context, { x, y }, { x: x + 30, y });
+  await touchDrag(page, context, { x, y }, { x: x + 4, y: y + 60 });
+  assert.equal((await read(page, 'events')).find((m) => m.id === 'a').status, 'pending');
+  assert.equal(await page.locator('#sheet-event[data-state="open"]').count(), 0);
+  noErrors(errors);
+  await context.close();
+});
+
+test('bloque 4: botones equivalentes (completar y borrar/saltar) con Deshacer; recurrente solo salta esa ocurrencia', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage({ viewport: { width: 1200, height: 800 }, query: '?now=2031-05-07T12:00' });
+  await act(page, 'saveEvent', EVENT('a', { title: 'Uno', date: '2031-05-09' }));
+  await act(page, 'saveEvent', EVENT('r', { title: 'Repite', date: '2031-05-08', repeat: { freq: 'weekly', every: 1, until: null } }));
+  await page.click('#tab-radar');
+  const rowA = page.locator('#radar-list > li[data-swipe]', { hasText: 'Uno' }).first();
+  await rowA.hover();
+  await rowA.locator('[data-role="swipe-done"]').click();
+  await page.waitForFunction(async () => (await import('/js/state/store.js')).state.events.find((m) => m.id === 'a').status === 'done');
+  await rowA.hover();
+  await rowA.locator('[data-role="swipe-delete"]').click();
+  await page.waitForFunction(async () => !(await import('/js/state/store.js')).state.events.some((m) => m.id === 'a'));
+  await page.click('#toast [data-role="action"]');
+  await page.waitForFunction(async () => (await import('/js/state/store.js')).state.events.some((m) => m.id === 'a'));
+
+  const before = (await read(page, 'exceptions')).length;
+  const rowR = page.locator('#radar-list > li[data-swipe][data-repeat="yes"]').first();
+  await rowR.hover();
+  assert.equal((await rowR.locator('[data-role="swipe-delete-label"]').textContent()).trim(), 'Saltar');
+  await rowR.locator('[data-role="swipe-delete"]').click();
+  await page.waitForFunction(async (n) => (await import('/js/state/store.js')).state.exceptions.length === n + 1, before);
+  assert.ok((await read(page, 'events')).some((m) => m.id === 'r'), 'el evento base sigue existiendo');
+  await page.click('#toast [data-role="action"]');
+  await page.waitForFunction(async (n) => (await import('/js/state/store.js')).state.exceptions.length === n, before);
+  noErrors(errors);
+  await context.close();
+});
+
+test('bloque 4: arrastrar un sheet desde el tirador lo cierra; un arrastre corto vuelve; con cambios pide confirmación', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage({ viewport: { width: 390, height: 800 }, query: '?now=2031-05-07T12:00', hasTouch: true });
+  await page.click('#fab-add');
+  await page.waitForSelector('#sheet-quickadd[data-state="open"]');
+  await page.waitForTimeout(450);
+  const grabber = page.locator('#sheet-quickadd [data-slot="grabber"]');
+  const g = await center(grabber);
+
+  await touchDrag(page, context, { x: g.x, y: g.y }, { x: g.x, y: g.y + 30 });
+  await page.waitForFunction(() => document.querySelector('#sheet-quickadd').dataset.dragging === undefined);
+  assert.equal(await page.locator('#sheet-quickadd[data-state="open"]').count(), 1, 'arrastre corto: vuelve');
+  await page.waitForTimeout(450);
+
+  await touchDrag(page, context, { x: g.x, y: g.y }, { x: g.x, y: g.y + 380 });
+  await page.waitForSelector('#sheet-quickadd[data-state="closed"], #sheet-quickadd[hidden]', { state: 'attached' });
+
+  await page.click('#fab-add');
+  await page.waitForSelector('#sheet-quickadd[data-state="open"]');
+  await page.waitForTimeout(450);
+  await page.fill('#sheet-quickadd input[name="title"]', 'Algo');
+  const g2 = await center(page.locator('#sheet-quickadd [data-slot="grabber"]'));
+  await touchDrag(page, context, { x: g2.x, y: g2.y }, { x: g2.x, y: g2.y + 380 });
+  await page.waitForSelector('#sheet-confirm[data-state="open"]');
+  noErrors(errors);
+  await context.close();
+});

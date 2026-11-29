@@ -53,6 +53,11 @@ export function setVar(el, name, value) {
   el.style.setProperty(name, String(value));
 }
 
+/** Quita una custom property dinámica (vuelve al valor del CSS). */
+export function clearVar(el, name) {
+  el.style.removeProperty(name);
+}
+
 /** Rellena un <select> con opciones [{value,label}] y selecciona `selected`. */
 export function fillSelect(select, options, selected) {
   select.replaceChildren(
@@ -64,4 +69,13 @@ export function fillSelect(select, options, selected) {
     }),
   );
   if (selected !== undefined && selected !== null) select.value = selected;
+}
+
+/** Captura el puntero en `el` si es posible (un puntero ya terminado o sintético lanza; el gesto sigue funcionando sin captura). */
+export function capture(el, pointerId) {
+  try {
+    el.setPointerCapture?.(pointerId);
+  } catch {
+    /* sin captura */
+  }
 }

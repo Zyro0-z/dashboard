@@ -16,6 +16,7 @@ import { STATUS_ICON, catAttrs } from '../ui/daylist.js';
 import { guarded } from '../ui/guard.js';
 import { setIcon } from '../ui/icons.js';
 import { showToast } from '../ui/toast.js';
+import { bindEventActions } from '../ui/eventactions.js';
 import { isRegular } from '../ui/layout.js';
 import { openers } from './openers.js';
 import { showEventDetail } from './detail.js';
@@ -106,6 +107,7 @@ function renderRow({ event: m, urgency, text }, ctx) {
     progress.hidden = false;
   }
 
+  bindEventActions(row, m);
   role(row, 'open').addEventListener('click', (event) => {
     // En escritorio el evento se muestra en el panel de detalle (con «Editar»); en móvil se abre el editor.
     if (isRegular()) showEventDetail(m);

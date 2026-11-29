@@ -65,8 +65,8 @@ export async function launchApp() {
     url: server.url,
     browser,
     /** Contexto limpio (IndexedDB y localStorage propios); el Service Worker va bloqueado salvo `serviceWorkers: 'allow'`. */
-    async newPage({ query = '', viewport = { width: 390, height: 800 }, init = null, serviceWorkers = 'block' } = {}) {
-      const context = await browser.newContext({ viewport, serviceWorkers });
+    async newPage({ query = '', viewport = { width: 390, height: 800 }, init = null, serviceWorkers = 'block', hasTouch = false } = {}) {
+      const context = await browser.newContext({ viewport, serviceWorkers, hasTouch });
       if (init) await context.addInitScript(init);
       const page = await context.newPage();
       const errors = [];

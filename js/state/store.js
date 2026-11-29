@@ -248,6 +248,17 @@ export async function setEventStatus(id, status, occurrenceDate = null) {
   };
 }
 
+/** Salta UNA ocurrencia de un evento recurrente (excepción `cancel` por fecha original). Devuelve `undo()`. */
+export async function skipOccurrence(id, baseDate) {
+  const created = {
+    id: newId('x'), eventId: id, date: baseDate, kind: 'cancel', blockId: null, activityId: null, toDate: null, room: '', start: '', end: '', label: '',
+  };
+  await saveException(created);
+  return async () => {
+    await deleteException(created.id);
+  };
+}
+
 export async function savePeriod(period) {
   await repo.put('examPeriods', period);
   await mutated();

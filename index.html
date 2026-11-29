@@ -1314,7 +1314,7 @@
 <!-- Elemento del timeline. data-kind: class|activity|event · data-state: past|current|upcoming|cancelled|moved|holiday|done
      data-cat (1-12) y data-emphasis (high|normal) en actividades y eventos. -->
 <template id="tpl-timeline-item">
-  <li data-role="root" data-kind="" data-state="" data-phase="" data-span="" data-repeat="">
+  <li data-role="root" data-kind="" data-state="" data-phase="" data-span="" data-repeat="" data-swipe="none">
     <span data-slot="rail" aria-hidden="true"></span>
     <span data-slot="accent" aria-hidden="true"></span>
     <button type="button" data-role="open">
@@ -1336,6 +1336,10 @@
     <button type="button" data-role="attend" data-attendance="none" aria-pressed="false" hidden>
       <span data-role="attend-label" data-slot="badge"></span>
     </button>
+    <span data-role="swipe-actions" data-slot="actions" hidden>
+      <button type="button" data-role="swipe-done"><span data-icon="check"></span><span data-role="swipe-done-label">Hecho</span></button>
+      <button type="button" data-role="swipe-delete"><span data-icon="trash"></span><span data-role="swipe-delete-label">Eliminar</span></button>
+    </span>
   </li>
 </template>
 
@@ -1433,7 +1437,7 @@
 
 <!-- Fila de «Próximos» -->
 <template id="tpl-event-row">
-  <li data-role="root" data-urgency="" data-cat="" data-emphasis="" data-status="" data-subject="" data-repeat="" data-span="">
+  <li data-role="root" data-urgency="" data-cat="" data-emphasis="" data-status="" data-subject="" data-repeat="" data-span="" data-swipe="none">
     <span data-slot="accent" aria-hidden="true"></span>
     <button type="button" data-role="open">
       <span data-role="icon" data-slot="icon" data-icon=""></span>
@@ -1454,6 +1458,10 @@
       <span data-role="status-icon" data-icon=""></span>
       <span data-role="status-label" data-slot="badge"></span>
     </button>
+    <span data-role="swipe-actions" data-slot="actions">
+      <button type="button" data-role="swipe-done"><span data-icon="check"></span><span data-role="swipe-done-label">Hecho</span></button>
+      <button type="button" data-role="swipe-delete"><span data-icon="trash"></span><span data-role="swipe-delete-label">Eliminar</span></button>
+    </span>
   </li>
 </template>
 

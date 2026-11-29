@@ -60,6 +60,9 @@ function syncLock() {
   document.body.toggleAttribute('data-scroll-lock', stack.length > 0);
 }
 
+/** Id del sheet que está encima (el último abierto), o null. */
+export const topSheetId = () => stack.at(-1)?.id ?? null;
+
 export function isOpen(id) {
   return stack.some((s) => s.id === id);
 }

@@ -786,3 +786,29 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
 #shell[data-layout="regular"] #week-days [data-role="slots"] > li > [data-role="open"] { display: block; height: 100%; min-height: 0; padding: 2px 4px; font-size: var(--fs-xs); }
 #shell[data-layout="regular"] #week-days [data-role="now"] { display: block; position: absolute; inset-inline: 0; top: calc(var(--week-head-h) + var(--start) * var(--hour-px)); height: 2px; background: var(--danger); pointer-events: none; }
 #shell[data-layout="regular"] #app:has(#week-view:not([hidden])) .view { max-width: none; }
+
+/* WIREFRAME-V3: a sustituir por agy (ronda 3 · bloque 4: gestos) */
+[data-swipe] { position: relative; overflow: hidden; touch-action: pan-y; }
+[data-swipe] > :not([data-role="swipe-actions"]) { position: relative; z-index: 1; transform: translateX(calc(var(--swipe-x, 0) * 1px)); transition: transform 0.18s ease; background: var(--bg); }
+[data-swipe][data-swiping="true"] > :not([data-role="swipe-actions"]) { transition: none; }
+[data-role="swipe-actions"] { position: absolute; inset: 0; z-index: 0; display: flex; justify-content: space-between; align-items: stretch; }
+[data-role="swipe-actions"][hidden] { display: none; }
+[data-role="swipe-actions"] > button { display: inline-flex; align-items: center; gap: var(--space-2); min-width: var(--hit-min); min-height: var(--hit-min); padding-inline: var(--space-4); border: 0; font: inherit; font-size: var(--fs-s); color: var(--text-primary); }
+[data-role="swipe-done"] { background: var(--success-soft); color: var(--success); }
+[data-role="swipe-delete"] { background: var(--danger-soft); color: var(--danger); }
+[data-swipe="none"] > [data-role="swipe-actions"] { opacity: 0; }
+[data-swipe="complete"] [data-role="swipe-delete"], [data-swipe="delete"] [data-role="swipe-done"] { visibility: hidden; }
+@media (hover: hover) and (pointer: fine) {
+  [data-swipe] { padding-inline-end: calc(2 * var(--hit-min) + var(--space-2) + var(--space-3)); }
+  [data-role="swipe-actions"] { inset: 0 var(--space-3) 0 auto; z-index: 2; gap: var(--space-2); align-items: center; opacity: 0; pointer-events: none; }
+  [data-swipe="none"] > [data-role="swipe-actions"] { opacity: 0; }
+  [data-swipe]:hover > [data-role="swipe-actions"], [data-swipe]:focus-within > [data-role="swipe-actions"] { opacity: 1; pointer-events: auto; }
+  [data-role="swipe-actions"] > button { justify-content: center; padding-inline: 0; border-radius: var(--radius-m); }
+  [data-role="swipe-done-label"], [data-role="swipe-delete-label"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* Hoja arrastrable: el desplazamiento vertical va en --drag-y (px, numérico); data-dragging desactiva la transición. */
+.sheet[data-state="open"], .sheet[data-state="keyboard"] { transform: translateY(calc(var(--drag-y, 0) * 1px)); }
+.sheet[data-dragging="true"] { transition: none; }
+.sheet > [data-slot="grabber"], .sheet-header { touch-action: none; }
+.sheet-header .icon-btn { touch-action: manipulation; }
