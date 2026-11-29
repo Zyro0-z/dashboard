@@ -143,3 +143,65 @@ test('bloque 2: el botón de ayuda de atajos solo aparece con puntero fino', { s
   noErrors(errors);
   await context.close();
 });
+
+test('bloque 3: semana: bloques proporcionales (--start/--span), carriles, todo el día, línea de ahora y navegación', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage({ viewport: { width: 1280, height: 900 }, query: '?now=2031-05-07T12:00' });
+  await act(page, 'saveEvent', EVENT('a', { title: 'Uno', date: '2031-05-07', time: '10:00', endTime: '11:30' }));
+  await act(page, 'saveEvent', EVENT('b', { title: 'Dos', date: '2031-05-07', time: '11:00', endTime: '12:00', categoryId: 'cat-personal' }));
+  await act(page, 'saveEvent', EVENT('c', { title: 'Todo', date: '2031-05-07', time: null }));
+  await act(page, 'saveEvent', EVENT('d', { title: 'Sig', date: '2031-05-14', time: '09:00' }));
+  await page.click('#tab-calendar');
+  assert.equal(await page.getAttribute('#panel-calendar', 'data-calview'), 'month');
+  assert.equal(await page.locator('#week-view').isHidden(), true);
+  await page.click('#cal-view [data-value="week"]');
+  await page.waitForSelector('#week-view:not([hidden])');
+  assert.equal(await page.locator('#month-view').isHidden(), true);
+  assert.equal(await page.locator('#week-days > li').count(), 7);
+  assert.equal(await page.locator('#cal-title').innerText(), '5 may – 11 may 2031');
+  const day = page.locator('#week-days > li[data-date="2031-05-07"]');
+  assert.equal(await day.getAttribute('data-state'), 'today');
+  const props = (loc) => loc.evaluate((el) => ({ start: el.style.getPropertyValue('--start'), span: el.style.getPropertyValue('--span'), lane: el.style.getPropertyValue('--lane'), lanes: el.style.getPropertyValue('--lanes') }));
+  assert.deepEqual(await props(day.locator('[data-role="slots"] > li', { hasText: 'Uno' })), { start: '180', span: '90', lane: '0', lanes: '2' });
+  assert.deepEqual(await props(day.locator('[data-role="slots"] > li', { hasText: 'Dos' })), { start: '240', span: '60', lane: '1', lanes: '2' });
+  assert.equal(await day.locator('[data-role="allday"] > li').count(), 1);
+  assert.equal((await props(day.locator('[data-role="now"]'))).start, String(12 * 60 - 7 * 60));
+  assert.equal(await day.locator('[data-role="now"]').isVisible(), true);
+  assert.equal(await page.locator('#week-days > li[data-date="2031-05-08"] [data-role="now"]').isHidden(), true);
+  // abrir el editor desde un bloque
+  await day.locator('[data-role="slots"] > li', { hasText: 'Uno' }).locator('[data-role="open"]').click();
+  await page.waitForSelector('#sheet-event[data-state="open"]');
+  await page.click('#sheet-event [data-role="close"]');
+  await page.waitForFunction(() => document.getElementById('sheet-event').hidden);
+  // navegación por semanas y atajos
+  await page.click('#cal-next');
+  assert.equal(await page.locator('#cal-title').innerText(), '12 may – 18 may 2031');
+  assert.equal(await page.locator('#week-days li[data-date="2031-05-14"] [data-role="slots"] > li').count(), 1);
+  await page.keyboard.press('PageUp');
+  assert.equal(await page.locator('#cal-title').innerText(), '5 may – 11 may 2031');
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('m');
+  await page.waitForSelector('#month-view:not([hidden])');
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('w');
+  await page.waitForSelector('#week-view:not([hidden])');
+  // seleccionar un día desde su cabecera lo marca y lo lleva al panel de detalle
+  await page.click('#week-days li[data-date="2031-05-09"] [data-role="day-head"]');
+  assert.equal(await page.locator('#week-days li[data-date="2031-05-09"]').getAttribute('data-selected'), 'true');
+  assert.match(await page.locator('#detail-pane [data-role="detail-title"]').innerText(), /9 de mayo/);
+  noErrors(errors);
+  await context.close();
+});
+
+test('bloque 3: en móvil la semana es una agenda vertical por días (mismo DOM)', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage({ viewport: { width: 390, height: 800 }, query: '?now=2031-05-07T12:00' });
+  await act(page, 'saveEvent', EVENT('a', { title: 'Uno', date: '2031-05-07', time: '10:00', endTime: '11:30' }));
+  await page.click('#tab-calendar');
+  await page.click('#cal-view [data-value="week"]');
+  await page.waitForSelector('#week-view:not([hidden])');
+  const boxes = await page.locator('#week-days > li').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
+  assert.deepEqual([...boxes].sort((a, b) => a - b), boxes, 'los días van uno debajo de otro');
+  assert.equal(await page.locator('#week-hours').isHidden(), true, 'sin columna de horas en móvil');
+  assert.equal(new Set(boxes.map((b) => Math.round(b))).size, 7);
+  noErrors(errors);
+  await context.close();
+});

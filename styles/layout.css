@@ -758,3 +758,31 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
 #shell[data-layout="regular"] #update-banner,
 #shell[data-layout="regular"] #sim-clock { position: absolute; top: var(--space-3); left: 50%; z-index: 45; transform: translateX(-50%); }
 #shell[data-layout="regular"] #app { padding-bottom: var(--space-6); }
+
+/* WIREFRAME-V3: a sustituir por agy (ronda 3 · bloque 3: vista semana/agenda) */
+#month-view { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+#week-view { --hour-px: 0.8px; --week-head-h: 112px; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+#week-hours { display: none; }
+#week-days { display: flex; flex-direction: column; gap: var(--space-3); }
+#week-days > li { display: flex; flex-direction: column; gap: var(--space-2); }
+#week-days > li[data-state="today"] > [data-role="day-head"] { color: var(--accent); }
+#week-days > li > [data-role="day-head"] { display: flex; align-items: baseline; gap: var(--space-2); min-height: var(--hit-min); border: 0; background: transparent; color: inherit; font: inherit; text-align: start; }
+#week-days [data-role="slots"], #week-days [data-role="allday"] { display: flex; flex-direction: column; gap: var(--space-2); }
+#week-days [data-role="now"] { display: none; }
+#week-days li[data-kind] > [data-role="open"] { display: grid; grid-template-columns: auto auto 1fr; gap: var(--space-2); width: 100%; min-height: var(--hit-min); text-align: start; border: 1px solid var(--border-hairline); border-radius: var(--radius-m); background: var(--surface); color: inherit; font: inherit; }
+#week-days li[data-kind][data-state="cancelled"] { opacity: 0.5; text-decoration: line-through; }
+
+/* Escritorio: rejilla de horas; --start y --span (minutos) colocan cada bloque, --lane/--lanes reparten los solapes. */
+#shell[data-layout="regular"] #week-view { display: grid; grid-template-columns: 48px 1fr; column-gap: var(--space-2); }
+#shell[data-layout="regular"] #week-hours { display: block; position: relative; margin-top: var(--week-head-h); height: calc(var(--grid-minutes) * var(--hour-px)); }
+#shell[data-layout="regular"] #week-hours > li { position: absolute; inset-inline: 0; top: calc(var(--start) * var(--hour-px)); font-size: var(--fs-xs); color: var(--text-tertiary); }
+#shell[data-layout="regular"] #week-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; }
+#shell[data-layout="regular"] #week-days > li { position: relative; border-left: 1px solid var(--border-hairline); gap: 0; }
+#shell[data-layout="regular"] #week-days [data-role="day-head"] { flex-direction: column; align-items: center; justify-content: center; height: 64px; }
+#shell[data-layout="regular"] #week-days [data-role="holiday"] { height: 0; overflow: hidden; }
+#shell[data-layout="regular"] #week-days [data-role="allday"] { height: calc(var(--week-head-h) - 64px); overflow: hidden; gap: 2px; padding: 2px; }
+#shell[data-layout="regular"] #week-days [data-role="slots"] { display: block; position: relative; height: calc(var(--grid-minutes) * var(--hour-px)); background: repeating-linear-gradient(to bottom, var(--border-hairline) 0, var(--border-hairline) 1px, transparent 1px, transparent calc(60 * var(--hour-px))); }
+#shell[data-layout="regular"] #week-days [data-role="slots"] > li { position: absolute; top: calc(var(--start) * var(--hour-px)); height: calc(var(--span) * var(--hour-px)); left: calc(var(--lane) / var(--lanes) * 100%); width: calc(100% / var(--lanes)); overflow: hidden; }
+#shell[data-layout="regular"] #week-days [data-role="slots"] > li > [data-role="open"] { display: block; height: 100%; min-height: 0; padding: 2px 4px; font-size: var(--fs-xs); }
+#shell[data-layout="regular"] #week-days [data-role="now"] { display: block; position: absolute; inset-inline: 0; top: calc(var(--week-head-h) + var(--start) * var(--hour-px)); height: 2px; background: var(--danger); pointer-events: none; }
+#shell[data-layout="regular"] #app:has(#week-view:not([hidden])) .view { max-width: none; }

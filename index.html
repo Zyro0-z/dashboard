@@ -132,26 +132,41 @@
           <button type="button" id="cal-today" class="btn">Hoy</button>
         </div>
 
-        <div id="cal-weekdays" class="cal-weekdays" aria-hidden="true">
-          <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+        <!-- Vista del calendario: mes o semana (en móvil la semana es una agenda vertical por días) -->
+        <div id="cal-view" class="segmented" role="radiogroup" aria-label="Vista">
+          <button type="button" role="radio" aria-checked="true" data-role="chip" data-group="calview" data-value="month">Mes</button>
+          <button type="button" role="radio" aria-checked="false" data-role="chip" data-group="calview" data-value="week">Semana</button>
         </div>
-        <div id="cal-grid" class="cal-grid" role="grid" aria-labelledby="cal-title"></div>
 
-        <section id="cal-detail" class="section" data-state="empty" aria-live="polite">
-          <h2 data-role="title" data-numeric></h2>
-          <div data-role="holiday" class="notice" data-state="holiday" hidden>
-            <span data-icon="holiday"></span>
-            <span data-role="holiday-label"></span>
+        <div id="month-view" data-role="month-view">
+
+          <div id="cal-weekdays" class="cal-weekdays" aria-hidden="true">
+            <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
           </div>
-          <div data-role="period" class="notice" data-state="period" hidden>
-            <span data-icon="exam"></span>
-            <span data-role="period-label"></span>
-          </div>
-          <ol data-role="list" class="timeline"></ol>
-          <div data-role="empty" class="empty" data-state="empty" hidden>
-            <span data-icon="empty-calendar"></span>
-            <p>Sin eventos</p>
-          </div>
+          <div id="cal-grid" class="cal-grid" role="grid" aria-labelledby="cal-title"></div>
+
+          <section id="cal-detail" class="section" data-state="empty" aria-live="polite">
+            <h2 data-role="title" data-numeric></h2>
+            <div data-role="holiday" class="notice" data-state="holiday" hidden>
+              <span data-icon="holiday"></span>
+              <span data-role="holiday-label"></span>
+            </div>
+            <div data-role="period" class="notice" data-state="period" hidden>
+              <span data-icon="exam"></span>
+              <span data-role="period-label"></span>
+            </div>
+            <ol data-role="list" class="timeline"></ol>
+            <div data-role="empty" class="empty" data-state="empty" hidden>
+              <span data-icon="empty-calendar"></span>
+              <p>Sin eventos</p>
+            </div>
+          </section>
+        </div>
+
+        <!-- Semana: rejilla de horas (escritorio) o agenda vertical (móvil). Posición por custom properties --start/--span. -->
+        <section id="week-view" data-state="empty" aria-labelledby="cal-title" hidden>
+          <ol id="week-hours" data-role="week-hours" aria-hidden="true"></ol>
+          <ol id="week-days" data-role="week-days"></ol>
         </section>
       </section>
 
@@ -1381,6 +1396,39 @@
 <!-- data-kind: class|activity|gym|event · data-cat (1-12) solo en activity y event -->
 <template id="tpl-marker">
   <span data-role="marker" data-kind="" aria-hidden="true"></span>
+</template>
+
+<!-- Semana: hora de la columna lateral (--start = minutos desde el inicio de la rejilla) -->
+<template id="tpl-week-hour">
+  <li data-role="root"><span data-role="label" data-numeric></span></li>
+</template>
+<!-- Semana: un día (data-state: today | ""; data-selected; data-holiday). allday = sin hora; slots = bloques con hora -->
+<template id="tpl-week-day">
+  <li data-role="root" data-date="" data-state="" data-selected="" data-holiday="" data-count="0">
+    <button type="button" data-role="day-head" aria-pressed="false">
+      <span data-role="weekday" data-slot="label"></span>
+      <span data-role="number" data-slot="time" data-numeric></span>
+      <span data-role="count" data-slot="badge" data-numeric hidden></span>
+    </button>
+    <p data-role="holiday" data-slot="badge" hidden></p>
+    <ol data-role="allday"></ol>
+    <ol data-role="slots"></ol>
+    <span data-role="now" aria-hidden="true" hidden></span>
+  </li>
+</template>
+<!-- Semana: bloque (--start, --span, --lane, --lanes). data-kind: class | activity | gym | event -->
+<template id="tpl-week-block">
+  <li data-role="root" data-kind="" data-state="" data-phase="" data-cat="" data-emphasis="" data-subject="" data-status="" data-allday="">
+    <span data-slot="accent" aria-hidden="true"></span>
+    <button type="button" data-role="open">
+      <span data-role="icon" data-slot="icon" data-icon=""></span>
+      <span data-role="start" data-slot="time" data-numeric></span>
+      <span data-role="end" data-numeric hidden></span>
+      <span data-role="title" data-slot="title"></span>
+      <span data-role="subject" data-slot="subtitle" hidden></span>
+      <span data-role="room" data-slot="meta" hidden></span>
+    </button>
+  </li>
 </template>
 
 <!-- Fila de «Próximos» -->
