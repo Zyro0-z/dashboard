@@ -8,6 +8,7 @@ import {
 } from '../lib/constants.js';
 import { now } from '../lib/clock.js';
 import { baseOf } from '../lib/events.js';
+import { duplicateEvent, templateFromEvent } from '../lib/templates.js';
 import { changedSince } from '../lib/merge.js';
 import { isoWeekday } from '../lib/dates.js';
 import { formatNumber, parseDecimal } from '../lib/format.js';
@@ -15,7 +16,7 @@ import { newId } from '../lib/ids.js';
 import {
   findDuplicateException, normalizeActivity, normalizeBlock, normalizeCategory, normalizeEvent, normalizeException,
   normalizeSubject,
-  validateActivity, validateBlock, validateCategory, validateEvent, validateException, validateSubject,
+  validateActivity, validateBlock, validateCategory, validateEvent, validateException, validateSubject, validateTemplate,
 } from '../lib/model.js';
 import * as store from '../state/store.js';
 import {
@@ -195,6 +196,27 @@ export function initEventForm() {
     await removeUndoable(sheet, 'sheet-event', () => store.deleteEvent(draft.id), 'Evento eliminado.');
   });
 
+  // Duplicar: guarda la copia (pendiente, misma fecha) y la deja abierta para cambiarle lo que haga falta.
+  let reopen = () => {};
+  role(sheet, 'duplicate').addEventListener('click', async () => {
+    const source = store.state.events.find((r) => r.id === draft?.id);
+    if (!source) return;
+    const copy = duplicateEvent(source, { id: newId('e') });
+    const result = await attempt(sheet, () => store.saveEvent(copy), 'No se pudo duplicar.');
+    if (!result.ok) return;
+    showToast('Duplicado.');
+    reopen(copy);
+  });
+  role(sheet, 'save-template').addEventListener('click', async () => {
+    const source = store.state.events.find((r) => r.id === draft?.id);
+    if (!source) return;
+    const template = templateFromEvent(source, { id: newId('t') });
+    const errors = validateTemplate(template);
+    if (errors.length) return showFormErrors(sheet, form, 'event', errors);
+    const result = await attempt(sheet, () => store.saveTemplate(template), 'No se pudo guardar.');
+    if (result.ok) showToast('Plantilla guardada.');
+  });
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const weightText = field(form, 'weight').value;
@@ -229,7 +251,7 @@ export function initEventForm() {
   });
 
   /** event: existente o null. preset: {date, categoryId} al crear. */
-  return function open(shown, trigger, preset = {}) {
+  function open(shown, trigger, preset = {}) {
     // `shown` puede ser una ocurrencia de un evento recurrente: se edita el registro base y se ofrecen acciones por fecha.
     const existingEvent = shown ? baseOf(shown) : null;
     const occurrence = shown?.occurrence?.recurring ? shown.occurrence : null;
@@ -275,9 +297,13 @@ export function initEventForm() {
     more.set(false);
     showFormErrors(sheet, form, 'event', []);
     setVisible(role(sheet, 'delete'), existing);
+    setVisible(role(sheet, 'duplicate'), existing);
+    setVisible(role(sheet, 'save-template'), existing);
     openSheet('sheet-event', { trigger });
     categories.reveal();
-  };
+  }
+  reopen = (record) => open(record, null);
+  return open;
 }
 
 // =====================================================================

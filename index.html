@@ -177,7 +177,7 @@
 
       <!-- ======================= AJUSTES ======================= -->
       <section id="panel-settings" class="view" role="tabpanel" aria-labelledby="tab-settings" hidden>
-        <!-- data-subview: home | subjects | schedule | exceptions | categories | gym | appearance | grades | sync | trash | data | diagnostics -->
+        <!-- data-subview: home | subjects | schedule | exceptions | categories | templates | gym | appearance | grades | sync | trash | data | diagnostics -->
         <div id="settings" data-subview="home">
           <header class="view-header" data-role="settings-header">
             <button type="button" id="settings-back" class="icon-btn" aria-label="Volver" hidden><span data-icon="chevron-left"></span></button>
@@ -216,6 +216,12 @@
               <button type="button" data-role="row" data-target="categories">
                 <span data-slot="icon" data-icon="category"></span>
                 <span data-slot="label">Categorías</span>
+                <span data-slot="value" data-role="value" data-numeric></span>
+                <span data-slot="chevron" data-icon="chevron-right"></span>
+              </button>
+              <button type="button" data-role="row" data-target="templates">
+                <span data-slot="icon" data-icon="edit"></span>
+                <span data-slot="label">Plantillas</span>
                 <span data-slot="value" data-role="value" data-numeric></span>
                 <span data-slot="chevron" data-icon="chevron-right"></span>
               </button>
@@ -306,6 +312,15 @@
               <p>Sin categorías</p>
             </div>
             <button type="button" id="btn-add-category" class="btn"><span data-icon="add"></span><span>Añadir</span></button>
+          </div>
+
+          <!-- Plantillas -->
+          <div data-role="settings-page" data-page="templates" hidden>
+            <ul id="templates-list" class="list"></ul>
+            <div id="templates-empty" class="empty" data-state="empty" hidden>
+              <span data-icon="edit"></span>
+              <p>Sin plantillas</p>
+            </div>
           </div>
 
           <!-- Gimnasio -->
@@ -449,6 +464,10 @@
       <span class="field-label">Título</span>
       <input type="text" name="title" maxlength="120" autocomplete="off" enterkeyhint="done" data-autofocus>
     </label>
+    <div class="field" data-role="template-field" hidden>
+      <span class="field-label" id="qa-tpl-label">Plantilla</span>
+      <div id="qa-templates" class="chips" data-scroll role="group" aria-labelledby="qa-tpl-label"></div>
+    </div>
     <div class="field">
       <span class="field-label" id="qa-cat-label">Categoría</span>
       <div id="qa-categories" class="chips" data-scroll role="group" aria-labelledby="qa-cat-label"></div>
@@ -609,6 +628,8 @@
   <footer class="sheet-footer" data-role="sheet-footer">
     <p data-role="error" role="alert" hidden></p>
     <div class="sheet-actions">
+      <button type="button" class="btn" data-role="duplicate"><span data-icon="add"></span><span>Duplicar</span></button>
+      <button type="button" class="btn" data-role="save-template"><span data-icon="edit"></span><span>Plantilla</span></button>
       <button type="button" class="btn btn-danger" data-role="delete"><span data-icon="trash"></span><span>Eliminar</span></button>
       <button type="submit" form="form-event" class="btn btn-primary" data-role="submit">Guardar</button>
     </div>
@@ -1187,6 +1208,17 @@
     <span data-role="date" data-slot="time" data-numeric></span>
     <span data-role="count" data-slot="badge" data-numeric hidden></span>
     <button type="button" class="btn" data-role="restore"><span data-icon="refresh"></span><span>Restaurar</span></button>
+  </li>
+</template>
+
+<!-- Fila de plantilla (Ajustes → Plantillas) -->
+<template id="tpl-template-row">
+  <li data-role="root" data-cat="">
+    <span data-slot="accent" aria-hidden="true"></span>
+    <span data-role="icon" data-slot="icon" data-icon=""></span>
+    <span data-role="title" data-slot="title"></span>
+    <span data-role="summary" data-slot="meta"></span>
+    <button type="button" class="icon-btn" data-role="remove" aria-label="Eliminar"><span data-icon="trash"></span></button>
   </li>
 </template>
 

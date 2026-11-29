@@ -2,6 +2,7 @@
 // Si la categoría tiene nota, aparece además una fila opcional de asignatura.
 
 import { sortCategories } from '../lib/categories.js';
+import { sortTemplates } from '../lib/templates.js';
 import { now } from '../lib/clock.js';
 import { addDays, nextWeekday } from '../lib/dates.js';
 import { newId } from '../lib/ids.js';
@@ -30,6 +31,19 @@ export function initQuickAdd() {
 
   const time = bindTimeSwitch(form, 'time');
   const subjects = chipList(byId('qa-subjects'), { allowEmpty: true });
+  let templates = [];
+  const templateChips = chipList(byId('qa-templates'), { allowEmpty: true, onChange: applyTemplate });
+  const chosenTemplate = () => templates.find((t) => t.id === templateChips.get()) ?? null;
+
+  /** Al elegir una plantilla se rellenan título, categoría y hora; el lugar y la hora de fin viajan con ella al guardar. */
+  function applyTemplate() {
+    const template = chosenTemplate();
+    if (!template) return;
+    field('title').value = template.title;
+    if (categories.some((c) => c.id === template.categoryId)) categoryChips.set(template.categoryId);
+    time.set(template.time ?? '');
+    syncSubjectRow();
+  }
   let categories = [];
   const categoryChips = chipList(byId('qa-categories'), { onChange: syncSubjectRow });
 
@@ -69,14 +83,15 @@ export function initQuickAdd() {
     event.preventDefault();
     const category = categories.find((c) => c.id === categoryChips.get());
     const subjectId = category?.graded ? subjects.get() : null;
+    const template = chosenTemplate();
     const record = normalizeEvent({
       id: newId('e'),
       title: field('title').value,
       categoryId: categoryChips.get(),
       date: shortcut.get() === 'none' ? null : dateInput.value,
       time: time.get(),
-      endTime: '',
-      place: '',
+      endTime: template && template.time === time.get() ? template.endTime : '',
+      place: template?.place ?? '',
       notes: '',
       status: 'pending',
       subjectId,
@@ -102,6 +117,9 @@ export function initQuickAdd() {
     categoryChips.render(categories.map((c) => ({ value: c.id, label: c.name, icon: c.icon, cat: c.color })), selected);
     subjects.render(ctx.termSubjects.map((s) => ({ value: s.id, label: s.code, subject: s.color })), null);
     syncSubjectRow();
+    templates = sortTemplates(store.state.templates);
+    templateChips.render(templates.map((t) => ({ value: t.id, label: t.title })), null);
+    setVisible(role(form, 'template-field'), templates.length > 0);
     shortcut.set('tomorrow');
     setVisible(role(form, 'time-row'), true);
     dateInput.hidden = true;

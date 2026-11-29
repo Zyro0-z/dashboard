@@ -105,3 +105,29 @@ test('CC-040: bandeja: Quick Add «Sin fecha», filtro en Próximos y asignar fe
   noErrors(errors);
   await context.close();
 });
+
+test('CC-043: duplicar, guardar plantilla y crear desde plantilla en Quick Add', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage();
+  const soon = await page.evaluate(async () => (await import('/js/lib/dates.js')).addDays((await import('/js/lib/clock.js')).now().date, 2));
+  await act(page, 'saveEvent', EVENT('e1', { title: 'ITV', date: soon, categoryId: 'cat-driving', time: '10:00', endTime: '11:00', place: 'Taller' }));
+  await page.click('#tab-radar');
+  await page.locator('#radar-list > li [data-role="open"]').first().click();
+  await page.waitForSelector('#sheet-event[data-state="open"]');
+  await page.click('#sheet-event [data-role="duplicate"]');
+  await page.waitForFunction(() => document.querySelectorAll('#radar-list > li').length === 2);
+  assert.equal((await read(page, 'events')).length, 2);
+  await page.click('#sheet-event [data-role="save-template"]');
+  await page.waitForFunction(async () => (await import('/js/state/store.js')).state.templates.length === 1);
+  await page.click('#sheet-event [data-role="close"]');
+  await page.waitForFunction(() => document.getElementById('sheet-event').dataset.state !== 'open');
+  await page.click('#fab-add');
+  await page.waitForSelector('#sheet-quickadd[data-state="open"]');
+  await page.click('#qa-templates [data-role="root"]');
+  assert.equal(await page.inputValue('#form-quickadd [name="title"]'), 'ITV');
+  await page.click('#sheet-quickadd [data-role="submit"]');
+  await page.waitForFunction(() => document.getElementById('sheet-quickadd').dataset.state !== 'open');
+  const made = (await read(page, 'events')).filter((e) => e.title === 'ITV' && e.place === 'Taller' && e.time === '10:00' && e.endTime === '11:00');
+  assert.equal(made.length, 3);
+  noErrors(errors);
+  await context.close();
+});

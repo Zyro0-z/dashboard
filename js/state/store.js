@@ -227,6 +227,17 @@ export async function setEventStatus(id, status, occurrenceDate = null) {
   };
 }
 
+export async function saveTemplate(template) {
+  await repo.put('templates', template);
+  await mutated();
+}
+export async function deleteTemplate(id) {
+  const snapshot = snapshotOf({ templates: state.templates.filter((t) => t.id === id) });
+  await repo.remove('templates', id);
+  await mutated();
+  return undoer(snapshot);
+}
+
 export async function saveCategory(category) {
   await repo.put('categories', category);
   await mutated();
@@ -237,6 +248,7 @@ export async function deleteCategory(id, reassignTo = null) {
     categories: state.categories.filter((c) => c.id === id),
     events: reassignTo ? state.events.filter((m) => m.categoryId === id) : [],
     activities: reassignTo ? state.activities.filter((a) => a.categoryId === id) : [],
+    templates: reassignTo ? state.templates.filter((t) => t.categoryId === id) : [],
   });
   await repo.removeCategory(id, reassignTo);
   await mutated();
@@ -245,6 +257,7 @@ export async function deleteCategory(id, reassignTo = null) {
     // Los recolocados siguen vivos (no hay tombstone que superar): se les devuelve su categoría original.
     await repo.putMany('events', snapshot.events);
     await repo.putMany('activities', snapshot.activities);
+    await repo.putMany('templates', snapshot.templates);
     await mutated();
   };
 }

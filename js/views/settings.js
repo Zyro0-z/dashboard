@@ -28,11 +28,12 @@ import { guarded } from '../ui/guard.js';
 import { confirmDialog } from '../ui/sheets.js';
 import { shareOrDownload } from '../ui/share.js';
 import { showToast } from '../ui/toast.js';
+import { sortTemplates } from '../lib/templates.js';
 import { entryTitle } from '../lib/trash.js';
 import { renderDiagnostics } from './diagnostics.js';
 import { openers } from './openers.js';
 
-export const SUBVIEWS = ['home', 'subjects', 'schedule', 'exceptions', 'categories', 'gym', 'appearance', 'grades', 'sync', 'trash', 'data', 'diagnostics'];
+export const SUBVIEWS = ['home', 'subjects', 'schedule', 'exceptions', 'categories', 'templates', 'gym', 'appearance', 'grades', 'sync', 'trash', 'data', 'diagnostics'];
 const TITLES = {
   home: 'Ajustes',
   subjects: 'Asignaturas',
@@ -42,6 +43,7 @@ const TITLES = {
   gym: 'Gimnasio',
   appearance: 'Apariencia',
   grades: 'Notas',
+  templates: 'Plantillas',
   sync: 'Sincronización',
   trash: 'Papelera',
   data: 'Datos',
@@ -96,6 +98,8 @@ function renderSummaries(ctx) {
     exceptions: String(store.state.exceptions.filter((x) => !x.eventId).length),
     grades: `${formatNumber(store.state.prefs.targets[0])} · ${formatNumber(store.state.prefs.targets[1])}`,
     categories: String(ctx.categories.length),
+    templates: String(store.state.templates.length || ''),
+    trash: trashEntries.length ? String(trashEntries.length) : '',
     gym: trainingDays ? `${trainingDays} días` : '',
     appearance: THEME_LABELS[store.state.prefs.theme] ?? '',
     sync: SYNC_LABELS[document.documentElement.dataset.sync] ?? '',
@@ -534,6 +538,26 @@ function renderCategories(ctx) {
   setVisible(byId('categories-empty'), ctx.categories.length === 0);
 }
 
+function renderTemplates(ctx) {
+  const list = sortTemplates(store.state.templates);
+  byId('templates-list').replaceChildren(
+    ...list.map((t) => {
+      const category = categoryOf(ctx.categoriesById, t.categoryId);
+      const row = clone('tpl-template-row');
+      setData(row, { cat: category.color });
+      setIcon(role(row, 'icon'), category.icon);
+      setText(row, 'title', t.title);
+      setText(row, 'summary', [category.name, t.time ? (t.endTime ? `${t.time}–${t.endTime}` : t.time) : null, t.place || null].filter(Boolean).join(' · '));
+      role(row, 'remove').addEventListener('click', async () => {
+        const result = await guarded(() => store.deleteTemplate(t.id), 'No se pudo eliminar.');
+        if (result.ok) showToast('Eliminada.', { action: { label: 'Deshacer', onClick: result.value } });
+      });
+      return row;
+    }),
+  );
+  setVisible(byId('templates-empty'), list.length === 0);
+}
+
 /** «Almacenamiento» (persistencia concedida o no) y «Última copia» en Ajustes → Datos. */
 function renderDataStatus() {
   const storage = persistenceInfo(getPersistence());
@@ -558,6 +582,7 @@ export function renderSettings() {
   renderSchedule(ctx);
   renderExceptions(ctx);
   renderCategories(ctx);
+  renderTemplates(ctx);
   renderGymRoutine();
   renderTrash();
 
