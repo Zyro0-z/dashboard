@@ -67,6 +67,30 @@ const gymRows = new Map(); // weekday → { row, training } (se crean una vez pa
 const hasAnyData = () =>
   ['subjects', 'blocks', 'activities', 'exceptions', 'events', 'gymRoutine', 'gymLog'].some((k) => store.state[k].length > 0);
 
+/** Carga los datos de ejemplo (pide confirmación si hay datos). Devuelve true si se cargaron. */
+export async function loadSampleData(trigger) {
+  if (sync.isConnected()) {
+    showToast('No con sincronización.', { kind: 'error' });
+    return false;
+  }
+  if (hasAnyData()) {
+    const ok = await confirmDialog({
+      title: 'Datos de ejemplo',
+      message: '¿Reemplazar todo por datos de ejemplo?',
+      confirmLabel: 'Reemplazar',
+      variant: 'danger',
+      trigger,
+    });
+    if (!ok) return false;
+  }
+  const { prefs, ...data } = generateSeed(now());
+  const patch = { activeTerm: prefs.activeTerm };
+  if (!store.state.prefs.gymUrl) patch.gymUrl = prefs.gymUrl;
+  const result = await guarded(() => store.replaceData(data, patch), 'No se pudo cargar.');
+  if (result.ok) showToast('Cargados.');
+  return result.ok;
+}
+
 // ---------- Navegación ----------
 
 export function currentSubview() {
@@ -388,27 +412,7 @@ function initDataButtons() {
     if (file) await openers.icsImport(file, byId('btn-import-ics'));
   });
 
-  byId('btn-seed').addEventListener('click', async (event) => {
-    if (sync.isConnected()) {
-      showToast('No con sincronización.', { kind: 'error' });
-      return;
-    }
-    if (hasAnyData()) {
-      const ok = await confirmDialog({
-        title: 'Datos de ejemplo',
-        message: '¿Reemplazar todo por datos de ejemplo?',
-        confirmLabel: 'Reemplazar',
-        variant: 'danger',
-        trigger: event.currentTarget,
-      });
-      if (!ok) return;
-    }
-    const { prefs, ...data } = generateSeed(now());
-    const patch = { activeTerm: prefs.activeTerm };
-    if (!store.state.prefs.gymUrl) patch.gymUrl = prefs.gymUrl;
-    const result = await guarded(() => store.replaceData(data, patch), 'No se pudo cargar.');
-    if (result.ok) showToast('Cargados.');
-  });
+  byId('btn-seed').addEventListener('click', (event) => loadSampleData(event.currentTarget));
 
   byId('btn-clear').addEventListener('click', async (event) => {
     const ok = await confirmDialog({

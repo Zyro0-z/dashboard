@@ -1276,6 +1276,50 @@
   </li>
 </template>
 
+<!-- Primer uso: 3 pasos máximo, con salto (cerrar = saltar). data-step en el sheet marca el paso visible; se muestra una sola vez (flag local). -->
+<section id="sheet-onboarding" class="sheet" role="dialog" aria-modal="true" aria-labelledby="onboarding-title" data-state="closed" data-step="1" hidden>
+  <span data-slot="grabber" aria-hidden="true"></span>
+  <header class="sheet-header" data-role="sheet-header">
+    <h2 id="onboarding-title">Panel personal</h2>
+    <button type="button" class="icon-btn" data-role="close" aria-label="Saltar"><span data-icon="close"></span></button>
+  </header>
+  <div class="sheet-body" data-role="sheet-body">
+    <div data-role="step" data-step="1">
+      <span data-slot="illustration" data-illustration="onboarding-welcome" aria-hidden="true"></span>
+      <h3 data-slot="title">Todo en un sitio</h3>
+      <p data-slot="text">Hoy, calendario y próximos.</p>
+    </div>
+    <div data-role="step" data-step="2" hidden>
+      <span data-slot="illustration" data-illustration="onboarding-term" aria-hidden="true"></span>
+      <h3 data-slot="title">Cuatrimestre</h3>
+      <div id="onboarding-term" class="chips" role="group" aria-label="Cuatrimestre">
+        <button type="button" class="chip" data-role="chip" data-group="onboarding-term" data-value="Q1" aria-pressed="false">Cuatrimestre 1</button>
+        <button type="button" class="chip" data-role="chip" data-group="onboarding-term" data-value="Q2" aria-pressed="false">Cuatrimestre 2</button>
+      </div>
+    </div>
+    <div data-role="step" data-step="3" hidden>
+      <span data-slot="illustration" data-illustration="onboarding-start" aria-hidden="true"></span>
+      <h3 data-slot="title">Empezar</h3>
+      <div data-role="group" data-slot="actions">
+        <button type="button" id="btn-onboarding-create" class="btn btn-primary"><span data-icon="add"></span><span>Crear un evento</span></button>
+        <button type="button" id="btn-onboarding-seed" class="btn"><span data-icon="sample-data"></span><span>Cargar ejemplos</span></button>
+      </div>
+    </div>
+  </div>
+  <footer class="sheet-footer" data-role="sheet-footer">
+    <ol data-role="dots" aria-hidden="true">
+      <li data-role="dot" data-step="1" data-state="current"></li>
+      <li data-role="dot" data-step="2" data-state="todo"></li>
+      <li data-role="dot" data-step="3" data-state="todo"></li>
+    </ol>
+    <div class="sheet-actions">
+      <button type="button" class="btn" data-role="back" hidden>Atrás</button>
+      <button type="button" class="btn" data-role="skip">Saltar</button>
+      <button type="button" class="btn btn-primary" data-role="next">Siguiente</button>
+    </div>
+  </footer>
+</section>
+
 <!-- Atajos de teclado (ayuda con «?») -->
 <section id="sheet-shortcuts" class="sheet" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" data-state="closed" hidden>
   <span data-slot="grabber" aria-hidden="true"></span>

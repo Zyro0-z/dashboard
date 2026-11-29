@@ -853,3 +853,14 @@ html[data-accent="violet"]:is([data-theme="paper"], [data-theme="sand"]) { --acc
 /* Densidad: <html data-density-mode>. Compacta reduce separaciones, nunca el área táctil (--hit-min). */
 html[data-density-mode="compact"] { --space-2: 6px; --space-3: 9px; --space-4: 12px; --space-5: 15px; --space-6: 18px; }
 #theme-auto[hidden] { display: none; }
+
+/* WIREFRAME-V3: a sustituir por agy (ronda 3 · bloque 7: onboarding) */
+#sheet-onboarding [data-role="step"] { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center; padding-block: var(--space-4); }
+#sheet-onboarding [data-role="step"][hidden] { display: none; }
+#sheet-onboarding [data-slot="illustration"] { display: block; width: 120px; height: 120px; border-radius: var(--radius-l); background: var(--surface-subtle); }
+#sheet-onboarding [data-slot="actions"] { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; }
+#sheet-onboarding [data-role="dots"] { display: flex; justify-content: center; gap: var(--space-2); margin: 0 0 var(--space-3); padding: 0; list-style: none; }
+#sheet-onboarding [data-role="dots"] > li { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); }
+#sheet-onboarding [data-role="dots"] > li[data-state="current"] { background: var(--accent); }
+#sheet-onboarding [data-role="dots"] > li[data-state="done"] { background: var(--text-tertiary); }
+#sheet-onboarding [data-role="back"][hidden], #sheet-onboarding [data-role="next"][hidden], #sheet-onboarding [data-role="skip"][hidden] { display: none; }

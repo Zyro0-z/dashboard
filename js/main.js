@@ -31,6 +31,7 @@ import { initToday, renderToday } from './views/today.js';
 import { initDetail, renderDetail } from './views/detail.js';
 import { initLayout, isRegular, onLayoutChange } from './ui/layout.js';
 import { initShortcuts } from './ui/shortcuts.js';
+import { initOnboarding, maybeShowOnboarding } from './views/onboarding.js';
 import { initPullSync } from './ui/pullsync.js';
 import { applyAppearance, initAppearance } from './ui/appearance.js';
 import { initSheetDrag } from './ui/sheetdrag.js';
@@ -158,6 +159,7 @@ async function boot() {
   initRadar();
   initSettings();
   initAppearance(() => store.state.prefs.theme);
+  initOnboarding();
   initDiagnostics();
   initSync();
 
@@ -170,6 +172,7 @@ async function boot() {
   store.startTabSync();
   store.subscribe(onStoreChange);
   onStoreChange();
+  maybeShowOnboarding();
 
   setInterval(tick, REFRESH_MS);
   document.addEventListener('visibilitychange', () => {

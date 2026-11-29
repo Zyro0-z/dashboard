@@ -401,3 +401,56 @@ test('bloque 6: tema Auto sigue prefers-color-scheme, acento y densidad persiste
   noErrors(errors);
   await context.close();
 });
+
+test('bloque 7: onboarding: 3 pasos con salto, se muestra una sola vez y lleva a crear o a cargar ejemplos', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage({ viewport: { width: 390, height: 800 }, onboarded: false });
+  await page.waitForSelector('#sheet-onboarding[data-state="open"]');
+  assert.equal(await page.getAttribute('#sheet-onboarding', 'data-step'), '1');
+  assert.equal(await page.locator('#sheet-onboarding [data-role="back"]').isHidden(), true);
+  await page.click('#sheet-onboarding [data-role="next"]');
+  assert.equal(await page.getAttribute('#sheet-onboarding', 'data-step'), '2');
+  await page.click('#onboarding-term [data-value="Q2"]');
+  assert.equal((await read(page, 'prefs')).activeTerm, 'Q2');
+  await page.click('#sheet-onboarding [data-role="next"]');
+  assert.equal(await page.getAttribute('#sheet-onboarding', 'data-step'), '3');
+  assert.equal(await page.locator('#sheet-onboarding [data-role="next"]').isHidden(), true);
+  await page.click('#sheet-onboarding [data-role="back"]');
+  assert.equal(await page.getAttribute('#sheet-onboarding', 'data-step'), '2');
+  await page.click('#sheet-onboarding [data-role="skip"]');
+  await page.waitForSelector('#sheet-onboarding[data-state="closed"], #sheet-onboarding[hidden]', { state: 'attached' });
+  assert.equal(await page.evaluate(() => localStorage.getItem('dashboard.onboarded')), '1');
+  await page.reload();
+  await page.waitForFunction(() => window.__booted === true);
+  assert.equal(await page.locator('#sheet-onboarding[data-state="open"]').count(), 0, 'no vuelve a salir');
+  noErrors(errors);
+  await context.close();
+
+  const create = await app.newPage({ viewport: { width: 390, height: 800 }, onboarded: false });
+  await create.page.waitForSelector('#sheet-onboarding[data-state="open"]');
+  await create.page.click('#sheet-onboarding [data-role="next"]');
+  await create.page.click('#sheet-onboarding [data-role="next"]');
+  await create.page.click('#btn-onboarding-create');
+  await create.page.waitForSelector('#sheet-quickadd[data-state="open"]');
+  noErrors(create.errors);
+  await create.context.close();
+
+  const seeded = await app.newPage({ viewport: { width: 390, height: 800 }, onboarded: false });
+  await seeded.page.waitForSelector('#sheet-onboarding[data-state="open"]');
+  await seeded.page.click('#sheet-onboarding [data-role="next"]');
+  await seeded.page.click('#sheet-onboarding [data-role="next"]');
+  await seeded.page.click('#btn-onboarding-seed');
+  await seeded.page.waitForFunction(async () => (await import('/js/state/store.js')).state.subjects.length > 0);
+  await seeded.page.waitForSelector('#sheet-onboarding[data-state="closed"], #sheet-onboarding[hidden]', { state: 'attached' });
+  noErrors(seeded.errors);
+  await seeded.context.close();
+
+  // Con datos previos no se muestra y queda marcado como visto.
+  const used = await app.newPage({ viewport: { width: 390, height: 800 }, onboarded: false });
+  await act(used.page, 'saveEvent', EVENT('a', { date: '2031-05-09' }));
+  await used.page.reload();
+  await used.page.waitForFunction(() => window.__booted === true);
+  assert.equal(await used.page.locator('#sheet-onboarding[data-state="open"]').count(), 0);
+  assert.equal(await used.page.evaluate(() => localStorage.getItem('dashboard.onboarded')), '1');
+  noErrors(used.errors);
+  await used.context.close();
+});
