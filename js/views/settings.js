@@ -58,6 +58,7 @@ const SYNC_LABELS = {
 };
 const EXCEPTION_ICON = { cancel: 'cancelled', move: 'moved', holiday: 'holiday' };
 
+let backupDaysChoice = null;
 let themeChoice;
 let termChoice;
 const gymRows = new Map(); // weekday → { row, training } (se crean una vez para no perder el foco al escribir)
@@ -328,6 +329,8 @@ function initTargets() {
 // ---------- Datos ----------
 
 function initDataButtons() {
+  backupDaysChoice = bindChoice(byId('backup-days'), 'backupDays', { onChange: (v) => store.setPref('backupDays', Number(v)) });
+
   byId('btn-export-ics').addEventListener('click', async () => {
     const { events, subjects, categories } = store.state; // todos los cuatrimestres
     if (!events.length) {
@@ -350,6 +353,7 @@ function initDataButtons() {
     if (result !== 'cancelled') {
       saveLastBackup(`${n.date}T${n.time}`);
       renderDataStatus();
+      store.setUi({ backupAt: `${n.date}T${n.time}` }); // refresca el aviso de Hoy
       showToast(result === 'shared' ? 'Compartido.' : 'Descargado.');
     }
   });
@@ -601,7 +605,7 @@ function renderDataStatus() {
   const storageEl = byId('storage-state');
   storageEl.dataset.state = storage.state;
   storageEl.textContent = storage.label;
-  const backup = backupInfo(loadLastBackup(), now().date);
+  const backup = backupInfo(loadLastBackup(), now().date, store.state.prefs.backupDays);
   const backupEl = byId('last-backup');
   backupEl.dataset.state = backup.state;
   backupEl.textContent = backup.label;
@@ -612,6 +616,7 @@ export function renderSettings() {
   renderDataStatus();
   const { prefs } = store.state;
 
+  backupDaysChoice?.set(String(prefs.backupDays));
   themeChoice.set(prefs.theme);
   termChoice.set(prefs.activeTerm);
   renderSummaries(ctx);

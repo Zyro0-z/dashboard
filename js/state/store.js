@@ -36,6 +36,7 @@ export const state = {
     filterCategories: new Set(),
     filterSubjects: new Set(),
     radarAll: false, // «Ver todos» en Próximos (solo durante la sesión)
+    backupAt: null, // se actualiza al exportar una copia (para refrescar el aviso de Hoy)
     radarScope: 'dated', // 'dated' | 'inbox' (eventos sin fecha)
     lastCategoryId: null,
   },

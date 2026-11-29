@@ -3,6 +3,8 @@
 import { categoryOf } from '../lib/categories.js';
 import { CLASS_TYPE_LABELS } from '../lib/constants.js';
 import { now } from '../lib/clock.js';
+import { backupReminder } from '../lib/storageinfo.js';
+import { loadBackupDismissed, loadLastBackup, saveBackupDismissed } from '../db/prefs.js';
 import { addDays, capitalize, diffDays, formatLongDate } from '../lib/dates.js';
 import { expandEvents } from '../lib/events.js';
 import { formatDuration } from '../lib/format.js';
@@ -19,7 +21,23 @@ import { setIcon } from '../ui/icons.js';
 import { setView } from '../ui/tabs.js';
 import { openers } from './openers.js';
 
+function renderBackupBanner(n) {
+  const banner = byId('backup-banner');
+  const hasData = store.state.events.length + store.state.subjects.length + store.state.activities.length > 0;
+  const reminder = backupReminder({
+    lastStamp: loadLastBackup(), backupDays: store.state.prefs.backupDays, today: n.date, dismissedDate: loadBackupDismissed(), hasData,
+  });
+  setVisible(banner, reminder.show);
+  if (reminder.show) setText(banner, 'text', reminder.days === null ? 'Sin copia' : `Sin copia hace ${reminder.days} d`);
+}
+
 export function initToday() {
+  const banner = byId('backup-banner');
+  role(banner, 'export').addEventListener('click', () => byId('btn-export-backup').click());
+  role(banner, 'dismiss').addEventListener('click', () => {
+    saveBackupDismissed(now().date);
+    store.setUi({ backupAt: `dismissed-${now().date}` });
+  });
   role(byId('alert-banner'), 'go').addEventListener('click', () => setView('radar'));
 }
 
@@ -125,6 +143,7 @@ export function renderToday() {
   setVisible(periodEl, Boolean(period));
   if (period) setText(periodEl, 'label', period.name || 'Exámenes');
 
+  renderBackupBanner(n);
   renderAlert(ctx, n);
   renderNext(ctx, n);
 

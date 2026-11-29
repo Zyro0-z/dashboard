@@ -15,9 +15,22 @@ export function persistenceInfo(persisted) {
  * @param {string|null} lastStamp 'YYYY-MM-DDTHH:mm' de la última exportación de backup, o null
  * @param {string} today 'YYYY-MM-DD'
  */
-export function backupInfo(lastStamp, today) {
+export function backupInfo(lastStamp, today, staleDays = BACKUP_STALE_DAYS) {
   const date = typeof lastStamp === 'string' ? lastStamp.slice(0, 10) : null;
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return { state: 'none', label: 'Nunca', date: null };
   const age = diffDays(date, today);
-  return { state: age > BACKUP_STALE_DAYS ? 'old' : 'ok', label: date, date };
+  return { state: staleDays > 0 && age > staleDays ? 'old' : 'ok', label: date, date };
+}
+
+/**
+ * Aviso de copia de seguridad (CC-047). Se muestra si hay datos, el aviso está activo (`backupDays` > 0), hace más de
+ * `backupDays` días de la última exportación (o nunca se exportó) y no se descartó hoy.
+ * @returns {{show:boolean, days:number|null}} días desde la última copia (null = nunca)
+ */
+export function backupReminder({ lastStamp, backupDays, today, dismissedDate = null, hasData }) {
+  if (!hasData || !backupDays || backupDays <= 0) return { show: false, days: null };
+  const date = typeof lastStamp === 'string' && /^\d{4}-\d{2}-\d{2}/.test(lastStamp) ? lastStamp.slice(0, 10) : null;
+  const days = date ? diffDays(date, today) : null;
+  const overdue = days === null || days > backupDays;
+  return { show: overdue && dismissedDate !== today, days };
 }

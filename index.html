@@ -80,6 +80,13 @@
           <span data-role="label"></span>
         </div>
 
+        <section id="backup-banner" class="notice" data-state="backup" hidden aria-live="polite">
+          <span data-icon="download"></span>
+          <span data-role="text"></span>
+          <button type="button" class="btn" data-role="export">Copia</button>
+          <button type="button" class="icon-btn" data-role="dismiss" aria-label="Luego"><span data-icon="close"></span></button>
+        </section>
+
         <div id="today-period" class="notice" data-state="period" hidden>
           <span data-icon="exam"></span>
           <span data-role="label"></span>
@@ -447,6 +454,17 @@
                 <div><dt>Almacenamiento</dt><dd id="storage-state" data-state="unknown">Desconocido</dd></div>
                 <div><dt>Última copia</dt><dd id="last-backup" data-state="none">Nunca</dd></div>
               </dl>
+              <div class="field">
+                <span class="field-label" id="backup-days-label">Avisar a los</span>
+                <div id="backup-days" class="chips" role="group" aria-labelledby="backup-days-label">
+                  <button type="button" class="chip" data-role="chip" data-group="backupDays" data-value="0" aria-pressed="false">No</button>
+                  <button type="button" class="chip" data-role="chip" data-group="backupDays" data-value="7" aria-pressed="false">7 d</button>
+                  <button type="button" class="chip" data-role="chip" data-group="backupDays" data-value="14" aria-pressed="false">14 d</button>
+                  <button type="button" class="chip" data-role="chip" data-group="backupDays" data-value="30" aria-pressed="false">30 d</button>
+                  <button type="button" class="chip" data-role="chip" data-group="backupDays" data-value="60" aria-pressed="false">60 d</button>
+                  <button type="button" class="chip" data-role="chip" data-group="backupDays" data-value="90" aria-pressed="false">90 d</button>
+                </div>
+              </div>
               <button type="button" id="btn-export-ics" class="btn"><span data-icon="download"></span><span>Exportar .ics</span></button>
               <button type="button" id="btn-import-ics" class="btn"><span data-icon="upload"></span><span>Importar .ics</span></button>
               <input id="input-import-ics" type="file" accept="text/calendar,.ics" hidden>

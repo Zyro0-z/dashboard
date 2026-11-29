@@ -46,3 +46,21 @@ test('última copia: se guarda en el dispositivo y solo se acepta con el formato
   globalThis.localStorage.setItem('dashboard.lastBackup', 'x\ny');
   assert.equal(loadLastBackup(), null);
 });
+
+test('backupInfo con umbral configurable (0 = nunca «old»)', () => {
+  assert.equal(backupInfo('2026-11-01T10:00', '2026-11-29', 7).state, 'old');
+  assert.equal(backupInfo('2026-11-01T10:00', '2026-11-29', 60).state, 'ok');
+  assert.equal(backupInfo('2026-01-01T10:00', '2026-11-29', 0).state, 'ok');
+});
+
+test('backupReminder: umbral, nunca exportado, sin datos, desactivado y descartado hoy', async () => {
+  const { backupReminder } = await import('../js/lib/storageinfo.js');
+  const base = { lastStamp: '2026-10-01T10:00', backupDays: 30, today: '2026-11-29', dismissedDate: null, hasData: true };
+  assert.deepEqual(backupReminder(base), { show: true, days: 59 });
+  assert.equal(backupReminder({ ...base, lastStamp: '2026-10-30T10:00' }).show, false, '30 días exactos todavía no');
+  assert.deepEqual(backupReminder({ ...base, lastStamp: null }), { show: true, days: null });
+  assert.equal(backupReminder({ ...base, hasData: false }).show, false);
+  assert.equal(backupReminder({ ...base, backupDays: 0 }).show, false);
+  assert.equal(backupReminder({ ...base, dismissedDate: '2026-11-29' }).show, false);
+  assert.equal(backupReminder({ ...base, dismissedDate: '2026-11-28' }).show, true, 'descartar vale solo para el día');
+});

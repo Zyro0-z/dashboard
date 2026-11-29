@@ -276,3 +276,23 @@ test('CC-050: racha y resumen semanal de gimnasio en Ajustes y en el bloque de H
   noErrors(errors);
   await context.close();
 });
+
+test('CC-047: aviso de copia: sin copia reciente aparece en Hoy, se descarta y se configura en Datos', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage();
+  await act(page, 'saveEvent', EVENT('e1'));
+  await page.click('#tab-today');
+  await page.waitForFunction(() => !document.getElementById('backup-banner').hidden);
+  assert.equal(await page.locator('#backup-banner [data-role="text"]').textContent(), 'Sin copia');
+  await page.click('#backup-banner [data-role="dismiss"]');
+  await page.waitForFunction(() => document.getElementById('backup-banner').hidden);
+  // Desactivar el aviso desde Ajustes → Datos.
+  await page.evaluate(() => localStorage.removeItem('dashboard.backupDismissed'));
+  await page.click('#tab-settings');
+  await page.click('#settings [data-role="row"][data-target="data"]');
+  await page.click('#backup-days [data-value="0"]');
+  assert.equal((await page.evaluate(async () => (await import('/js/state/store.js')).state.prefs.backupDays)), 0);
+  await page.click('#tab-today');
+  assert.equal(await page.locator('#backup-banner').isHidden(), true);
+  noErrors(errors);
+  await context.close();
+});
