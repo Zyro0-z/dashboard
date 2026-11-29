@@ -1,0 +1,351 @@
+/* ==========================================================================
+   TOKENS. Cinco temas ([data-theme] en <html>). Cada bloque define TODOS los tokens
+   con valores placeholder neutros: el diseño final solo cambia VALORES, no nombres.
+   Lista y propósito de cada token: DESIGN_CONTRACT.md §3.
+   ========================================================================== */
+
+:root,
+[data-theme="obsidian"] {
+  color-scheme: dark;
+  /* Superficies y texto */
+  --bg: #111111;
+  --surface: #1b1b1b;
+  --surface-elevated: #262626;
+  --text-primary: #f2f2f2;
+  --text-secondary: #b0b0b0;
+  --text-tertiary: #7d7d7d;
+  --border-hairline: #3a3a3a;
+  /* Acento y semánticos */
+  --accent: #8ab4f8;
+  --accent-contrast: #101010;
+  --success: #6fbf73;
+  --warning: #e0b050;
+  --danger: #e06666;
+  --info: #6fa8dc;
+  /* Tipos de hito */
+  --milestone-exam: #e06666;
+  --milestone-delivery: #6fa8dc;
+  --milestone-work: #e0b050;
+  --milestone-defense: #b48ad8;
+  /* Asignaturas (data-subject="1".."8") */
+  --subject-1: #d9694f;
+  --subject-2: #d9a441;
+  --subject-3: #7fb35a;
+  --subject-4: #4fb3a9;
+  --subject-5: #5a8fd9;
+  --subject-6: #8a6fd9;
+  --subject-7: #d96fb0;
+  --subject-8: #8f9aa6;
+  /* Capas */
+  --scrim: rgba(0, 0, 0, 0.55);
+  --statusbar-scrim: transparent;
+  /* Espaciado */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  /* Radios */
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 12px;
+  /* Tipografía */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fs-xs: 11px;
+  --fs-s: 13px;
+  --fs-m: 15px;
+  --fs-l: 17px;
+  --fs-xl: 22px;
+  --fs-2xl: 28px;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-bold: 700;
+  /* Dimensiones y movimiento */
+  --tabbar-height: 56px;
+  --hit-min: 44px;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-base: 220ms;
+  /* Superficies */
+  --blur-surface: 0px;
+  --shadow-elevated: none;
+}
+
+[data-theme="paper"] {
+  color-scheme: light;
+  /* Superficies y texto */
+  --bg: #f6f6f4;
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --text-primary: #1a1a1a;
+  --text-secondary: #555555;
+  --text-tertiary: #8a8a8a;
+  --border-hairline: #d6d6d2;
+  /* Acento y semánticos */
+  --accent: #2f5fd0;
+  --accent-contrast: #ffffff;
+  --success: #2e7d32;
+  --warning: #a8741a;
+  --danger: #c62828;
+  --info: #1565c0;
+  /* Tipos de hito */
+  --milestone-exam: #c62828;
+  --milestone-delivery: #1565c0;
+  --milestone-work: #a8741a;
+  --milestone-defense: #6a3fa0;
+  /* Asignaturas (data-subject="1".."8") */
+  --subject-1: #c0452c;
+  --subject-2: #b8861f;
+  --subject-3: #4f8a2e;
+  --subject-4: #23857b;
+  --subject-5: #2f68c0;
+  --subject-6: #6a47c0;
+  --subject-7: #b8408a;
+  --subject-8: #6b7683;
+  /* Capas */
+  --scrim: rgba(0, 0, 0, 0.35);
+  --statusbar-scrim: linear-gradient(rgba(0, 0, 0, 0.5), transparent);
+  /* Espaciado */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  /* Radios */
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 12px;
+  /* Tipografía */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fs-xs: 11px;
+  --fs-s: 13px;
+  --fs-m: 15px;
+  --fs-l: 17px;
+  --fs-xl: 22px;
+  --fs-2xl: 28px;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-bold: 700;
+  /* Dimensiones y movimiento */
+  --tabbar-height: 56px;
+  --hit-min: 44px;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-base: 220ms;
+  /* Superficies */
+  --blur-surface: 0px;
+  --shadow-elevated: none;
+}
+
+[data-theme="slate-glass"] {
+  color-scheme: dark;
+  /* Superficies y texto */
+  --bg: #1c2128;
+  --surface: #262c35;
+  --surface-elevated: #313843;
+  --text-primary: #e8ecf1;
+  --text-secondary: #a9b3c0;
+  --text-tertiary: #7a8594;
+  --border-hairline: #3f4854;
+  /* Acento y semánticos */
+  --accent: #7fb0ff;
+  --accent-contrast: #0f1318;
+  --success: #6fbf73;
+  --warning: #e0b050;
+  --danger: #e06666;
+  --info: #6fa8dc;
+  /* Tipos de hito */
+  --milestone-exam: #e06666;
+  --milestone-delivery: #6fa8dc;
+  --milestone-work: #e0b050;
+  --milestone-defense: #b48ad8;
+  /* Asignaturas (data-subject="1".."8") */
+  --subject-1: #d9694f;
+  --subject-2: #d9a441;
+  --subject-3: #7fb35a;
+  --subject-4: #4fb3a9;
+  --subject-5: #5a8fd9;
+  --subject-6: #8a6fd9;
+  --subject-7: #d96fb0;
+  --subject-8: #8f9aa6;
+  /* Capas */
+  --scrim: rgba(10, 14, 20, 0.6);
+  --statusbar-scrim: transparent;
+  /* Espaciado */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  /* Radios */
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 12px;
+  /* Tipografía */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fs-xs: 11px;
+  --fs-s: 13px;
+  --fs-m: 15px;
+  --fs-l: 17px;
+  --fs-xl: 22px;
+  --fs-2xl: 28px;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-bold: 700;
+  /* Dimensiones y movimiento */
+  --tabbar-height: 56px;
+  --hit-min: 44px;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-base: 220ms;
+  /* Superficies */
+  --blur-surface: 0px;
+  --shadow-elevated: none;
+}
+
+[data-theme="sand"] {
+  color-scheme: light;
+  /* Superficies y texto */
+  --bg: #f1ebe0;
+  --surface: #faf6ee;
+  --surface-elevated: #ffffff;
+  --text-primary: #2b2519;
+  --text-secondary: #645b49;
+  --text-tertiary: #968c78;
+  --border-hairline: #d8cfbd;
+  /* Acento y semánticos */
+  --accent: #a05a1c;
+  --accent-contrast: #ffffff;
+  --success: #3d7a3f;
+  --warning: #a8741a;
+  --danger: #b3392f;
+  --info: #2f6b9a;
+  /* Tipos de hito */
+  --milestone-exam: #b3392f;
+  --milestone-delivery: #2f6b9a;
+  --milestone-work: #a8741a;
+  --milestone-defense: #74499a;
+  /* Asignaturas (data-subject="1".."8") */
+  --subject-1: #c0452c;
+  --subject-2: #b8861f;
+  --subject-3: #4f8a2e;
+  --subject-4: #23857b;
+  --subject-5: #2f68c0;
+  --subject-6: #6a47c0;
+  --subject-7: #b8408a;
+  --subject-8: #6b7683;
+  /* Capas */
+  --scrim: rgba(40, 30, 10, 0.4);
+  --statusbar-scrim: linear-gradient(rgba(0, 0, 0, 0.5), transparent);
+  /* Espaciado */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  /* Radios */
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 12px;
+  /* Tipografía */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fs-xs: 11px;
+  --fs-s: 13px;
+  --fs-m: 15px;
+  --fs-l: 17px;
+  --fs-xl: 22px;
+  --fs-2xl: 28px;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-bold: 700;
+  /* Dimensiones y movimiento */
+  --tabbar-height: 56px;
+  --hit-min: 44px;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-base: 220ms;
+  /* Superficies */
+  --blur-surface: 0px;
+  --shadow-elevated: none;
+}
+
+[data-theme="nordic-moss"] {
+  color-scheme: dark;
+  /* Superficies y texto */
+  --bg: #161a17;
+  --surface: #1f2521;
+  --surface-elevated: #2a312c;
+  --text-primary: #e9eee9;
+  --text-secondary: #a8b4aa;
+  --text-tertiary: #78857b;
+  --border-hairline: #38413a;
+  /* Acento y semánticos */
+  --accent: #8fbf8f;
+  --accent-contrast: #0f130f;
+  --success: #7fbf7f;
+  --warning: #d6b25e;
+  --danger: #d97070;
+  --info: #78a9c9;
+  /* Tipos de hito */
+  --milestone-exam: #d97070;
+  --milestone-delivery: #78a9c9;
+  --milestone-work: #d6b25e;
+  --milestone-defense: #b394cf;
+  /* Asignaturas (data-subject="1".."8") */
+  --subject-1: #d9694f;
+  --subject-2: #d9a441;
+  --subject-3: #7fb35a;
+  --subject-4: #4fb3a9;
+  --subject-5: #5a8fd9;
+  --subject-6: #8a6fd9;
+  --subject-7: #d96fb0;
+  --subject-8: #8f9aa6;
+  /* Capas */
+  --scrim: rgba(0, 0, 0, 0.55);
+  --statusbar-scrim: transparent;
+  /* Espaciado */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  /* Radios */
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 12px;
+  /* Tipografía */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fs-xs: 11px;
+  --fs-s: 13px;
+  --fs-m: 15px;
+  --fs-l: 17px;
+  --fs-xl: 22px;
+  --fs-2xl: 28px;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-bold: 700;
+  /* Dimensiones y movimiento */
+  --tabbar-height: 56px;
+  --hit-min: 44px;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-base: 220ms;
+  /* Superficies */
+  --blur-surface: 0px;
+  --shadow-elevated: none;
+}

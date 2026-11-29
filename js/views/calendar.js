@@ -1,0 +1,91 @@
+// Vista «Calendario»: rejilla mensual (sin texto de eventos) + detalle del día seleccionado.
+
+import { dayInfo, monthGrid } from '../lib/calendar.js';
+import { now } from '../lib/clock.js';
+import { addDays, addMonths, capitalize, formatLongDate, formatMonthTitle, parseDate, startOfMonth } from '../lib/dates.js';
+import { buildDay } from '../state/day.js';
+import * as store from '../state/store.js';
+import { byId, clone, role, setData, setText, setVar, setVisible } from '../ui/dom.js';
+import { renderDayList } from '../ui/daylist.js';
+import { dayListHandlers } from './today.js';
+
+function select(date) {
+  store.setUi({ selectedDate: date, calMonth: startOfMonth(date) });
+  byId('cal-grid').querySelector(`[data-date="${date}"]`)?.focus();
+}
+
+export function initCalendar() {
+  byId('cal-prev').addEventListener('click', () => store.setUi({ calMonth: addMonths(store.state.ui.calMonth, -1) }));
+  byId('cal-next').addEventListener('click', () => store.setUi({ calMonth: addMonths(store.state.ui.calMonth, 1) }));
+  byId('cal-today').addEventListener('click', () => select(now().date));
+
+  byId('cal-grid').addEventListener('keydown', (event) => {
+    const date = event.target?.dataset?.date;
+    if (!date) return;
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    select(addDays(date, step));
+  });
+}
+
+export function renderCalendar() {
+  const n = now();
+  const ctx = { ...store.context(), gymUrl: store.state.prefs.gymUrl };
+  const { calMonth, selectedDate } = store.state.ui;
+
+  byId('cal-title').textContent = capitalize(formatMonthTitle(calMonth));
+
+  const weeks = monthGrid(calMonth);
+  const grid = byId('cal-grid');
+  setVar(grid, '--cal-weeks', weeks.length);
+
+  const rows = weeks.map((week) => {
+    const row = clone('tpl-cal-week');
+    for (const cell of week) {
+      const info = dayInfo(cell.date, ctx);
+      const day = clone('tpl-cal-day');
+      const selected = cell.date === selectedDate;
+      setData(day, {
+        date: cell.date,
+        density: info.density,
+        state: cell.date === n.date ? 'today' : null,
+        outside: !cell.inMonth,
+        holiday: info.holiday,
+      });
+      day.setAttribute('aria-selected', String(selected));
+      day.tabIndex = selected ? 0 : -1;
+      day.setAttribute('aria-label', `${formatLongDate(cell.date)}, ${info.count} ${info.count === 1 ? 'elemento' : 'elementos'}`);
+      setText(day, 'number', String(parseDate(cell.date).d));
+      const markers = role(day, 'markers');
+      markers.replaceChildren(
+        ...info.markers.map((type) => {
+          const marker = clone('tpl-marker', 'marker');
+          setData(marker, { type });
+          return marker;
+        }),
+      );
+      day.addEventListener('click', () => select(cell.date));
+      row.append(day);
+    }
+    return row;
+  });
+  grid.replaceChildren(...rows);
+
+  // Si el día seleccionado no está en este mes, el primer día de la rejilla es el punto de entrada de teclado.
+  if (!grid.querySelector('[aria-selected="true"]')) {
+    const first = grid.querySelector('[data-date]:not([data-outside])');
+    if (first) first.tabIndex = 0;
+  }
+
+  // Detalle del día seleccionado.
+  const detail = byId('cal-detail');
+  const { holiday, items } = buildDay(selectedDate, ctx, n);
+  const hasContent = items.some((i) => i.kind !== 'now');
+  setText(detail, 'title', capitalize(formatLongDate(selectedDate)));
+  setVisible(role(detail, 'holiday'), Boolean(holiday));
+  if (holiday) setText(detail, 'holiday-label', holiday.label || 'Festivo');
+  setData(detail, { state: hasContent || holiday ? 'filled' : 'empty' });
+  setVisible(role(detail, 'empty'), !hasContent && !holiday);
+  renderDayList(role(detail, 'list'), hasContent ? items : [], ctx, dayListHandlers());
+}

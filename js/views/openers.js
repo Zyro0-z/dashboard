@@ -1,0 +1,13 @@
+// Registro de funciones que abren los sheets de edición (se rellena en main.js tras iniciar los formularios).
+// Evita dependencias circulares entre vistas y formularios.
+
+export const openers = {
+  /** (milestone|null, trigger) */
+  milestone: () => {},
+  /** (subject|null, trigger) */
+  subject: () => {},
+  /** (block|null, trigger, {weekday}) */
+  block: () => {},
+  /** (exception|null, trigger, {date, blockId, kind}) */
+  exception: () => {},
+};

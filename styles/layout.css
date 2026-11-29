@@ -1,0 +1,302 @@
+/* ==========================================================================
+   LAYOUT: estructura de la app, safe areas, tab bar fija, scroll y vistas.
+   Wireframe funcional: sin color de marca ni decoración.
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--fs-m);
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+body {
+  overflow: hidden;
+  max-width: 100vw;
+}
+
+[data-numeric] {
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Estructura de la app ---------- */
+
+#app-shell {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Capa bajo la barra de estado (iOS pinta texto blanco con black-translucent). */
+#statusbar-scrim {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top);
+  background: var(--statusbar-scrim);
+  pointer-events: none;
+  z-index: 40;
+}
+
+#app {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding:
+    calc(env(safe-area-inset-top) + var(--space-4))
+    calc(env(safe-area-inset-right) + var(--space-4))
+    calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-8) + var(--space-6))
+    calc(env(safe-area-inset-left) + var(--space-4));
+}
+
+body[data-scroll-lock] #app {
+  overflow: hidden;
+}
+
+/* ---------- Vistas ---------- */
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.view-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* ---------- Tab bar fija ---------- */
+
+#tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  height: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--surface);
+  border-top: 1px solid var(--border-hairline);
+}
+
+#tabbar [role="tab"] {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--hit-min);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--text-tertiary);
+  font: inherit;
+  font-size: var(--fs-xs);
+}
+
+#tabbar [role="tab"][aria-selected="true"] {
+  color: var(--accent);
+}
+
+/* ---------- Botón flotante + (Quick Add) ---------- */
+
+#fab-add {
+  position: fixed;
+  right: calc(env(safe-area-inset-right) + var(--space-4));
+  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-4));
+  z-index: 15;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-hairline);
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+/* ---------- Chips globales ---------- */
+
+#sim-clock {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + var(--space-1));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-l);
+  background: var(--surface-elevated);
+  font-size: var(--fs-xs);
+  pointer-events: none;
+}
+
+#update-banner {
+  position: fixed;
+  left: var(--space-4);
+  right: var(--space-4);
+  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-2));
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-m);
+  background: var(--surface-elevated);
+}
+
+#update-banner [data-role="text"] {
+  flex: 1;
+}
+
+/* ---------- Sheets y scrim ---------- */
+
+#scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--scrim);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+#scrim[data-state="open"] {
+  opacity: 1;
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+  overflow: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--surface-elevated);
+  border-top: 1px solid var(--border-hairline);
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+  transform: translateY(100%);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.sheet[data-state="open"] {
+  transform: translateY(0);
+}
+
+/* El sheet de confirmación va por encima de los demás. */
+#sheet-confirm {
+  z-index: 70;
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sheet-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+/* ---------- Toast ---------- */
+
+#toast {
+  position: fixed;
+  left: var(--space-4);
+  right: var(--space-4);
+  top: calc(env(safe-area-inset-top) + var(--space-6));
+  z-index: 80;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-m);
+  background: var(--surface-elevated);
+  opacity: 0;
+  transform: translateY(-8px);
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+  pointer-events: none;
+}
+
+#toast[data-state="open"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+#toast[data-kind="error"] {
+  border-color: var(--danger);
+}

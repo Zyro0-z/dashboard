@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="es" data-theme="obsidian">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Panel personal</title>
+
+  <!-- PWA iOS (el meta de la barra de estado se lee al INSTALAR; cambiarlo exige reinstalar la PWA) -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Panel">
+  <meta name="theme-color" content="#000000">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./assets/icons/icon-180.png">
+  <link rel="icon" type="image/png" href="./assets/icons/icon-192.png">
+
+  <link rel="stylesheet" href="./styles/tokens.css">
+  <link rel="stylesheet" href="./styles/layout.css">
+  <link rel="stylesheet" href="./styles/components.css">
+
+  <!-- Aplica el tema guardado antes del primer pintado (evita parpadeo). Valida después main.js. -->
+  <script>
+    try {
+      var t = localStorage.getItem('dashboard.theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
+  </script>
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+<div id="app-shell">
+
+  <!-- Capa para la legibilidad del texto blanco de la barra de estado (black-translucent). Estilo: --statusbar-scrim -->
+  <div id="statusbar-scrim" aria-hidden="true"></div>
+
+  <!-- Chip de reloj simulado (?now=). Oculto salvo simulación. -->
+  <div id="sim-clock" data-state="simulated" role="status" hidden>
+    <span data-icon="clock"></span>
+    <span data-role="label">Reloj simulado</span>
+    <span data-role="value" data-numeric></span>
+  </div>
+
+  <!-- Aviso de nueva versión (lo muestra el JS cuando el Service Worker detecta cambios) -->
+  <div id="update-banner" role="status" hidden>
+    <span data-icon="refresh"></span>
+    <span data-role="text">Hay una versión nueva disponible.</span>
+    <button type="button" data-role="reload">Recargar</button>
+  </div>
+
+  <main id="app" data-view="today">
+
+    <!-- ======================= HOY ======================= -->
+    <section id="panel-today" class="view" role="tabpanel" aria-labelledby="tab-today">
+      <header class="view-header">
+        <h1 id="today-title">Hoy</h1>
+        <p id="today-date" data-numeric></p>
+      </header>
+
+      <div id="today-holiday" class="notice" data-state="holiday" hidden>
+        <span data-icon="holiday"></span>
+        <span data-role="label"></span>
+      </div>
+
+      <section id="alert-banner" class="notice" data-state="today" hidden aria-live="polite">
+        <span data-icon="alert"></span>
+        <p data-role="text"></p>
+        <button type="button" class="btn" data-role="go">Ver entregas</button>
+      </section>
+
+      <section id="next-card" class="card" data-state="empty" data-kind="none" aria-label="Siguiente actividad">
+        <span data-slot="accent" aria-hidden="true"></span>
+        <p data-role="label">Siguiente actividad</p>
+        <span data-role="icon" data-icon=""></span>
+        <h2 data-role="title"></h2>
+        <p data-role="meta" data-numeric></p>
+        <p data-role="countdown" data-numeric></p>
+        <p data-role="empty-text">No hay actividades próximas.</p>
+      </section>
+
+      <section class="section" aria-labelledby="timeline-title">
+        <h2 id="timeline-title">Agenda de hoy</h2>
+        <ol id="timeline" class="timeline"></ol>
+        <div id="today-empty" class="empty" data-state="empty" hidden>
+          <span data-icon="empty-today"></span>
+          <p>No hay nada programado para hoy.</p>
+        </div>
+      </section>
+    </section>
+
+    <!-- ======================= CALENDARIO ======================= -->
+    <section id="panel-calendar" class="view" role="tabpanel" aria-labelledby="tab-calendar" hidden>
+      <header class="view-header">
+        <h1>Calendario</h1>
+      </header>
+
+      <div class="month-nav">
+        <button type="button" id="cal-prev" class="icon-btn" aria-label="Mes anterior"><span data-icon="chevron-left"></span></button>
+        <h2 id="cal-title" aria-live="polite"></h2>
+        <button type="button" id="cal-next" class="icon-btn" aria-label="Mes siguiente"><span data-icon="chevron-right"></span></button>
+        <button type="button" id="cal-today" class="btn">Hoy</button>
+      </div>
+
+      <div id="cal-weekdays" class="cal-weekdays" aria-hidden="true">
+        <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+      </div>
+      <div id="cal-grid" class="cal-grid" role="grid" aria-labelledby="cal-title"></div>
+
+      <section id="cal-detail" class="section" data-state="empty" aria-live="polite">
+        <h2 data-role="title" data-numeric></h2>
+        <div data-role="holiday" class="notice" data-state="holiday" hidden>
+          <span data-icon="holiday"></span>
+          <span data-role="holiday-label"></span>
+        </div>
+        <ol data-role="list" class="timeline"></ol>
+        <div data-role="empty" class="empty" data-state="empty" hidden>
+          <span data-icon="empty-calendar"></span>
+          <p>No hay nada programado este día.</p>
+        </div>
+      </section>
+    </section>
+
+    <!-- ======================= ENTREGAS (RADAR) ======================= -->
+    <section id="panel-radar" class="view" role="tabpanel" aria-labelledby="tab-radar" hidden>
+      <header class="view-header">
+        <h1>Entregas</h1>
+      </header>
+
+      <section id="radar-filters" class="filters" aria-label="Filtros">
+        <div id="radar-filters-type" class="chips" role="group" aria-label="Filtrar por tipo"></div>
+        <div id="radar-filters-subject" class="chips" role="group" aria-label="Filtrar por asignatura"></div>
+      </section>
+
+      <ol id="radar-list" class="list"></ol>
+      <div id="radar-empty" class="empty" data-state="empty" hidden>
+        <span data-icon="empty-radar"></span>
+        <p data-role="text">No hay entregas pendientes.</p>
+      </div>
+
+      <section id="grades-section" class="section" data-state="closed">
+        <h2>
+          <button type="button" id="grades-toggle" class="disclosure" aria-expanded="false" aria-controls="grades-panel">
+            <span data-icon="grade"></span>
+            <span>Notas por asignatura</span>
+            <span data-icon="chevron-down"></span>
+          </button>
+        </h2>
+        <div id="grades-panel" hidden>
+          <div id="grades-list"></div>
+          <div id="grades-empty" class="empty" data-state="empty" hidden>
+            <span data-icon="grade"></span>
+            <p>Añade hitos con peso para ver las notas.</p>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ======================= AJUSTES ======================= -->
+    <section id="panel-settings" class="view" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <header class="view-header">
+        <h1>Ajustes</h1>
+      </header>
+
+      <section class="section" aria-labelledby="set-term-title">
+        <h2 id="set-term-title">Cuatrimestre activo</h2>
+        <div id="term-options" class="chips" role="group" aria-label="Cuatrimestre activo">
+          <button type="button" class="chip" data-role="chip" data-group="term" data-value="Q1" aria-pressed="false">Cuatrimestre 1</button>
+          <button type="button" class="chip" data-role="chip" data-group="term" data-value="Q2" aria-pressed="false">Cuatrimestre 2</button>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="set-subjects-title">
+        <h2 id="set-subjects-title">Asignaturas</h2>
+        <ul id="subjects-list" class="list"></ul>
+        <div id="subjects-empty" class="empty" data-state="empty" hidden>
+          <span data-icon="subject"></span>
+          <p>No hay asignaturas en este cuatrimestre.</p>
+        </div>
+        <button type="button" id="btn-add-subject" class="btn"><span data-icon="add"></span><span>Añadir asignatura</span></button>
+      </section>
+
+      <section class="section" aria-labelledby="set-schedule-title">
+        <h2 id="set-schedule-title">Horario semanal</h2>
+        <div id="schedule-editor"></div>
+        <button type="button" id="btn-add-block" class="btn"><span data-icon="add"></span><span>Añadir bloque</span></button>
+      </section>
+
+      <section class="section" aria-labelledby="set-exceptions-title">
+        <h2 id="set-exceptions-title">Excepciones y festivos</h2>
+        <ul id="exceptions-list" class="list"></ul>
+        <div id="exceptions-empty" class="empty" data-state="empty" hidden>
+          <span data-icon="holiday"></span>
+          <p>No hay excepciones ni festivos.</p>
+        </div>
+        <button type="button" id="btn-add-exception" class="btn"><span data-icon="add"></span><span>Añadir excepción</span></button>
+      </section>
+
+      <section class="section" aria-labelledby="set-gym-title">
+        <h2 id="set-gym-title">Gimnasio</h2>
+        <ul id="gym-routine" class="list"></ul>
+        <label class="field">
+          <span class="field-label">URL de la app de gimnasio</span>
+          <input id="gym-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…">
+        </label>
+        <p id="gym-url-hint" data-state="unset">Sin URL configurada: el botón «Abrir Gym App» queda desactivado.</p>
+      </section>
+
+      <section class="section" aria-labelledby="set-theme-title">
+        <h2 id="set-theme-title">Tema</h2>
+        <div id="theme-options" class="chips" role="group" aria-label="Tema">
+          <button type="button" class="chip" data-role="chip" data-group="theme" data-value="obsidian" aria-pressed="false">Obsidian</button>
+          <button type="button" class="chip" data-role="chip" data-group="theme" data-value="paper" aria-pressed="false">Paper</button>
+          <button type="button" class="chip" data-role="chip" data-group="theme" data-value="slate-glass" aria-pressed="false">Slate Glass</button>
+          <button type="button" class="chip" data-role="chip" data-group="theme" data-value="sand" aria-pressed="false">Sand</button>
+          <button type="button" class="chip" data-role="chip" data-group="theme" data-value="nordic-moss" aria-pressed="false">Nordic Moss</button>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="set-targets-title">
+        <h2 id="set-targets-title">Objetivos de nota</h2>
+        <p>Además del aprobado (5), la calculadora muestra dos objetivos configurables.</p>
+        <div class="field-row">
+          <label class="field">
+            <span class="field-label">Objetivo A</span>
+            <input id="target-a" type="text" inputmode="decimal" autocomplete="off">
+          </label>
+          <label class="field">
+            <span class="field-label">Objetivo B</span>
+            <input id="target-b" type="text" inputmode="decimal" autocomplete="off">
+          </label>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="set-data-title">
+        <h2 id="set-data-title">Datos</h2>
+        <div class="stack">
+          <button type="button" id="btn-export-ics" class="btn"><span data-icon="download"></span><span>Exportar hitos a .ics</span></button>
+          <button type="button" id="btn-export-backup" class="btn"><span data-icon="download"></span><span>Exportar backup JSON</span></button>
+          <button type="button" id="btn-import-backup" class="btn"><span data-icon="upload"></span><span>Importar backup JSON</span></button>
+          <input id="input-import-file" type="file" accept="application/json,.json" hidden>
+          <button type="button" id="btn-seed" class="btn"><span data-icon="sample-data"></span><span>Cargar datos de ejemplo</span></button>
+          <button type="button" id="btn-clear" class="btn btn-danger"><span data-icon="trash"></span><span>Vaciar datos</span></button>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- Barra de pestañas -->
+  <nav id="tabbar" role="tablist" aria-label="Secciones">
+    <button type="button" role="tab" id="tab-today" data-role="tab" data-tab="today" aria-selected="true" aria-controls="panel-today">
+      <span data-icon="tab-today"></span><span data-role="label">Hoy</span>
+    </button>
+    <button type="button" role="tab" id="tab-calendar" data-role="tab" data-tab="calendar" aria-selected="false" aria-controls="panel-calendar" tabindex="-1">
+      <span data-icon="tab-calendar"></span><span data-role="label">Calendario</span>
+    </button>
+    <button type="button" role="tab" id="tab-radar" data-role="tab" data-tab="radar" aria-selected="false" aria-controls="panel-radar" tabindex="-1">
+      <span data-icon="tab-radar"></span><span data-role="label">Entregas</span>
+    </button>
+    <button type="button" role="tab" id="tab-settings" data-role="tab" data-tab="settings" aria-selected="false" aria-controls="panel-settings" tabindex="-1">
+      <span data-icon="tab-settings"></span><span data-role="label">Ajustes</span>
+    </button>
+  </nav>
+
+  <button type="button" id="fab-add" aria-label="Nueva entrega"><span data-icon="add"></span></button>
+</div>
+
+<!-- ======================= SHEETS ======================= -->
+<div id="scrim" data-state="closed" hidden></div>
+
+<!-- Quick Add -->
+<section id="sheet-quickadd" class="sheet" role="dialog" aria-modal="true" aria-labelledby="quickadd-title" data-state="closed" hidden>
+  <span data-slot="grabber" aria-hidden="true"></span>
+  <header class="sheet-header">
+    <h2 id="quickadd-title">Nueva entrega</h2>
+    <button type="button" class="icon-btn" data-role="close" aria-label="Cerrar"><span data-icon="close"></span></button>
+  </header>
+  <form id="form-quickadd" class="sheet-body" novalidate>
+    <div class="field">
+      <span class="field-label" id="qa-type-label">Tipo</span>
+      <div class="chips" role="group" aria-labelledby="qa-type-label">
+        <button type="button" class="chip" data-role="chip" data-group="type" data-value="exam" aria-pressed="false"><span data-icon="exam"></span><span>Examen</span></button>
+        <button type="button" class="chip" data-role="chip" data-group="type" data-value="delivery" aria-pressed="true"><span data-icon="delivery"></span><span>Entrega</span></button>
+        <button type="button" class="chip" data-role="chip" data-group="type" data-value="work" aria-pressed="false"><span data-icon="work"></span><span>Trabajo</span></button>
+        <button type="button" class="chip" data-role="chip" data-group="type" data-value="defense" aria-pressed="false"><span data-icon="defense"></span><span>Defensa</span></button>
+      </div>
+    </div>
+    <div class="field">
+      <span class="field-label" id="qa-date-label">Fecha</span>
+      <div class="chips" role="group" aria-labelledby="qa-date-label">
+        <button type="button" class="chip" data-role="chip" data-group="shortcut" data-value="tomorrow" aria-pressed="true">Mañana</button>
+        <button type="button" class="chip" data-role="chip" data-group="shortcut" data-value="next-monday" aria-pressed="false">Próximo lunes</button>
+        <button type="button" class="chip" data-role="chip" data-group="shortcut" data-value="week" aria-pressed="false">En 1 semana</button>
+      </div>
+      <input type="date" name="date" aria-labelledby="qa-date-label" required>
+    </div>
+    <label class="field">
+      <span class="field-label">Asignatura</span>
+      <select name="subjectId"></select>
+    </label>
+    <label class="field">
+      <span class="field-label">Título</span>
+      <input type="text" name="title" maxlength="120" autocomplete="off" enterkeyhint="done" data-autofocus>
+    </label>
+    <p data-role="error" role="alert" hidden></p>
+    <div class="sheet-actions">
+      <button type="submit" class="btn btn-primary" data-role="submit">Crear</button>
+    </div>
+  </form>
+</section>
+
+<!-- Editar hito -->
+<section id="sheet-milestone" class="sheet" role="dialog" aria-modal="true" aria-labelledby="milestone-title" data-state="closed" hidden>
+  <span data-slot="grabber" aria-hidden="true"></span>
+  <header class="sheet-header">
+    <h2 id="milestone-title">Editar hito</h2>
+    <button type="button" class="icon-btn" data-role="close" aria-label="Cerrar"><span data-icon="close"></span></button>
+  </header>
+  <form id="form-milestone" class="sheet-body" novalidate>
+    <label class="field">
+      <span class="field-label">Título</span>
+      <input type="text" name="title" maxlength="120" autocomplete="off">
+    </label>
+    <div class="field">
+      <span class="field-label" id="ms-type-label">Tipo</span>
+      <div class="chips" role="group" aria-labelledby="ms-type-label">
+        <button type="button" class="chip" data-role="chip" data-group="type" data-value="exam" aria-pressed="false"><span data-icon="exam"></span><span>Examen</span></button>
+        <button type="button" class="chip" data-role="chip" data-group="type" data-value="delivery" aria-pressed="false"><span data-icon="delivery"></span><span>Entrega</span></button>
+        <button type="button" class="chip" data-role="chip" data-group="type" data-value="work" aria-pressed="false"><span data-icon="work"></span><span>Trabajo</span></button>
+        <button type="button" class="chip" data-role="chip" data-group="type" data-value="defense" aria-pressed="false"><span data-icon="defense"></span><span>Defensa</span></button>
+      </div>
+    </div>
+    <label class="field">
+      <span class="field-label">Asignatura</span>
+      <select name="subjectId"></select>
+    </label>
+    <div class="field-row">
+      <label class="field">
+        <span class="field-label">Fecha</span>
+        <input type="date" name="date" required>
+      </label>
+      <label class="field">
+        <span class="field-label">Hora (opcional)</span>
+        <input type="time" name="time">
+      </label>
+    </div>
+    <button type="button" class="btn" data-role="clear-time">Quitar hora</button>
+    <div class="field">
+      <span class="field-label" id="ms-status-label">Estado</span>
+      <div class="chips" role="group" aria-labelledby="ms-status-label">
+        <button type="button" class="chip" data-role="chip" data-group="status" data-value="pending" aria-pressed="false"><span data-icon="status-pending"></span><span>Pendiente</span></button>
+        <button type="button" class="chip" data-role="chip" data-group="status" data-value="progress" aria-pressed="false"><span data-icon="status-progress"></span><span>En progreso</span></button>
+        <button type="button" class="chip" data-role="chip" data-group="status" data-value="done" aria-pressed="false"><span data-icon="status-done"></span><span>Entregado</span></button>
+      </div>
+    </div>
+    <div class="field-row">
+      <label class="field">
+        <span class="field-label">Peso en la nota (%)</span>
+        <input type="text" name="weight" inputmode="decimal" autocomplete="off">
+      </label>
+      <label class="field">
+        <span class="field-label">Calificación (0–10)</span>
+        <input type="text" name="grade" inputmode="decimal" autocomplete="off">
+      </label>
+    </div>
+    <div class="field">
+      <span class="field-label" id="ms-check-label">Subtareas</span>
+      <ul data-role="checklist" class="list" aria-labelledby="ms-check-label"></ul>
+      <div class="field-row">
+        <input type="text" data-role="checklist-new" maxlength="120" autocomplete="off" enterkeyhint="done" aria-label="Nueva subtarea">
+        <button type="button" class="btn" data-role="checklist-add"><span data-icon="add"></span><span>Añadir</span></button>
+      </div>
+    </div>
+    <p data-role="error" role="alert" hidden></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-danger" data-role="delete"><span data-icon="trash"></span><span>Eliminar</span></button>
+      <button type="submit" class="btn btn-primary" data-role="submit">Guardar</button>
+    </div>
+  </form>
+</section>
+
+<!-- Asignatura -->
+<section id="sheet-subject" class="sheet" role="dialog" aria-modal="true" aria-labelledby="subject-title" data-state="closed" hidden>
+  <span data-slot="grabber" aria-hidden="true"></span>
+  <header class="sheet-header">
+    <h2 id="subject-title">Asignatura</h2>
+    <button type="button" class="icon-btn" data-role="close" aria-label="Cerrar"><span data-icon="close"></span></button>
+  </header>
+  <form id="form-subject" class="sheet-body" novalidate>
+    <label class="field">
+      <span class="field-label">Nombre</span>
+      <input type="text" name="name" maxlength="80" autocomplete="off">
+    </label>
+    <label class="field">
+      <span class="field-label">Siglas</span>
+      <input type="text" name="code" maxlength="10" autocomplete="off" autocapitalize="characters">
+    </label>
+    <div class="field">
+      <span class="field-label" id="sub-color-label">Color</span>
+      <div class="chips" role="group" aria-labelledby="sub-color-label">
+        <button type="button" class="chip" data-role="chip" data-group="color" data-value="1" data-subject="1" aria-pressed="false" aria-label="Color 1"><span data-slot="swatch" aria-hidden="true"></span><span>1</span></button>
+        <button type="button" class="chip" data-role="chip" data-group="color" data-value="2" data-subject="2" aria-pressed="false" aria-label="Color 2"><span data-slot="swatch" aria-hidden="true"></span><span>2</span></button>
+        <button type="button" class="chip" data-role="chip" data-group="color" data-value="3" data-subject="3" aria-pressed="false" aria-label="Color 3"><span data-slot="swatch" aria-hidden="true"></span><span>3</span></button>
+        <button type="button" class="chip" data-role="chip" data-group="color" data-value="4" data-subject="4" aria-pressed="false" aria-label="Color 4"><span data-slot="swatch" aria-hidden="true"></span><span>4</span></button>
+        <button type="button" class="chip" data-role="chip" data-group="color" data-value="5" data-subject="5" aria-pressed="false" aria-label="Color 5"><span data-slot="swatch" aria-hidden="true"></span><span>5</span></button>
+        <button type="button" class="chip" data-role="chip" data-group="color" data-value="6" data-subject="6" aria-pressed="false" aria-label="Color 6"><span data-slot="swatch" aria-hidden="true"></span><span>6</span></button>
+        <button type="button" class="chip" data-role="chip" data-group="color" data-value="7" data-subject="7" aria-pressed="false" aria-label="Color 7"><span data-slot="swatch" aria-hidden="true"></span><span>7</span></button>
+        <button type="button" class="chip" data-role="chip" data-group="color" data-value="8" data-subject="8" aria-pressed="false" aria-label="Color 8"><span data-slot="swatch" aria-hidden="true"></span><span>8</span></button>
+      </div>
+    </div>
+    <div class="field">
+      <span class="field-label" id="sub-term-label">Cuatrimestre</span>
+      <div class="chips" role="group" aria-labelledby="sub-term-label">
+        <button type="button" class="chip" data-role="chip" data-group="term" data-value="Q1" aria-pressed="false">Cuatrimestre 1</button>
+        <button type="button" class="chip" data-role="chip" data-group="term" data-value="Q2" aria-pressed="false">Cuatrimestre 2</button>
+      </div>
+    </div>
+    <label class="field">
+      <span class="field-label">Profesor (opcional)</span>
+      <input type="text" name="teacher" maxlength="80" autocomplete="off">
+    </label>
+    <label class="field">
+      <span class="field-label">Notas (opcional)</span>
+      <textarea name="notes" rows="3" maxlength="500"></textarea>
+    </label>
+    <p data-role="error" role="alert" hidden></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-danger" data-role="delete"><span data-icon="trash"></span><span>Eliminar</span></button>
+      <button type="submit" class="btn btn-primary" data-role="submit">Guardar</button>
+    </div>
+  </form>
+</section>
+
+<!-- Bloque de horario -->
+<section id="sheet-block" class="sheet" role="dialog" aria-modal="true" aria-labelledby="block-title" data-state="closed" hidden>
+  <span data-slot="grabber" aria-hidden="true"></span>
+  <header class="sheet-header">
+    <h2 id="block-title">Bloque de horario</h2>
+    <button type="button" class="icon-btn" data-role="close" aria-label="Cerrar"><span data-icon="close"></span></button>
+  </header>
+  <form id="form-block" class="sheet-body" novalidate>
+    <label class="field">
+      <span class="field-label">Asignatura</span>
+      <select name="subjectId"></select>
+    </label>
+    <label class="field">
+      <span class="field-label">Día de la semana</span>
+      <select name="weekday"></select>
+    </label>
+    <div class="field-row">
+      <label class="field">
+        <span class="field-label">Inicio</span>
+        <input type="time" name="start">
+      </label>
+      <label class="field">
+        <span class="field-label">Fin</span>
+        <input type="time" name="end">
+      </label>
+    </div>
+    <label class="field">
+      <span class="field-label">Aula</span>
+      <input type="text" name="room" maxlength="40" autocomplete="off">
+    </label>
+    <div class="field">
+      <span class="field-label" id="blk-type-label">Tipo</span>
+      <div class="chips" role="group" aria-labelledby="blk-type-label">
+        <button type="button" class="chip" data-role="chip" data-group="type" data-value="theory" aria-pressed="false"><span data-icon="type-theory"></span><span>Teoría</span></button>
+        <button type="button" class="chip" data-role="chip" data-group="type" data-value="practice" aria-pressed="false"><span data-icon="type-practice"></span><span>Prácticas</span></button>
+        <button type="button" class="chip" data-role="chip" data-group="type" data-value="lab" aria-pressed="false"><span data-icon="type-lab"></span><span>Laboratorio</span></button>
+      </div>
+    </div>
+    <p data-role="error" role="alert" hidden></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-danger" data-role="delete"><span data-icon="trash"></span><span>Eliminar</span></button>
+      <button type="submit" class="btn btn-primary" data-role="submit">Guardar</button>
+    </div>
+  </form>
+</section>
+
+<!-- Excepción por fecha -->
+<section id="sheet-exception" class="sheet" role="dialog" aria-modal="true" aria-labelledby="exception-title" data-state="closed" hidden>
+  <span data-slot="grabber" aria-hidden="true"></span>
+  <header class="sheet-header">
+    <h2 id="exception-title">Excepción</h2>
+    <button type="button" class="icon-btn" data-role="close" aria-label="Cerrar"><span data-icon="close"></span></button>
+  </header>
+  <form id="form-exception" class="sheet-body" novalidate>
+    <div class="field">
+      <span class="field-label" id="exc-kind-label">Tipo</span>
+      <div class="chips" role="group" aria-labelledby="exc-kind-label">
+        <button type="button" class="chip" data-role="chip" data-group="kind" data-value="cancel" aria-pressed="false"><span data-icon="cancelled"></span><span>Cancelar clase</span></button>
+        <button type="button" class="chip" data-role="chip" data-group="kind" data-value="move" aria-pressed="false"><span data-icon="moved"></span><span>Cambiar clase</span></button>
+        <button type="button" class="chip" data-role="chip" data-group="kind" data-value="holiday" aria-pressed="false"><span data-icon="holiday"></span><span>Festivo</span></button>
+      </div>
+    </div>
+    <label class="field">
+      <span class="field-label">Fecha</span>
+      <input type="date" name="date" required>
+    </label>
+    <label class="field" data-role="block-field">
+      <span class="field-label">Clase afectada</span>
+      <select name="blockId"></select>
+    </label>
+    <div data-role="move-fields">
+      <label class="field">
+        <span class="field-label">Aula nueva</span>
+        <input type="text" name="room" maxlength="40" autocomplete="off">
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span class="field-label">Inicio nuevo</span>
+          <input type="time" name="start">
+        </label>
+        <label class="field">
+          <span class="field-label">Fin nuevo</span>
+          <input type="time" name="end">
+        </label>
+      </div>
+    </div>
+    <label class="field" data-role="label-field">
+      <span class="field-label">Nombre del festivo (opcional)</span>
+      <input type="text" name="label" maxlength="60" autocomplete="off">
+    </label>
+    <p data-role="error" role="alert" hidden></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-danger" data-role="delete"><span data-icon="trash"></span><span>Eliminar</span></button>
+      <button type="submit" class="btn btn-primary" data-role="submit">Guardar</button>
+    </div>
+  </form>
+</section>
+
+<!-- Confirmación (data-variant: default | danger | alert) -->
+<section id="sheet-confirm" class="sheet" role="dialog" aria-modal="true" aria-labelledby="confirm-title" data-state="closed" data-variant="default" hidden>
+  <span data-slot="grabber" aria-hidden="true"></span>
+  <header class="sheet-header">
+    <h2 id="confirm-title" data-role="title"></h2>
+    <button type="button" class="icon-btn" data-role="close" aria-label="Cerrar"><span data-icon="close"></span></button>
+  </header>
+  <div class="sheet-body">
+    <p data-role="message"></p>
+    <ul data-role="details" hidden></ul>
+    <div class="sheet-actions">
+      <button type="button" class="btn" data-role="cancel">Cancelar</button>
+      <button type="button" class="btn btn-primary" data-role="confirm">Confirmar</button>
+    </div>
+  </div>
+</section>
+
+<!-- Aviso breve -->
+<div id="toast" role="status" aria-live="polite" data-state="closed" data-kind="info" hidden>
+  <span data-role="text"></span>
+</div>
+
+<!-- ======================= PLANTILLAS ======================= -->
+<!-- Cada plantilla tiene UN elemento raíz con data-role="root" (salvo tpl-marker: data-role="marker"). -->
+
+<!-- Elemento del timeline (clase o hito). data-kind: class|milestone · data-state: past|current|upcoming|cancelled|moved|holiday|done -->
+<template id="tpl-timeline-item">
+  <li data-role="root" data-kind="" data-state="" data-phase="">
+    <span data-slot="rail" aria-hidden="true"></span>
+    <span data-slot="accent" aria-hidden="true"></span>
+    <button type="button" data-role="open">
+      <span data-role="icon" data-icon=""></span>
+      <span data-role="start" data-numeric></span>
+      <span data-role="end" data-numeric></span>
+      <span data-role="allday" hidden>Todo el día</span>
+      <span data-role="title"></span>
+      <span data-role="subject"></span>
+      <span data-role="type"></span>
+      <span data-role="room"></span>
+      <span data-role="badge"></span>
+      <span data-role="original" data-numeric hidden></span>
+    </button>
+  </li>
+</template>
+
+<!-- Bloque de gimnasio (timeline de Hoy y detalle del Calendario) -->
+<template id="tpl-gym-block">
+  <li data-role="root" data-kind="gym" data-state="" data-phase="">
+    <span data-slot="rail" aria-hidden="true"></span>
+    <span data-slot="accent" aria-hidden="true"></span>
+    <span data-role="icon" data-icon="gym"></span>
+    <span data-role="start" data-numeric></span>
+    <span data-role="title"></span>
+    <span data-role="badge" hidden>Completado</span>
+    <button type="button" data-role="toggle" aria-pressed="false">
+      <span data-icon="check"></span>
+      <span data-role="toggle-label">Marcar completado</span>
+    </button>
+    <a data-role="open-app" data-state="unset" aria-disabled="true" role="link" target="_blank" rel="noopener">
+      <span data-icon="external-link"></span>
+      <span>Abrir Gym App</span>
+    </a>
+  </li>
+</template>
+
+<!-- Marcador de hora actual (insertado en su posición cronológica) -->
+<template id="tpl-now">
+  <li data-role="root" role="separator" aria-label="Ahora">
+    <span data-slot="line" aria-hidden="true"></span>
+    <span data-role="time" data-numeric></span>
+  </li>
+</template>
+
+<!-- Calendario -->
+<template id="tpl-cal-week">
+  <div data-role="root" role="row"></div>
+</template>
+<template id="tpl-cal-day">
+  <button type="button" data-role="root" role="gridcell" aria-selected="false" data-date="" data-density="0">
+    <span data-role="number" data-numeric></span>
+    <span data-role="markers" aria-hidden="true"></span>
+  </button>
+</template>
+<template id="tpl-marker">
+  <span data-role="marker" data-type="" aria-hidden="true"></span>
+</template>
+
+<!-- Fila del Radar -->
+<template id="tpl-milestone-row">
+  <li data-role="root" data-urgency="" data-type="" data-status="" data-subject="">
+    <span data-slot="accent" aria-hidden="true"></span>
+    <button type="button" data-role="open">
+      <span data-role="icon" data-icon=""></span>
+      <span data-role="title"></span>
+      <span data-role="subject"></span>
+      <span data-role="type"></span>
+      <span data-role="date" data-numeric></span>
+      <span data-role="time" data-numeric hidden></span>
+      <span data-role="countdown" data-numeric></span>
+      <span data-role="weight" data-numeric hidden></span>
+      <span data-role="grade" data-numeric hidden></span>
+      <span data-role="progress" data-numeric hidden></span>
+    </button>
+    <button type="button" data-role="status-btn">
+      <span data-role="status-icon" data-icon=""></span>
+      <span data-role="status-label"></span>
+    </button>
+  </li>
+</template>
+
+<!-- Chip de filtro -->
+<template id="tpl-chip">
+  <button type="button" data-role="root" class="chip" aria-pressed="false" data-value="">
+    <span data-role="icon" data-icon=""></span>
+    <span data-role="label"></span>
+  </button>
+</template>
+
+<!-- Calculadora de notas -->
+<template id="tpl-grade-card">
+  <article data-role="root" class="card" data-subject="" data-state="ok" data-plan="complete">
+    <span data-slot="accent" aria-hidden="true"></span>
+    <header>
+      <h3 data-role="title"></h3>
+      <span data-role="code"></span>
+    </header>
+    <p><span>Nota acumulada</span> <span data-role="accumulated" data-numeric></span></p>
+    <div data-role="bar" data-slot="bar" aria-hidden="true"></div>
+    <p><span>Peso evaluado</span> <span data-role="graded" data-numeric></span></p>
+    <p><span>Peso restante</span> <span data-role="remaining" data-numeric></span></p>
+    <p data-role="message" hidden></p>
+    <ul data-role="targets"></ul>
+  </article>
+</template>
+<template id="tpl-grade-target">
+  <li data-role="root" data-target="" data-state="">
+    <span data-role="label"></span>
+    <span data-role="value" data-numeric></span>
+  </li>
+</template>
+
+<!-- Ajustes -->
+<template id="tpl-subject-row">
+  <li data-role="root" data-subject="" data-term="">
+    <button type="button" data-role="open">
+      <span data-slot="swatch" aria-hidden="true"></span>
+      <span data-role="name"></span>
+      <span data-role="code"></span>
+      <span data-role="term"></span>
+      <span data-role="teacher"></span>
+      <span data-icon="edit"></span>
+    </button>
+  </li>
+</template>
+
+<template id="tpl-schedule-day">
+  <section data-role="root" data-weekday="" data-state="">
+    <h3 data-role="title"></h3>
+    <ul data-role="list" class="list"></ul>
+    <p data-role="empty">Sin clases.</p>
+  </section>
+</template>
+
+<template id="tpl-block-row">
+  <li data-role="root" data-subject="" data-type="">
+    <button type="button" data-role="open">
+      <span data-slot="swatch" aria-hidden="true"></span>
+      <span data-role="start" data-numeric></span>
+      <span data-role="end" data-numeric></span>
+      <span data-role="title"></span>
+      <span data-role="type"></span>
+      <span data-role="room"></span>
+      <span data-icon="edit"></span>
+    </button>
+  </li>
+</template>
+
+<template id="tpl-exception-row">
+  <li data-role="root" data-kind="">
+    <button type="button" data-role="open">
+      <span data-role="icon" data-icon=""></span>
+      <span data-role="date" data-numeric></span>
+      <span data-role="kind"></span>
+      <span data-role="detail"></span>
+      <span data-icon="edit"></span>
+    </button>
+  </li>
+</template>
+
+<template id="tpl-gym-day">
+  <li data-role="root" data-weekday="" data-state="">
+    <span data-role="day"></span>
+    <input type="text" data-role="name" maxlength="40" autocomplete="off" placeholder="Sesión">
+    <input type="time" data-role="time">
+    <label>
+      <input type="checkbox" data-role="rest">
+      <span>Descanso</span>
+    </label>
+  </li>
+</template>
+
+<template id="tpl-checklist-edit-item">
+  <li data-role="root" data-state="todo">
+    <input type="checkbox" data-role="toggle" aria-label="Completada">
+    <input type="text" data-role="text" maxlength="120" autocomplete="off" aria-label="Subtarea">
+    <button type="button" class="icon-btn" data-role="remove" aria-label="Quitar subtarea"><span data-icon="trash"></span></button>
+  </li>
+</template>
+
+</body>
+</html>
