@@ -77,6 +77,7 @@ token y los datos de esta app. Mitigaciones, de menor a mayor coste:
 ```bash
 python3 -m http.server 8000
 node --test
+npm run coverage
 ```
 
 Abre `http://localhost:8000/`. Parámetros de vista previa: `?now=YYYY-MM-DDTHH:mm` congela el reloj que se ve (los
@@ -89,4 +90,6 @@ sincronización sin tocar la red.
   `js/views/` pintan solo con `data-*`, `aria-*` y `hidden`. Reloj único: `js/lib/clock.js`.
 - Si añades o quitas un archivo del código, actualiza `PRECACHE` en `sw.js` (hay un test que lo comprueba).
 - Los tests de navegador (`tests/browser/`) usan Playwright si está instalado y Chromium disponible; si no, se omiten.
+  `npm run coverage` mide todos los archivos de `js/`, pero solo con los tests de Node: `ui/` y `views/` se ejercitan sobre
+  todo en el navegador y ahí no cuentan en la cifra.
 - Las reglas para la capa visual están en `DESIGN_CONTRACT.md`.
