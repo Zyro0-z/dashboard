@@ -31,6 +31,7 @@ import { initSync } from './views/sync.js';
 import { initToday, renderToday } from './views/today.js';
 import { initDetail, renderDetail } from './views/detail.js';
 import { initLayout, isRegular, onLayoutChange } from './ui/layout.js';
+import { initShortcuts } from './ui/shortcuts.js';
 
 const RENDERERS = {
   today: renderToday,
@@ -154,6 +155,7 @@ async function boot() {
   );
   initToday();
   initDetail();
+  initShortcuts();
   initCalendar();
   initRadar();
   initSettings();

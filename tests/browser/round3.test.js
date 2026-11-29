@@ -76,3 +76,70 @@ test('bloque 1: móvil (390 px): compacto, sin panel de detalle y el editor se a
   noErrors(errors);
   await context.close();
 });
+
+test('bloque 2: atajos de teclado: n, /, t, 1-4, flechas, ?, Esc y nada mientras se escribe', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage({ viewport: { width: 1280, height: 800 } });
+  const open = (id) => page.waitForSelector(`#${id}[data-state="open"]`);
+  const closed = (id) => page.waitForFunction((i) => document.getElementById(i).hidden, id);
+  await page.keyboard.press('n');
+  await open('sheet-quickadd');
+  // escribiendo en el título, «n» y «/» son letras normales
+  await page.keyboard.type('nota / 1');
+  assert.equal(await page.inputValue('#form-quickadd [name="title"]'), 'nota / 1');
+  assert.equal(await page.locator('#sheet-search').isHidden(), true);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#sheet-confirm[data-state="open"]'); // hay cambios: pide confirmación
+  await page.click('#sheet-confirm [data-role="confirm"]');
+  await closed('sheet-quickadd');
+  await page.waitForFunction(() => document.getElementById('sheet-confirm').hidden);
+  await page.keyboard.press('/');
+  await open('sheet-search');
+  await page.keyboard.press('Escape');
+  await closed('sheet-search');
+  await page.keyboard.press('?');
+  await open('sheet-shortcuts');
+  assert.ok((await page.locator('#shortcuts-list > li').count()) >= 8);
+  await page.keyboard.press('n');
+  assert.equal(await page.locator('#sheet-quickadd').isHidden(), true, 'con un sheet abierto los atajos no actúan');
+  await page.keyboard.press('?');
+  await closed('sheet-shortcuts');
+  await page.keyboard.press('3');
+  assert.equal(await page.getAttribute('#tab-radar', 'aria-selected'), 'true');
+  await page.keyboard.press('2');
+  assert.equal(await page.getAttribute('#tab-calendar', 'aria-selected'), 'true');
+  const d = await today(page);
+  await page.click('#tab-calendar'); // el foco vuelve al cuerpo para las flechas
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.evaluate(async () => (await import('/js/state/store.js')).state.ui.selectedDate), await plus(page, d, 1));
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.evaluate(async () => (await import('/js/state/store.js')).state.ui.selectedDate), await plus(page, d, 8));
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('t');
+  assert.equal(await page.evaluate(async () => (await import('/js/state/store.js')).state.ui.selectedDate), d);
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('1');
+  assert.equal(await page.getAttribute('#tab-today', 'aria-selected'), 'true');
+  // Esc cierra el evento del panel de detalle
+  await act(page, 'saveEvent', EVENT('k', { date: await plus(page, d, 3) }));
+  await page.click('#tab-radar');
+  await page.locator('#radar-list > li [data-role="open"]').first().click();
+  await page.waitForSelector('#detail-pane[data-kind="event"]');
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#detail-pane[data-kind="day"]');
+  noErrors(errors);
+  await context.close();
+});
+
+test('bloque 2: el botón de ayuda de atajos solo aparece con puntero fino', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage({ viewport: { width: 1280, height: 800 } });
+  assert.equal(await page.getAttribute('html', 'data-pointer'), 'fine');
+  await page.click('#tab-settings');
+  await page.click('#settings [data-role="row"][data-target="appearance"]');
+  await page.click('#btn-shortcuts');
+  await page.waitForSelector('#sheet-shortcuts[data-state="open"]');
+  noErrors(errors);
+  await context.close();
+});

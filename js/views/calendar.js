@@ -11,14 +11,26 @@ import { byId, clone, role, setData, setText, setVar, setVisible } from '../ui/d
 import { renderDayList } from '../ui/daylist.js';
 import { dayListHandlers } from './today.js';
 
-function select(date) {
+/** Selecciona un día (y lleva el mes a él). */
+export function selectDate(date) {
   store.setUi({ selectedDate: date, calMonth: startOfMonth(date), detail: null });
   byId('cal-grid').querySelector(`[data-date="${date}"]`)?.focus();
 }
+const select = selectDate;
+
+/** Avanza (+1) o retrocede (-1) un mes. */
+export function stepCalendar(direction) {
+  store.setUi({ calMonth: addMonths(store.state.ui.calMonth, direction) });
+}
+
+/** Cambia entre mes y semana. */
+export function setCalendarView(view) {
+  if (view === 'month' || view === 'week') store.setUi({ calView: view });
+}
 
 export function initCalendar() {
-  byId('cal-prev').addEventListener('click', () => store.setUi({ calMonth: addMonths(store.state.ui.calMonth, -1) }));
-  byId('cal-next').addEventListener('click', () => store.setUi({ calMonth: addMonths(store.state.ui.calMonth, 1) }));
+  byId('cal-prev').addEventListener('click', () => stepCalendar(-1));
+  byId('cal-next').addEventListener('click', () => stepCalendar(1));
   byId('cal-today').addEventListener('click', () => select(now().date));
 
   byId('cal-grid').addEventListener('keydown', (event) => {

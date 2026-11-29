@@ -390,6 +390,7 @@
               <button type="button" class="chip" data-role="chip" data-group="theme" data-value="sand" aria-pressed="false">Sand</button>
               <button type="button" class="chip" data-role="chip" data-group="theme" data-value="nordic-moss" aria-pressed="false">Nordic Moss</button>
             </div>
+            <button type="button" id="btn-shortcuts" class="btn" hidden><span data-icon="info"></span><span>Atajos</span></button>
           </div>
 
           <!-- Notas: objetivos de la calculadora -->
@@ -1215,6 +1216,23 @@
   </li>
 </template>
 
+<!-- Atajos de teclado (ayuda con «?») -->
+<section id="sheet-shortcuts" class="sheet" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" data-state="closed" hidden>
+  <span data-slot="grabber" aria-hidden="true"></span>
+  <header class="sheet-header" data-role="sheet-header">
+    <h2 id="shortcuts-title">Atajos</h2>
+    <button type="button" class="icon-btn" data-role="close" aria-label="Cerrar"><span data-icon="close"></span></button>
+  </header>
+  <div class="sheet-body" data-role="sheet-body">
+    <ul id="shortcuts-list" class="list"></ul>
+  </div>
+  <footer class="sheet-footer" data-role="sheet-footer">
+    <div class="sheet-actions">
+      <button type="button" class="btn" data-role="cancel">Cerrar</button>
+    </div>
+  </footer>
+</section>
+
 <!-- Confirmación (data-variant: default | danger | alert) -->
 <section id="sheet-confirm" class="sheet" role="dialog" aria-modal="true" aria-labelledby="confirm-title" data-state="closed" data-variant="default" hidden>
   <span data-slot="grabber" aria-hidden="true"></span>
@@ -1331,6 +1349,14 @@
 <template id="tpl-gym-week-day">
   <li data-role="root" data-state="" data-today="">
     <span data-role="label" data-slot="label"></span>
+  </li>
+</template>
+
+<!-- Fila de la ayuda de atajos (data-group: general | navegacion | calendario) -->
+<template id="tpl-shortcut-row">
+  <li data-role="root" data-group="" data-action="">
+    <span data-role="keys" data-slot="label"></span>
+    <span data-role="label" data-slot="value"></span>
   </li>
 </template>
 

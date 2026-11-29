@@ -32,7 +32,9 @@ export function initLayout() {
   const hover = window.matchMedia('(hover: hover)');
   const update = () => {
     apply(layoutForWidth(width.matches ? DESKTOP_MIN_WIDTH : 0));
-    document.documentElement.dataset.pointer = pointerKind({ fine: fine.matches, hover: hover.matches });
+    const pointer = pointerKind({ fine: fine.matches, hover: hover.matches });
+    document.documentElement.dataset.pointer = pointer;
+    byId('btn-shortcuts').hidden = pointer !== 'fine'; // la ayuda de atajos solo tiene sentido con teclado y ratón
   };
   for (const query of [width, fine, hover]) query.addEventListener('change', update);
   update();
