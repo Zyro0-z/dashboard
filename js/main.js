@@ -17,6 +17,7 @@ import {
 } from './views/forms.js';
 import { initArchive } from './views/archive.js';
 import { initHolidays } from './views/holidays.js';
+import { initSearch } from './views/search.js';
 import { initPeriodForm } from './views/periods.js';
 import { initIcsImport } from './views/icsimport.js';
 import { openers } from './views/openers.js';
@@ -133,6 +134,7 @@ async function boot() {
   openers.category = initCategoryForm();
   openers.icsImport = initIcsImport();
   openers.holidays = initHolidays();
+  initSearch();
   initPeriodForm();
   initArchive();
 

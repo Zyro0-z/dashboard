@@ -73,6 +73,7 @@
         <header class="view-header">
           <h1 id="today-title">Hoy</h1>
           <p id="today-date" data-numeric></p>
+          <button type="button" id="btn-search" class="icon-btn" aria-label="Buscar"><span data-icon="search"></span></button>
         </header>
 
         <div id="today-holiday" class="notice" data-state="holiday" hidden>
@@ -1075,6 +1076,30 @@
   </footer>
 </section>
 
+<!-- Búsqueda global (data-result: idle | results | empty); cada resultado abre su editor encima -->
+<section id="sheet-search" class="sheet" role="dialog" aria-modal="true" aria-labelledby="search-title" data-state="closed" data-result="idle" hidden>
+  <span data-slot="grabber" aria-hidden="true"></span>
+  <header class="sheet-header" data-role="sheet-header">
+    <h2 id="search-title">Buscar</h2>
+    <button type="button" class="icon-btn" data-role="close" aria-label="Cerrar"><span data-icon="close"></span></button>
+  </header>
+  <div class="sheet-body" data-role="sheet-body">
+    <div data-role="search-field">
+      <span data-icon="search" data-slot="icon" aria-hidden="true"></span>
+      <input id="search-input" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Buscar">
+      <button type="button" class="icon-btn" data-role="clear" aria-label="Borrar"><span data-icon="close"></span></button>
+    </div>
+    <p data-role="search-count-line"><span data-role="search-count" data-numeric>0</span></p>
+    <ul id="search-results" class="list" aria-live="polite"></ul>
+    <p data-role="search-empty" data-slot="empty">Sin resultados</p>
+  </div>
+  <footer class="sheet-footer" data-role="sheet-footer">
+    <div class="sheet-actions">
+      <button type="button" class="btn" data-role="cancel">Cerrar</button>
+    </div>
+  </footer>
+</section>
+
 <!-- Festivos precargados: año y ámbitos; el resumen cuenta los nuevos y los que ya están -->
 <section id="sheet-holidays" class="sheet" role="dialog" aria-modal="true" aria-labelledby="holidays-title" data-state="closed" hidden>
   <span data-slot="grabber" aria-hidden="true"></span>
@@ -1459,6 +1484,21 @@
     <button type="button" class="icon-btn" data-role="remove" aria-label="Eliminar"><span data-icon="trash"></span></button>
   </li>
 </template>
+
+<!-- Resultado de búsqueda (data-kind: event | class | activity | subject) y fragmento del título (data-mark: yes | no) -->
+<template id="tpl-search-row">
+  <li data-role="root" data-kind="" data-cat="" data-emphasis="">
+    <button type="button" data-role="open">
+      <span data-slot="accent" aria-hidden="true"></span>
+      <span data-role="icon" data-slot="icon" data-icon=""></span>
+      <span data-role="title" data-slot="title"></span>
+      <span data-role="meta" data-slot="meta"></span>
+      <span data-role="date" data-slot="time" data-numeric></span>
+      <span data-slot="chevron" data-icon="chevron-right" aria-hidden="true"></span>
+    </button>
+  </li>
+</template>
+<template id="tpl-search-part"><span data-role="root" data-mark="no"></span></template>
 
 <!-- Fila de recuento del archivo (data-kind: subjects | blocks | exceptions | events | gymLog | attendance | examPeriods) -->
 <template id="tpl-archive-count">

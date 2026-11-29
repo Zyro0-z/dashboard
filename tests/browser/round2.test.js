@@ -316,3 +316,27 @@ test('CC-036 fase 1: «Añadir al Calendario» exporta el .ics del evento con la
   noErrors(errors);
   await context.close();
 });
+
+test('CC-041: búsqueda global: sin acentos, marca el título y abre el editor encima', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage();
+  const soon = await page.evaluate(async () => (await import('/js/lib/dates.js')).addDays((await import('/js/lib/clock.js')).now().date, 3));
+  await act(page, 'saveEvent', EVENT('e1', { title: 'Examen de cálculo', date: soon }));
+  await act(page, 'saveEvent', EVENT('e2', { title: 'Cita médica', date: soon }));
+  await page.click('#tab-today');
+  await page.click('#btn-search');
+  await page.waitForSelector('#sheet-search[data-state="open"]');
+  assert.equal(await page.getAttribute('#sheet-search', 'data-result'), 'idle');
+  await page.fill('#search-input', 'CALCULO');
+  await page.waitForFunction(() => document.getElementById('sheet-search').dataset.result === 'results');
+  assert.equal(await page.locator('#search-results > li').count(), 1);
+  assert.equal(await page.locator('#search-results [data-mark="yes"]').textContent(), 'cálculo');
+  await page.fill('#search-input', 'zzzz');
+  await page.waitForFunction(() => document.getElementById('sheet-search').dataset.result === 'empty');
+  await page.fill('#search-input', 'cita');
+  await page.locator('#search-results > li [data-role="open"]').click();
+  await page.waitForSelector('#sheet-event[data-state="open"]');
+  assert.equal(await page.inputValue('#sheet-event input[name="title"]'), 'Cita médica');
+  assert.equal(await page.locator('#sheet-search').getAttribute('data-state'), 'open', 'la búsqueda sigue debajo');
+  noErrors(errors);
+  await context.close();
+});

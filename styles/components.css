@@ -2732,3 +2732,16 @@ input[type="checkbox"] {
 [data-span="middle"], [data-span="end"] { border-left-style: dashed; }
 [data-slot="span"], [data-slot="repeat"], [data-slot="until"] { font-size: 0.75rem; opacity: 0.7; }
 [data-role="occurrence"] .field-row { align-items: center; }
+
+/* WIREFRAME-V3: a sustituir por agy (búsqueda global) */
+#btn-search { position: absolute; inset-block-start: 0; inset-inline-end: 0; }
+#panel-today .view-header { position: relative; }
+#sheet-search [data-role="search-field"] { display: flex; align-items: center; gap: 8px; }
+#sheet-search #search-input { flex: 1; min-width: 0; }
+#sheet-search [data-result="idle"] [data-role="search-count-line"],
+#sheet-search[data-result="idle"] [data-role="search-count-line"],
+#sheet-search[data-result="idle"] [data-role="search-empty"],
+#sheet-search[data-result="results"] [data-role="search-empty"] { display: none; }
+#search-results > li > button { display: grid; grid-template-columns: auto 1fr auto auto; gap: 4px 8px; width: 100%; text-align: start; }
+#search-results [data-slot="meta"] { grid-column: 2; font-size: 12px; opacity: 0.7; }
+#search-results [data-mark="yes"] { font-weight: 700; text-decoration: underline; }
