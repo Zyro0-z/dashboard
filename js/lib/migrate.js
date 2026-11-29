@@ -1,6 +1,8 @@
 // Migraciones de esquema (lógica pura, sin DOM ni IndexedDB). Todas devuelven datos nuevos y NO mutan la entrada.
 //
 //   v2 → v3: «hitos» con tipo fijo pasan a «eventos» con categoría; aparecen `categories` y `activities`.
+//   v3 → v4: los eventos ganan `endDate` y `repeat` (null) y pueden no tener fecha; las excepciones ganan `eventId` y
+//            `toDate` (null); aparecen `templates`, `examPeriods`, `attendance` y `archives` (vacíos).
 //
 // Regla de oro: no se pierde ni se altera ningún registro. Los ids se conservan (también los de tombstones)
 // y los sellos `updatedAt`/`deletedAt` no cambian. Las categorías por defecto se crean con `updatedAt: 0` e ids
@@ -78,4 +80,54 @@ export function buildPreMigrationBackup(state, { fromVersion, createdAt }) {
     counts: countRecords(state),
     json: JSON.stringify(state),
   };
+}
+
+// ---------- v3 → v4 ----------
+
+/** Añade los campos nuevos con su valor neutro SIN tocar nada más (ni `updatedAt` ni `deletedAt`). */
+const withDefaults = (record, defaults) => {
+  const out = { ...record };
+  for (const [key, value] of Object.entries(defaults)) if (!(key in out)) out[key] = value;
+  return out;
+};
+
+export const eventToV4 = (e) => withDefaults(e, { endDate: null, repeat: null });
+export const exceptionToV4 = (x) => withDefaults(x, { eventId: null, toDate: null });
+
+/**
+ * Estado de IndexedDB v3 → v4. No pierde ni altera ningún registro (tombstones incluidos): los registros existentes
+ * conservan ids y sellos; solo reciben los campos nuevos en su valor neutro, igual en todos los dispositivos.
+ */
+export function migrateStateV3ToV4(state) {
+  return {
+    subjects: list(state.subjects).map((r) => ({ ...r })),
+    blocks: list(state.blocks).map((r) => ({ ...r })),
+    activities: list(state.activities).map((r) => ({ ...r })),
+    exceptions: list(state.exceptions).map(exceptionToV4),
+    events: list(state.events).map(eventToV4),
+    categories: list(state.categories).map((r) => ({ ...r })),
+    gymRoutine: list(state.gymRoutine).map((r) => ({ ...r })),
+    gymLog: list(state.gymLog).map((r) => ({ ...r })),
+    templates: list(state.templates).map((r) => ({ ...r })),
+    examPeriods: list(state.examPeriods).map((r) => ({ ...r })),
+    attendance: list(state.attendance).map((r) => ({ ...r })),
+    archives: list(state.archives).map((r) => ({ ...r })),
+  };
+}
+
+/** Documento remoto data.json v3 → v4 (mismo mapeo; conserva `prefs`). */
+export function migrateDocV3ToV4(doc) {
+  return { ...doc, ...migrateStateV3ToV4(doc), schemaVersion: 4 };
+}
+
+/** Documento remoto de cualquier versión anterior (2 o 3) → v4. */
+export function migrateDocToV4(doc) {
+  const v3 = doc.schemaVersion === 2 ? migrateDocV2ToV3(doc) : doc;
+  return migrateDocV3ToV4(v3);
+}
+
+/** Backup de formato 1, 2 o 3 → 4. */
+export function migrateBackupToV4(backup) {
+  const v3 = backup.schemaVersion >= 3 ? backup : migrateBackupToV3(backup);
+  return { ...v3, ...migrateStateV3ToV4(v3), schemaVersion: 4 };
 }

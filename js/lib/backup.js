@@ -1,22 +1,29 @@
 // Backup JSON: construcción, validación y migración (lógica pura).
 //
-// Formato 3 (actual): subjects, blocks, activities, exceptions, events, categories, gymRoutine, gymLog, prefs.
-// Formatos 1 y 2 (legado, hitos con tipo fijo): se migran al importar, sin perder nada.
+// Formato 4 (actual): subjects, blocks, activities, exceptions, events, categories, gymRoutine, gymLog, templates,
+// examPeriods, attendance, archives (índice) y archiveBodies (el contenido de cada archivo), prefs.
+// Formatos 1, 2 y 3 (legado): se migran al importar, sin perder nada.
 
 import { APP_ID, DEFAULT_PREFS, LEGACY_BACKUP_VERSIONS, SCHEMA_VERSION } from './constants.js';
 import { stripSyncFields } from './merge.js';
-import { migrateBackupToV3 } from './migrate.js';
+import { migrateBackupToV4 } from './migrate.js';
 import {
-  firstNonObject, normalizeActivity, normalizeBlock, normalizeCategory, normalizeEvent, normalizeException,
-  normalizeSubject, validateActivity, validateBlock, validateCategory, validateEvent, validateException, validateGymDay, validateGymLog,
-  validatePrefs, validateSubject,
+  firstNonObject, normalizeActivity, normalizeBlock, normalizeCategory, normalizeEvent, normalizeException, normalizeExamPeriod,
+  normalizeSubject, normalizeTemplate, validateActivity, validateArchive, validateAttendance, validateBlock, validateCategory,
+  validateEvent, validateException, validateExamPeriod, validateGymDay, validateGymLog, validatePrefs, validateSubject, validateTemplate,
 } from './model.js';
+import { validateArchiveBody } from './archive.js';
 
-const COLLECTIONS = ['subjects', 'blocks', 'activities', 'exceptions', 'events', 'categories', 'gymRoutine', 'gymLog'];
+const COLLECTIONS = [
+  'subjects', 'blocks', 'activities', 'exceptions', 'events', 'categories', 'gymRoutine', 'gymLog',
+  'templates', 'examPeriods', 'attendance', 'archives',
+];
+/** Listas que ya existían en el formato 3 (lo mínimo que debe traer un backup 3). */
+const V3_LISTS = ['subjects', 'blocks', 'activities', 'exceptions', 'events', 'categories', 'gymRoutine', 'gymLog'];
 const LEGACY_COLLECTIONS = ['subjects', 'blocks', 'exceptions', 'milestones', 'gymRoutine', 'gymLog'];
 const MAX_ERRORS = 12;
 
-const PREF_KEYS = ['theme', 'activeTerm', 'gymUrl', 'targets'];
+const PREF_KEYS = ['theme', 'activeTerm', 'gymUrl', 'targets', 'alarmMin', 'backupDays'];
 
 /**
  * El backup NO lleva campos de sincronización (updatedAt/deletedAt) y solo las preferencias conocidas:
@@ -36,13 +43,18 @@ export function buildBackup(data, exportedAt) {
     categories: clean(data.categories),
     gymRoutine: clean(data.gymRoutine),
     gymLog: clean(data.gymLog),
+    templates: clean(data.templates ?? []),
+    examPeriods: clean(data.examPeriods ?? []),
+    attendance: clean(data.attendance ?? []),
+    archives: clean(data.archives ?? []),
+    archiveBodies: (data.archiveBodies ?? []).map(({ id, body }) => ({ id, body })),
     prefs: Object.fromEntries(PREF_KEYS.filter((k) => k in (data.prefs ?? {})).map((k) => [k, data.prefs[k]])),
   };
 }
 
 /** Migra copias de formatos anteriores al actual. */
 export function migrateBackup(obj) {
-  return LEGACY_BACKUP_VERSIONS.includes(obj.schemaVersion) ? migrateBackupToV3(obj) : obj;
+  return LEGACY_BACKUP_VERSIONS.includes(obj.schemaVersion) ? migrateBackupToV4(obj) : obj;
 }
 
 /**
@@ -77,11 +89,14 @@ function validateBackupUnsafe(input) {
   }
 
   const legacy = LEGACY_BACKUP_VERSIONS.includes(input.schemaVersion);
-  for (const name of legacy ? LEGACY_COLLECTIONS : COLLECTIONS) {
+  const required = !legacy ? COLLECTIONS : input.schemaVersion >= 3 ? V3_LISTS : LEGACY_COLLECTIONS;
+  for (const name of required) {
     if (!Array.isArray(input[name])) errors.push(`Falta la lista «${name}».`);
   }
-  const shape = firstNonObject(input, legacy ? LEGACY_COLLECTIONS : COLLECTIONS);
+  const shape = firstNonObject(input, required);
   if (shape) errors.push(shape);
+  if (errors.length) return fail();
+  if (input.archiveBodies !== undefined && !Array.isArray(input.archiveBodies)) errors.push('Falta la lista «archiveBodies».');
   if (errors.length) return fail();
 
   const src = migrateBackup(input);
@@ -93,6 +108,11 @@ function validateBackupUnsafe(input) {
   const categories = src.categories.map((c) => normalizeCategory(c ?? {}));
   const gymRoutine = src.gymRoutine.map((g) => ({ ...g }));
   const gymLog = src.gymLog.map((g) => ({ ...g }));
+  const templates = src.templates.map((t) => normalizeTemplate(t ?? {}));
+  const examPeriods = src.examPeriods.map((p) => normalizeExamPeriod(p ?? {}));
+  const attendance = src.attendance.map((a) => ({ ...a }));
+  const archives = src.archives.map((a) => ({ ...a }));
+  const archiveBodies = (src.archiveBodies ?? []).map((b) => ({ id: b?.id, body: b?.body }));
   const prefs = { ...DEFAULT_PREFS, ...(src.prefs ?? {}) };
 
   const note = (label, list) => list.forEach((msg) => errors.push(`${label}: ${msg}`));
@@ -104,6 +124,11 @@ function validateBackupUnsafe(input) {
   categories.forEach((x, i) => note(`Categoría ${i + 1}`, validateCategory(x)));
   gymRoutine.forEach((x, i) => note(`Rutina ${i + 1}`, validateGymDay(x)));
   gymLog.forEach((x, i) => note(`Registro de gimnasio ${i + 1}`, validateGymLog(x)));
+  templates.forEach((x, i) => note(`Plantilla ${i + 1}`, validateTemplate(x)));
+  examPeriods.forEach((x, i) => note(`Periodo ${i + 1}`, validateExamPeriod(x)));
+  attendance.forEach((x, i) => note(`Asistencia ${i + 1}`, validateAttendance(x)));
+  archives.forEach((x, i) => note(`Archivo ${i + 1}`, validateArchive(x)));
+  archiveBodies.forEach((x, i) => note(`Contenido de archivo ${i + 1}`, validateArchiveBody(x.body, x.id)));
   note('Preferencias', validatePrefs(prefs));
 
   const unique = (label, list, key) => {
@@ -119,6 +144,12 @@ function validateBackupUnsafe(input) {
   const activityIds = unique('Actividades', activities, 'id');
   unique('Excepciones', exceptions, 'id');
   unique('Eventos', events, 'id');
+  const eventIds = new Set(events.map((m) => m.id));
+  unique('Plantillas', templates, 'id');
+  unique('Periodos', examPeriods, 'id');
+  unique('Asistencia', attendance, 'key');
+  const archiveIds = unique('Archivos', archives, 'id');
+  unique('Contenido de archivos', archiveBodies, 'id');
   const categoryIds = unique('Categorías', categories, 'id');
   unique('Rutina', gymRoutine, 'weekday');
   unique('Registro de gimnasio', gymLog, 'date');
@@ -129,6 +160,13 @@ function validateBackupUnsafe(input) {
   exceptions.forEach((x) => {
     if (x.blockId && !blockIds.has(x.blockId)) errors.push(`Excepción «${x.id}»: la clase no existe.`);
     if (x.activityId && !activityIds.has(x.activityId)) errors.push(`Excepción «${x.id}»: la actividad no existe.`);
+    if (x.eventId && !eventIds.has(x.eventId)) errors.push(`Excepción «${x.id}»: el evento no existe.`);
+  });
+  attendance.forEach((a) => {
+    if (!blockIds.has(a.blockId)) errors.push(`Asistencia «${a.key}»: la clase no existe.`);
+  });
+  archiveBodies.forEach((b) => {
+    if (!archiveIds.has(b.id)) errors.push(`Contenido de archivo «${b.id}»: no hay archivo con ese identificador.`);
   });
   events.forEach((m) => {
     if (m.subjectId && !subjectIds.has(m.subjectId)) errors.push(`Evento «${m.id}»: la asignatura no existe.`);
@@ -144,7 +182,7 @@ function validateBackupUnsafe(input) {
     ok: true,
     errors: [],
     migrated: legacy,
-    data: { subjects, blocks, activities, exceptions, events, categories, gymRoutine, gymLog, prefs },
+    data: { subjects, blocks, activities, exceptions, events, categories, gymRoutine, gymLog, templates, examPeriods, attendance, archives, archiveBodies, prefs },
     counts: {
       subjects: subjects.length,
       blocks: blocks.length,
@@ -154,6 +192,10 @@ function validateBackupUnsafe(input) {
       categories: categories.length,
       gymRoutine: gymRoutine.length,
       gymLog: gymLog.length,
+      templates: templates.length,
+      examPeriods: examPeriods.length,
+      attendance: attendance.length,
+      archives: archives.length,
     },
   };
 }

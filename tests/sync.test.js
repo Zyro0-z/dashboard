@@ -333,7 +333,7 @@ test('merge sigue siendo estable tras un ciclo completo de sync', async () => {
 const v2Text = () => readFileSync(new URL('./fixtures/v2-remote.json', import.meta.url), 'utf8');
 
 test('versión remota MÁS NUEVA: bloquea con «Actualiza la app» y no escribe nada', async () => {
-  const future = JSON.stringify({ ...emptyDoc(), schemaVersion: 4 });
+  const future = JSON.stringify({ ...emptyDoc(), schemaVersion: 5 });
   const gh = fakeGithub();
   gh.file = { text: future, sha: 'sha-f', etag: '"f"' };
   const local = fakeLocal({ ...emptyDoc(), subjects: [subject('a', NOW - 1000)] });
@@ -376,7 +376,7 @@ test('remoto v2: se migra en memoria, se fusiona y se sube YA como v3 aunque el 
   assert.equal(result.pushed, true);
 
   const written = JSON.parse(gh.file.text);
-  assert.equal(written.schemaVersion, 3);
+  assert.equal(written.schemaVersion, 4);
   assert.equal(written.milestones, undefined);
   assert.equal(written.events.length, raw.milestones.length, 'ningún hito se pierde');
   assert.equal(written.subjects.length, raw.subjects.length);
@@ -385,7 +385,7 @@ test('remoto v2: se migra en memoria, se fusiona y se sube YA como v3 aunque el 
   assert.ok(written.categories.length >= 8);
   assert.ok(Array.isArray(written.activities));
   assert.deepEqual(written.prefs, raw.prefs);
-  assert.equal(t.storage.getItem(KEYS.schema), '3');
+  assert.equal(t.storage.getItem(KEYS.schema), '4');
 });
 
 test('remoto v2 + datos locales v3: nada se pierde en ninguno de los dos lados', async () => {
@@ -410,7 +410,7 @@ test('tras actualizar la app se descarta el ETag viejo para forzar una lectura c
   const gh = fakeGithub({ doc: { ...emptyDoc(), subjects: [subject('r', NOW - 5000)] } });
   const t = setup({ gh });
   await t.engine.connect(connectArgs());
-  assert.equal(t.storage.getItem(KEYS.schema), '3');
+  assert.equal(t.storage.getItem(KEYS.schema), '4');
   t.storage.setItem(KEYS.schema, '2'); // estado dejado por la versión anterior de la app
   t.storage.setItem(KEYS.etag, gh.file.etag);
   t.storage.setItem(KEYS.sha, gh.file.sha);
@@ -418,7 +418,7 @@ test('tras actualizar la app se descarta el ETag viejo para forzar una lectura c
   await t.engine.syncNow('manual');
   const lastGet = gh.requests.filter((r) => r.init.method === 'GET' && r.url.endsWith('/contents/data.json')).at(-1);
   assert.equal(lastGet.init.headers['If-None-Match'], undefined);
-  assert.equal(t.storage.getItem(KEYS.schema), '3');
+  assert.equal(t.storage.getItem(KEYS.schema), '4');
 });
 
 test('onSynced se llama tras cada sincronización correcta y no tras un error', async () => {

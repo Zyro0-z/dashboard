@@ -5,16 +5,26 @@
 //       `categories` y `activities`. Antes de tocar nada se guarda un snapshot JSON en `meta`
 //       (`preMigrationBackup`); toda la migración ocurre en la MISMA transacción de actualización:
 //       o se completa entera o no se aplica nada (los datos v2 siguen intactos).
+//   v4: eventos recurrentes, de varios días y sin fecha; plantillas, periodos de examen, asistencia y archivo.
+//       Mismo método que v3: snapshot JSON del estado previo en `meta` (`preMigrationBackup`; si ya había uno sin sincronizar
+//       se conserva como `preMigrationBackup.<versión>`), migración pura y todo en la MISMA transacción de actualización.
 
 import { nowMs } from '../lib/clock.js';
 import { ensureUpdatedAt, V2_COLLECTIONS } from '../lib/merge.js';
-import { buildPreMigrationBackup, countRecords, migrateStateV2ToV3 } from '../lib/migrate.js';
+import { buildPreMigrationBackup, countRecords, migrateStateV2ToV3, migrateStateV3ToV4 } from '../lib/migrate.js';
 
 export const DB_NAME = 'dashboard';
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 
-export const DATA_STORES = ['subjects', 'blocks', 'activities', 'exceptions', 'events', 'categories', 'gymRoutine', 'gymLog'];
-export const ALL_STORES = [...DATA_STORES, 'meta'];
+/** Stores de datos del usuario: todos entran en el merge LWW con tombstones y se sincronizan. */
+export const DATA_STORES = [
+  'subjects', 'blocks', 'activities', 'exceptions', 'events', 'categories', 'gymRoutine', 'gymLog',
+  'templates', 'examPeriods', 'attendance', 'archives',
+];
+/** Stores del esquema v3 (lo que lee la migración v3 → v4). */
+export const V3_STORES = ['subjects', 'blocks', 'activities', 'exceptions', 'events', 'categories', 'gymRoutine', 'gymLog'];
+/** `archiveBodies`: contenido de cada archivo (se sube/baja como fichero aparte, no entra en data.json). */
+export const ALL_STORES = [...DATA_STORES, 'archiveBodies', 'meta'];
 export const PRE_MIGRATION_KEY = 'preMigrationBackup';
 
 /**
@@ -100,6 +110,53 @@ const MIGRATIONS = {
 
     if (!remaining) return apply();
     for (const name of names) {
+      const request = tx.objectStore(name).getAll();
+      request.onsuccess = () => {
+        state[name] = request.result;
+        if (--remaining === 0) apply();
+      };
+    }
+  },
+  /** v4: eventos recurrentes / de varios días / sin fecha, plantillas, periodos, asistencia y archivo (sin pérdida). */
+  4(db, tx, next) {
+    const stamp = nowMs();
+    const state = {};
+    let remaining = V3_STORES.length;
+
+    const apply = () => {
+      // 1) Snapshot del estado previo (solo si hay algo que proteger). Si ya hay uno sin sincronizar, se conserva aparte.
+      // Las categorías por defecto sin tocar (sello 0) no son datos del usuario: sin nada más no hay qué proteger.
+      const own = { ...state, categories: (state.categories ?? []).filter((c) => c.updatedAt !== 0) };
+      const total = Object.values(countRecords(own)).reduce((sum, n) => sum + n, 0);
+      if (total > 0) {
+        const meta = tx.objectStore('meta');
+        const previous = meta.get(PRE_MIGRATION_KEY);
+        previous.onsuccess = () => {
+          if (previous.result) meta.put({ ...previous.result, key: `${PRE_MIGRATION_KEY}.${previous.result.fromVersion}` });
+          meta.put(buildPreMigrationBackup(state, { fromVersion: 3, createdAt: stamp }));
+        };
+      }
+
+      // 2) Estado migrado (puro, testeado con datos v3 reales).
+      const migrated = migrateStateV3ToV4(state);
+
+      // 3) Esquema nuevo.
+      const templates = db.createObjectStore('templates', { keyPath: 'id' });
+      templates.createIndex('categoryId', 'categoryId');
+      db.createObjectStore('examPeriods', { keyPath: 'id' }).createIndex('term', 'term');
+      const attendance = db.createObjectStore('attendance', { keyPath: 'key' });
+      attendance.createIndex('blockId', 'blockId');
+      attendance.createIndex('subjectId', 'subjectId');
+      db.createObjectStore('archives', { keyPath: 'id' });
+      db.createObjectStore('archiveBodies', { keyPath: 'id' });
+
+      // 4) Registros existentes con los campos nuevos (mismos ids y sellos).
+      for (const record of migrated.events) tx.objectStore('events').put(record);
+      for (const record of migrated.exceptions) tx.objectStore('exceptions').put(record);
+      next();
+    };
+
+    for (const name of V3_STORES) {
       const request = tx.objectStore(name).getAll();
       request.onsuccess = () => {
         state[name] = request.result;

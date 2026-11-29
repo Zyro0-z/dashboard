@@ -14,13 +14,16 @@
 
 import { SYNC_APP_ID, SYNC_SCHEMA_VERSION, TOMBSTONE_RETENTION_DAYS } from './constants.js';
 import { isValidDate } from './dates.js';
-import { migrateDocV2ToV3 } from './migrate.js';
+import { migrateDocToV4 } from './migrate.js';
 import {
-  firstNonObject, isValidUrl, validateActivity, validateBlock, validateCategory, validateEvent, validateException, validateGymDay,
-  validateGymLog, validateSubject,
+  firstNonObject, isValidUrl, validateActivity, validateArchive, validateAttendance, validateBlock, validateCategory, validateEvent,
+  validateException, validateExamPeriod, validateGymDay, validateGymLog, validateSubject, validateTemplate,
 } from './model.js';
 
-export const COLLECTIONS = ['subjects', 'blocks', 'activities', 'exceptions', 'events', 'categories', 'gymRoutine', 'gymLog'];
+export const COLLECTIONS = [
+  'subjects', 'blocks', 'activities', 'exceptions', 'events', 'categories', 'gymRoutine', 'gymLog',
+  'templates', 'examPeriods', 'attendance', 'archives',
+];
 export const KEY_FIELD = {
   subjects: 'id',
   blocks: 'id',
@@ -30,7 +33,13 @@ export const KEY_FIELD = {
   categories: 'id',
   gymRoutine: 'weekday',
   gymLog: 'date',
+  templates: 'id',
+  examPeriods: 'id',
+  attendance: 'key',
+  archives: 'id',
 };
+/** Colecciones del esquema v3 (documento remoto v3, backups v3 y la migración v3→v4). */
+export const V3_COLLECTIONS = ['subjects', 'blocks', 'activities', 'exceptions', 'events', 'categories', 'gymRoutine', 'gymLog'];
 /** Colecciones del esquema v2 (el documento remoto v2 y la migración v1→v2). */
 export const V2_COLLECTIONS = ['subjects', 'blocks', 'exceptions', 'milestones', 'gymRoutine', 'gymLog'];
 export const RETENTION_MS = TOMBSTONE_RETENTION_DAYS * 24 * 60 * 60 * 1000;
@@ -44,6 +53,10 @@ const VALIDATORS = {
   categories: validateCategory,
   gymRoutine: validateGymDay,
   gymLog: validateGymLog,
+  templates: validateTemplate,
+  examPeriods: validateExamPeriod,
+  attendance: validateAttendance,
+  archives: validateArchive,
 };
 
 /** Problemas de contenido de un registro (los tombstones no se validan). */
@@ -214,11 +227,15 @@ function reconcile(doc) {
 
   const blocks = index(doc.blocks);
   const activities = index(doc.activities);
+  const events = index(doc.events);
   doc.exceptions = doc.exceptions.map((x) => {
     if (x.blockId) return settle(x, blocks, x.blockId);
     if (x.activityId) return settle(x, activities, x.activityId);
+    if (x.eventId) return settle(x, events, x.eventId);
     return x;
   });
+  // La asistencia depende de su clase.
+  doc.attendance = doc.attendance.map((a) => settle(a, blocks, a.blockId));
 }
 
 /**
@@ -373,7 +390,7 @@ export function buildUploadDoc(merged, remoteDoc, quarantined = {}) {
 /**
  * Lee un data.json remoto de cualquier versión soportada.
  *  - versión mayor que la del cliente → `tooNew` (NO se debe escribir nada: un cliente antiguo nunca pisa datos nuevos).
- *  - versión 2 → se migra en memoria a la 3 (`migrated: true`; el cliente la escribirá ya migrada en su primera subida).
+ *  - versión 2 o 3 → se migra en memoria a la 4 (`migrated: true`; el cliente la escribirá ya migrada en su primera subida).
  * @returns {{ok:boolean, tooNew:boolean, migrated:boolean, version:number|null, errors:string[], doc:object|null}}
  */
 export function readRemoteDoc(raw) {
@@ -394,12 +411,14 @@ function readRemoteDocUnsafe(raw) {
   if (version !== null && version > SYNC_SCHEMA_VERSION) {
     return { ...base, ok: false, tooNew: true, version, errors: [`Versión ${version} más reciente que la soportada (${SYNC_SCHEMA_VERSION}).`] };
   }
-  if (version === 2) {
-    const missing = V2_COLLECTIONS.find((name) => !Array.isArray(raw[name]));
+  if (version === 2 || version === 3) {
+    // Versiones anteriores: se migran en memoria y el cliente las sube ya migradas en su primera escritura.
+    const lists = version === 2 ? V2_COLLECTIONS : V3_COLLECTIONS;
+    const missing = lists.find((name) => !Array.isArray(raw[name]));
     if (missing) return { ...base, ok: false, version, errors: [`Falta la lista «${missing}».`] };
-    const shape = firstNonObject(raw, V2_COLLECTIONS);
+    const shape = firstNonObject(raw, lists);
     if (shape) return { ...base, ok: false, version, errors: [shape] };
-    return { ...validateRemoteDoc(migrateDocV2ToV3(raw), { quarantine: true }), tooNew: false, migrated: true, version };
+    return { ...validateRemoteDoc(migrateDocToV4(raw), { quarantine: true }), tooNew: false, migrated: true, version };
   }
   return { ...validateRemoteDoc(raw, { quarantine: true }), tooNew: false, migrated: false, version };
 }

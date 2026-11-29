@@ -1,8 +1,11 @@
 // Constantes de dominio compartidas (lógica pura, sin DOM).
 
-/** Formato del backup JSON. 1 y 2 = formato legado (hitos con tipo fijo); 3 = categorías, eventos y actividades. */
-export const SCHEMA_VERSION = 3;
-export const LEGACY_BACKUP_VERSIONS = [1, 2];
+/**
+ * Formato del backup JSON. 1 y 2 = formato legado (hitos con tipo fijo); 3 = categorías, eventos y actividades;
+ * 4 = eventos recurrentes y de varios días, plantillas, periodos de examen, asistencia y archivo.
+ */
+export const SCHEMA_VERSION = 4;
+export const LEGACY_BACKUP_VERSIONS = [1, 2, 3];
 export const APP_ID = 'dashboard-personal';
 
 export const THEMES = ['obsidian', 'paper', 'slate-glass', 'sand', 'nordic-moss'];
@@ -67,8 +70,16 @@ export const FALLBACK_CATEGORY = { id: '', name: 'Sin categoría', icon: 'cat-ot
 export const STATUSES = ['pending', 'progress', 'done'];
 export const STATUS_LABELS = { pending: 'Pendiente', progress: 'En curso', done: 'Hecho' };
 
-export const EXCEPTION_KINDS = ['cancel', 'move', 'holiday'];
-export const EXCEPTION_LABELS = { cancel: 'Cancelada', move: 'Cambiada', holiday: 'Festivo' };
+/** `done` solo existe para ocurrencias de eventos recurrentes (hecha esa vez). */
+export const EXCEPTION_KINDS = ['cancel', 'move', 'holiday', 'done'];
+export const EXCEPTION_LABELS = { cancel: 'Cancelada', move: 'Cambiada', holiday: 'Festivo', done: 'Hecha' };
+
+/** Repetición de un evento (semanal, mensual o anual; cada N). */
+export const REPEAT_FREQS = ['weekly', 'monthly', 'yearly'];
+export const REPEAT_LABELS = { weekly: 'Semanal', monthly: 'Mensual', yearly: 'Anual' };
+export const REPEAT_MAX_EVERY = 99;
+/** Días máximos que puede durar un evento de varios días. */
+export const MAX_SPAN_DAYS = 366;
 
 export const SUBJECT_COLORS = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -77,18 +88,31 @@ export const PASS_GRADE = 5;
 /** Objetivos configurables por defecto (además del 5 fijo). */
 export const DEFAULT_TARGETS = [7, 9];
 
+/** Avisos previos (minutos) de los .ics exportados; 0 = sin aviso. */
+export const ALARM_OPTIONS = [0, 15, 60, 1440, 2880];
+export const DEFAULT_ALARM_MIN = 1440;
+/** Días sin exportar una copia antes de avisar (0 = nunca avisar). */
+export const BACKUP_DAYS_OPTIONS = [0, 7, 14, 30, 60, 90];
+export const DEFAULT_BACKUP_DAYS = 30;
+
 export const DEFAULT_PREFS = {
   theme: 'obsidian',
   activeTerm: 'Q1',
   gymUrl: '',
   targets: DEFAULT_TARGETS,
+  alarmMin: DEFAULT_ALARM_MIN,
+  backupDays: DEFAULT_BACKUP_DAYS,
 };
 
 /** Duración asumida de una sesión de gimnasio (min), solo para el timeline. */
 export const GYM_DURATION_MIN = 60;
 
 /** Versión del documento remoto data.json (coincide con el esquema de IndexedDB). */
-export const SYNC_SCHEMA_VERSION = 3;
+export const SYNC_SCHEMA_VERSION = 4;
 export const SYNC_APP_ID = 'dashboard-personal-sync';
 /** Días que se conserva un tombstone antes de purgarlo. */
 export const TOMBSTONE_RETENTION_DAYS = 90;
+
+/** Límites del archivo de cuatrimestres. */
+export const ARCHIVE_DIR = 'archive';
+export const ARCHIVE_MAX_BYTES = 900_000;

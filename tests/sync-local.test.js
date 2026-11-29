@@ -44,7 +44,7 @@ test('readDoc: documento completo con tombstones, versión del esquema y la URL 
   store.setPref('gymUrl', 'https://example.com/gym/');
   const doc = await createLocalAdapter().readDoc();
   assert.equal(doc.app, 'dashboard-personal-sync');
-  assert.equal(doc.schemaVersion, 3);
+  assert.equal(doc.schemaVersion, 4);
   assert.deepEqual(doc.subjects.map((s) => s.id), ['s1']);
   assert.equal(isTombstone(doc.events[0]), true);
   assert.equal(doc.prefs.gymUrl.value, 'https://example.com/gym/');

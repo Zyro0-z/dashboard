@@ -19,6 +19,10 @@ export const state = {
   categories: [],
   gymRoutine: [],
   gymLog: [],
+  templates: [],
+  examPeriods: [],
+  attendance: [],
+  archives: [],
   prefs: { ...DEFAULT_PREFS },
   ui: {
     selectedDate: now().date,
@@ -97,6 +101,11 @@ export function context() {
     categoriesById: categoryMap(state.categories),
     gymRoutine: state.gymRoutine,
     gymDone: new Set(state.gymLog.filter((g) => g.done).map((g) => g.date)),
+    gymLog: state.gymLog,
+    templates: state.templates,
+    examPeriods: state.examPeriods,
+    attendance: state.attendance,
+    archives: state.archives,
   };
 }
 

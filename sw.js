@@ -31,6 +31,7 @@ const PRECACHE = [
   './js/db/persistence.js',
   './js/db/prefs.js',
   './js/db/repo.js',
+  './js/lib/archive.js',
   './js/lib/backup.js',
   './js/lib/base64.js',
   './js/lib/calendar.js',

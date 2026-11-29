@@ -20,7 +20,7 @@ test('un backup generado desde los datos de ejemplo es válido (ida y vuelta por
   assert.equal(result.counts.activities, 2);
   assert.equal(result.migrated, false);
   assert.equal(backup.schemaVersion, SCHEMA_VERSION);
-  assert.equal(SCHEMA_VERSION, 3);
+  assert.equal(SCHEMA_VERSION, 4);
 });
 
 test('el backup no lleva campos de sincronización ni claves ajenas', () => {
@@ -85,8 +85,9 @@ test('detecta valores fuera de rango', () => {
 
 test('acepta un backup vacío con prefs por defecto', () => {
   const r = validateBackup({
-    app: 'dashboard-personal', schemaVersion: 3, exportedAt: 'x',
+    app: 'dashboard-personal', schemaVersion: 4, exportedAt: 'x',
     subjects: [], blocks: [], activities: [], exceptions: [], events: [], categories: [], gymRoutine: [], gymLog: [],
+    templates: [], examPeriods: [], attendance: [], archives: [],
   });
   assert.ok(r.ok, r.errors.join('\n'));
   assert.equal(r.data.prefs.theme, 'obsidian');
@@ -119,7 +120,7 @@ test('backup legado v1 (hitos con tipo fijo): se migra al importar sin perder na
 test('un backup legado v2 se trata igual que el v1 y una versión desconocida pide actualizar', () => {
   const legacy = { ...fixture('v1-backup.json'), schemaVersion: 2 };
   assert.ok(validateBackup(legacy).ok);
-  const future = validateBackup({ ...fixture('v1-backup.json'), schemaVersion: 4 });
+  const future = validateBackup({ ...fixture('v1-backup.json'), schemaVersion: 5 });
   assert.ok(!future.ok);
   assert.match(future.errors[0], /Actualiza la app/);
 });

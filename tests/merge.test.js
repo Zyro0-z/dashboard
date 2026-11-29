@@ -285,13 +285,13 @@ test('readRemoteDoc: v3 normal, v2 migrado en memoria y versión futura bloquead
   assert.deepEqual(v2.errors, []);
   assert.deepEqual([v2.ok, v2.migrated, v2.tooNew, v2.version], [true, true, false, 2]);
   assert.equal(JSON.stringify(v2raw), before, 'no muta la entrada');
-  assert.equal(v2.doc.schemaVersion, 3);
+  assert.equal(v2.doc.schemaVersion, 4);
   assert.equal(v2.doc.events.length, v2raw.milestones.length);
   assert.equal(v2.doc.events.filter((e) => typeof e.deletedAt === 'number').length, v2raw.milestones.filter((m) => typeof m.deletedAt === 'number').length);
   assert.ok(v2.doc.categories.length >= 8);
 
-  const future = readRemoteDoc({ ...emptyDoc(), schemaVersion: 4 });
-  assert.deepEqual([future.ok, future.tooNew, future.version], [false, true, 4]);
+  const future = readRemoteDoc({ ...emptyDoc(), schemaVersion: 5 });
+  assert.deepEqual([future.ok, future.tooNew, future.version], [false, true, 5]);
   assert.ok(!readRemoteDoc({ ...emptyDoc(), app: 'otra' }).ok);
   assert.ok(!readRemoteDoc(null).ok);
   assert.ok(!readRemoteDoc({ ...v2raw, milestones: undefined }).ok);

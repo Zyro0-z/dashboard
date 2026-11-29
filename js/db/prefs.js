@@ -1,6 +1,6 @@
 // Preferencias rápidas en localStorage (tema, cuatrimestre activo, URL del gimnasio, objetivos de nota).
 
-import { DEFAULT_PREFS, TERMS, THEMES } from '../lib/constants.js';
+import { ALARM_OPTIONS, BACKUP_DAYS_OPTIONS, DEFAULT_PREFS, TERMS, THEMES } from '../lib/constants.js';
 import { nowMs } from '../lib/clock.js';
 import { isValidUrl } from '../lib/model.js';
 
@@ -36,7 +36,14 @@ export function loadPrefs() {
   } catch {
     /* valores por defecto */
   }
+  const numeric = (key, options, fallback) => {
+    const raw = read(key);
+    const n = raw === null ? NaN : Number(raw);
+    return options.includes(n) ? n : fallback;
+  };
   return {
+    alarmMin: numeric('alarmMin', ALARM_OPTIONS, DEFAULT_PREFS.alarmMin),
+    backupDays: numeric('backupDays', BACKUP_DAYS_OPTIONS, DEFAULT_PREFS.backupDays),
     theme: THEMES.includes(theme) ? theme : DEFAULT_PREFS.theme,
     activeTerm: TERMS.includes(term) ? term : DEFAULT_PREFS.activeTerm,
     gymUrl: gymUrl && isValidUrl(gymUrl) ? gymUrl : '',
@@ -73,4 +80,14 @@ export function loadLastBackup() {
 
 export function saveLastBackup(stamp) {
   write('lastBackup', stamp);
+}
+
+/** Fecha ('YYYY-MM-DD') en que se descartó el aviso de copia de seguridad, o null. Solo en este dispositivo. */
+export function loadBackupDismissed() {
+  const value = read('backupDismissed');
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+}
+
+export function saveBackupDismissed(date) {
+  write('backupDismissed', date);
 }

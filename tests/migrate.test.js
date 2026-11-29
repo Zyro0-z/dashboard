@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildPreMigrationBackup, countRecords, defaultCategoryRecords, migrateDocV2ToV3, migrateStateV2ToV3, milestoneToEvent } from '../js/lib/migrate.js';
+import { buildPreMigrationBackup, countRecords, defaultCategoryRecords, migrateDocToV4, migrateDocV2ToV3, migrateStateV2ToV3, milestoneToEvent } from '../js/lib/migrate.js';
 import { DEFAULT_CATEGORIES, LEGACY_TYPE_TO_CATEGORY } from '../js/lib/constants.js';
 import { validateEvent, validateCategory } from '../js/lib/model.js';
 import { validateRemoteDoc } from '../js/lib/merge.js';
@@ -96,7 +96,7 @@ test('documento remoto v2 → v3 conserva el contenido y es válido para el moto
   assert.equal(doc.events.length, raw.milestones.length);
   assert.equal(doc.milestones, undefined);
   assert.deepEqual(doc.prefs, raw.prefs);
-  const check = validateRemoteDoc(JSON.parse(JSON.stringify(doc)));
+  const check = validateRemoteDoc(JSON.parse(JSON.stringify(migrateDocToV4(doc))));
   assert.deepEqual(check.errors, []);
   assert.ok(check.ok);
 });
