@@ -1364,7 +1364,8 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
 
 #shell[data-layout="regular"] #week-days [data-role="allday"] [data-role="icon"],
 #shell[data-layout="regular"] #week-days [data-role="allday"] [data-role="start"],
-#shell[data-layout="regular"] #week-days [data-role="allday"] [data-role="end"] {
+#shell[data-layout="regular"] #week-days [data-role="allday"] [data-role="end"],
+#shell[data-layout="regular"] #week-days [data-role="allday"] [data-role="subject"] {
   display: none;
 }
 
@@ -1384,7 +1385,7 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
 #shell[data-layout="regular"] #week-days [data-role="slots"] > li {
   position: absolute;
   top: calc(var(--start) * var(--hour-px));
-  height: max(22px, calc(var(--span) * var(--hour-px) - 2px));
+  height: max(24px, calc(var(--span) * var(--hour-px) - 2px));
   left: calc(var(--lane) / var(--lanes) * 100% + 2px);
   width: calc(100% / var(--lanes) - 4px);
   border-radius: 8px;
@@ -1402,7 +1403,7 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
   gap: 1px;
   height: 100%;
   min-height: 0;
-  padding: 3px 5px 3px 8px;
+  padding: 3px 4px 3px 6px;
   font-size: var(--fs-xs);
 }
 

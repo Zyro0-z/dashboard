@@ -2987,10 +2987,11 @@ li[data-urgency] [data-role="repeat-mark"] {
   min-height: var(--hit-min);
   margin: 0 12px 10px 63px;
   padding: 0 14px;
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-pill);
-  background: var(--surface-subtle);
-  color: var(--text-secondary);
+  background: var(--surface-elevated);
+  box-shadow: var(--highlight-top);
+  color: var(--text-primary);
   font-size: var(--fs-xs);
   font-weight: var(--fw-semibold);
   transition: transform var(--dur-fast) var(--ease-out);
@@ -3458,6 +3459,29 @@ li[data-urgency] [data-role="repeat-mark"] {
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-s);
   background: var(--surface-subtle);
+}
+
+#sheet-event [data-role="undated-field"] .field-label {
+  font-size: var(--fs-s);
+  color: var(--text-primary);
+}
+
+/* Rejilla 4×2 sin scroll lateral para los 8 colores de asignatura en #sheet-subject */
+#sheet-subject .chips[data-scroll] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+  padding-right: 0;
+}
+
+#sheet-subject .chips[data-scroll] > .chip {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border-radius: var(--radius-s);
 }
 
 #sheet-event [data-role="dated-more"] {
