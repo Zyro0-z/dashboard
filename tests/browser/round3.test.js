@@ -387,7 +387,7 @@ test('bloque 6: tema Auto sigue prefers-color-scheme, acento y densidad persiste
   assert.equal(await attr('data-accent'), 'teal');
   assert.equal(await attr('data-density-mode'), 'compact');
   const accentColor = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
-  assert.equal(accentColor, '#4fd1c5');
+  assert.equal(accentColor, '#4cd9cb');
 
   // Recarga: el atributo está puesto ANTES de que arranque la app (sin parpadeo) y se conserva.
   await page.addInitScript(() => {

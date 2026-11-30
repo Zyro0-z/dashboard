@@ -1566,6 +1566,11 @@ li[data-urgency][data-swipe] {
     pointer-events: auto;
   }
 
+  /* En Próximos el botón de estado ocupa el extremo derecho: la cápsula flota a su izquierda y nunca lo tapa */
+  li[data-urgency][data-swipe] > [data-role="swipe-actions"] {
+    inset-inline-end: calc(var(--space-2) + 96px);
+  }
+
   [data-role="swipe-actions"] > button {
     min-width: 34px;
     min-height: 34px;
