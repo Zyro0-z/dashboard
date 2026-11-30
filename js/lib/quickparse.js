@@ -121,19 +121,38 @@ function parseDateWords(state, today) {
 
 const stem = (word) => word.replace(/s$/, '');
 
-/** Categoría cuyo nombre comparte más palabras (de 4 letras o más) con el texto. */
+/** Palabras que sugieren una categoría por defecto (ids fijos de DEFAULT_CATEGORIES); solo cuentan si el nombre no encaja. */
+const KEYWORDS = {
+  'cat-exam': ['examen', 'parcial', 'control', 'test', 'recuperacion', 'convocatoria'],
+  'cat-delivery': ['entrega', 'entregar', 'tarea', 'deberes', 'ejercicios', 'boletin'],
+  'cat-work': ['proyecto', 'trabajo', 'informe', 'memoria', 'tfg', 'tfm'],
+  'cat-defense': ['defensa', 'exposicion', 'presentacion'],
+  'cat-medical': ['medico', 'dentista', 'doctor', 'doctora', 'oculista', 'analisis', 'cita', 'fisio', 'fisioterapeuta'],
+  'cat-driving': ['coche', 'conducir', 'autoescuela', 'carnet'],
+};
+
+const wordsOf = (text) => fold(text).split(/[^a-z0-9]+/).filter(Boolean);
+
+/**
+ * Categoría por nombre: cuenta si TODAS las palabras (de 4 letras o más) de su nombre aparecen en el texto; gana la que más
+ * palabras tenga («Prácticas de coche» no se confunde con «práctica de laboratorio»). Si ninguna, por palabras clave.
+ */
 function matchCategory(folded, categories) {
-  const words = new Set(folded.split(/[^a-z0-9]+/).filter((w) => w.length >= 4).map(stem));
+  const words = new Set(wordsOf(folded).map(stem));
   let best = null;
   let bestScore = 0;
   for (const category of categories) {
-    const score = fold(category.name).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && words.has(stem(w))).length;
-    if (score > bestScore) {
+    const own = wordsOf(category.name).filter((w) => w.length >= 4).map(stem);
+    if (own.length && own.every((w) => words.has(w)) && own.length > bestScore) {
       best = category;
-      bestScore = score;
+      bestScore = own.length;
     }
   }
-  return best;
+  if (best) return best;
+  for (const category of categories) {
+    if ((KEYWORDS[category.id] ?? []).some((k) => words.has(stem(k)))) return category;
+  }
+  return null;
 }
 
 function matchSubject(folded, subjects) {

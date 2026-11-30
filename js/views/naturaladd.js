@@ -22,10 +22,11 @@ export function whenLabel(date, time, today) {
   return time ? `${day} · ${time}` : day;
 }
 
-/** Evento que saldría de un texto: fecha (hoy si solo hay hora), hora, categoría detectada o la última usada. */
-export function planFromText(text, { today, categories, subjects, lastCategoryId }) {
+/** Evento que saldría de un texto: fecha (hoy si solo hay hora), hora y categoría detectada (o «Otro»). */
+export function planFromText(text, { today, categories, subjects }) {
   const parsed = parseQuick(text, { today, categories, subjects });
-  const category = categories.find((c) => c.id === parsed.categoryId) ?? categories.find((c) => c.id === lastCategoryId) ?? categories[0] ?? null;
+  // Sin categoría reconocida: «Otro» (neutra), nunca la primera de la lista (sería «Examen» y se vería como un examen).
+  const category = categories.find((c) => c.id === parsed.categoryId) ?? categories.find((c) => c.id === 'cat-other') ?? categories.find((c) => !c.graded && c.emphasis !== 'high') ?? categories[0] ?? null;
   const date = parsed.date ?? (parsed.time ? today : null);
   const subjectId = category?.graded ? parsed.subjectId : null;
   return { parsed, category, date, time: date ? parsed.time : '', endTime: date ? parsed.endTime : '', subjectId };
@@ -40,7 +41,7 @@ export function initNaturalAdd() {
 
   const context = () => {
     const ctx = store.context();
-    return { today: now().date, categories: sortCategories(ctx.categories), subjects: ctx.termSubjects, lastCategoryId: store.state.ui.lastCategoryId };
+    return { today: now().date, categories: sortCategories(ctx.categories), subjects: ctx.termSubjects};
   };
 
   function render() {
@@ -98,7 +99,6 @@ export function initNaturalAdd() {
       error.hidden = false;
       return;
     }
-    store.setUi({ lastCategoryId: record.categoryId });
     const saved = await attempt(sheet, () => store.saveEvent(record));
     if (!saved.ok) return;
     closeSheet('sheet-natural');

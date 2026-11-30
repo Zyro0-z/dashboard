@@ -7,6 +7,8 @@ const categories = [
   { id: 'exam', name: 'Examen', graded: true },
   { id: 'driving', name: 'Prácticas de coche', graded: false },
   { id: 'doctor', name: 'Médico', graded: false },
+  { id: 'cat-work', name: 'Trabajo', graded: true },
+  { id: 'cat-medical', name: 'Cita médica', graded: false },
 ];
 const subjects = [{ id: 's1', name: 'Redes', code: 'RED' }];
 const parse = (text) => parseQuick(text, { today, categories, subjects });
@@ -74,4 +76,11 @@ test('sin nada reconocible: el texto entero es el título y no se entiende nada'
 test('los conectores sueltos no se quedan en el título', () => {
   assert.equal(parse('llamar a mamá a las 9 de la noche').title, 'Llamar a mamá');
   assert.equal(parse('el viernes cena con Ana').title, 'Cena con Ana');
+});
+
+test('categoría: «proyecto» es Trabajo, no Examen; una práctica de otra cosa no es «Prácticas de coche»', () => {
+  assert.equal(parse('proyecto de herramientas').categoryId, 'cat-work');
+  assert.equal(parse('práctica de laboratorio').categoryId, null);
+  assert.equal(parse('dentista el viernes').categoryId, 'cat-medical');
+  assert.equal(parse('comprar pan').categoryId, null);
 });
