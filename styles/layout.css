@@ -915,3 +915,26 @@ html[data-density-mode="compact"] { --space-2: 6px; --space-3: 9px; --space-4: 1
 [data-role="root"][data-plan] [data-role="bar"] { height: auto; background: none; overflow: visible; }
 [data-role="root"][data-plan] [data-role="bar"]::after { content: none; }
 [data-role="root"][data-level="low"] [data-role="rate"] { color: var(--danger); }
+
+/* WIREFRAME-V3: a sustituir por agy (ronda 3 · bloque 10: vacíos con ilustración/acción y esqueletos de carga) */
+.empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-6) var(--space-4); text-align: center; }
+.empty[hidden] { display: none; }
+.empty [data-slot="illustration"] { display: block; width: 96px; height: 96px; color: var(--text-tertiary); }
+.empty [data-slot="illustration"] > svg, [data-slot="illustration"] > .illustration { width: 100%; height: 100%; }
+.empty > p { margin: 0; }
+/* Con el vacío visible, su acción sustituye al «Añadir» genérico que lo sigue en la misma lista. */
+#subjects-empty:not([hidden]) ~ #btn-add-subject, #exceptions-empty:not([hidden]) ~ #btn-add-exception, #categories-empty:not([hidden]) ~ #btn-add-category,
+#periods-empty:not([hidden]) ~ #btn-add-period, #archive-empty:not([hidden]) ~ #btn-add-archive { display: none; }
+
+[data-role="skeleton"] { display: none; }
+.view[data-state="loading"] > [data-role="skeleton"] { display: flex; flex-direction: column; gap: var(--space-3); }
+.view[data-state="loading"] > :not(.view-header):not([data-role="skeleton"]) { display: none !important; }
+[data-role="skeleton"] [data-slot="strip"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+[data-role="skeleton"] [data-slot="block"] { display: block; border-radius: var(--radius-m); background: var(--surface); animation: skeleton-pulse 1.4s ease-in-out infinite; }
+[data-role="skeleton"] [data-size="kpi"] { height: 72px; }
+[data-role="skeleton"] [data-size="card"] { height: 112px; }
+[data-role="skeleton"] [data-size="row"] { height: 64px; }
+[data-role="skeleton"] [data-size="nav"] { height: 44px; }
+[data-role="skeleton"] [data-size="grid"] { height: 260px; }
+@keyframes skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { [data-role="skeleton"] [data-slot="block"] { animation: none; } }

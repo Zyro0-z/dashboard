@@ -21,6 +21,7 @@ import { setIcon } from '../ui/icons.js';
 import { showToast } from '../ui/toast.js';
 import { bindEventActions } from '../ui/eventactions.js';
 import { isRegular } from '../ui/layout.js';
+import { setEmptyAction } from '../ui/emptystates.js';
 import { openers } from './openers.js';
 import { showEventDetail } from './detail.js';
 
@@ -244,6 +245,7 @@ export function renderRadar() {
     setVisible(byId('radar-more'), false);
     setVisible(byId('radar-empty'), rows.length === 0);
     setText(byId('radar-empty'), 'text', 'Vacía');
+    setEmptyAction(byId('radar-empty'), 'create', 'Nuevo');
     byId('grades-section').hidden = true;
     return;
   }
@@ -265,6 +267,8 @@ export function renderRadar() {
   const empty = byId('radar-empty');
   setVisible(empty, rows.length === 0);
   setText(empty, 'text', dated.length ? 'Sin resultados' : 'Sin eventos');
+  if (dated.length) setEmptyAction(empty, 'clear-filters', 'Quitar filtros');
+  else setEmptyAction(empty, 'create', 'Nuevo');
 
   renderGrades(ctx);
 }

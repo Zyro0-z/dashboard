@@ -76,12 +76,21 @@
     <main id="app" data-view="today">
 
       <!-- ======================= HOY ======================= -->
-      <section id="panel-today" class="view" role="tabpanel" aria-labelledby="tab-today">
+      <section id="panel-today" class="view" role="tabpanel" aria-labelledby="tab-today" data-state="loading" aria-busy="true">
         <header class="view-header">
           <h1 id="today-title">Hoy</h1>
           <p id="today-date" data-numeric></p>
           <button type="button" id="btn-search" class="icon-btn" aria-label="Buscar"><span data-icon="search"></span></button>
         </header>
+
+        <!-- Carga (data-state="loading" del panel, hasta el primer pintado): esqueleto sin texto; el resto del panel se oculta. -->
+        <div data-role="skeleton" aria-hidden="true">
+          <div data-slot="strip"><span data-slot="block" data-size="kpi"></span><span data-slot="block" data-size="kpi"></span><span data-slot="block" data-size="kpi"></span></div>
+          <span data-slot="block" data-size="card"></span>
+          <span data-slot="block" data-size="row"></span>
+          <span data-slot="block" data-size="row"></span>
+          <span data-slot="block" data-size="row"></span>
+        </div>
 
         <div id="today-holiday" class="notice" data-state="holiday" hidden>
           <span data-icon="holiday"></span>
@@ -147,17 +156,25 @@
           <h2 id="timeline-title">Agenda</h2>
           <ol id="timeline" class="timeline"></ol>
           <div id="today-empty" class="empty" data-state="empty" hidden>
-            <span data-icon="empty-today"></span>
-            <p>Sin eventos</p>
+            <span data-slot="illustration" data-illustration="empty-today" aria-hidden="true"></span>
+            <p data-role="text">Sin eventos</p>
+            <button type="button" class="btn" data-role="action" data-action="create"><span data-icon="add"></span><span data-role="action-label">Nuevo</span></button>
           </div>
         </section>
       </section>
 
       <!-- ======================= CALENDARIO ======================= -->
-      <section id="panel-calendar" class="view" role="tabpanel" aria-labelledby="tab-calendar" hidden>
+      <section id="panel-calendar" class="view" role="tabpanel" aria-labelledby="tab-calendar" data-state="loading" aria-busy="true" hidden>
         <header class="view-header">
           <h1>Calendario</h1>
         </header>
+
+        <div data-role="skeleton" aria-hidden="true">
+          <span data-slot="block" data-size="nav"></span>
+          <span data-slot="block" data-size="grid"></span>
+          <span data-slot="block" data-size="row"></span>
+          <span data-slot="block" data-size="row"></span>
+        </div>
 
         <div class="month-nav">
           <button type="button" id="cal-prev" class="icon-btn" aria-label="Mes anterior"><span data-icon="chevron-left"></span></button>
@@ -191,8 +208,9 @@
             </div>
             <ol data-role="list" class="timeline"></ol>
             <div data-role="empty" class="empty" data-state="empty" hidden>
-              <span data-icon="empty-calendar"></span>
-              <p>Sin eventos</p>
+              <span data-slot="illustration" data-illustration="empty-calendar" aria-hidden="true"></span>
+              <p data-role="text">Sin eventos</p>
+              <button type="button" class="btn" data-role="action" data-action="create"><span data-icon="add"></span><span data-role="action-label">Añadir</span></button>
             </div>
           </section>
         </div>
@@ -205,10 +223,18 @@
       </section>
 
       <!-- ======================= PRÓXIMOS (RADAR) ======================= -->
-      <section id="panel-radar" class="view" role="tabpanel" aria-labelledby="tab-radar" hidden>
+      <section id="panel-radar" class="view" role="tabpanel" aria-labelledby="tab-radar" data-state="loading" aria-busy="true" hidden>
         <header class="view-header">
           <h1>Próximos</h1>
         </header>
+
+        <div data-role="skeleton" aria-hidden="true">
+          <span data-slot="block" data-size="nav"></span>
+          <span data-slot="block" data-size="row"></span>
+          <span data-slot="block" data-size="row"></span>
+          <span data-slot="block" data-size="row"></span>
+          <span data-slot="block" data-size="row"></span>
+        </div>
 
         <div id="radar-scope" class="segmented" role="radiogroup" aria-label="Ver">
           <button type="button" role="radio" aria-checked="true" data-role="chip" data-group="radarScope" data-value="dated">Fechas</button>
@@ -223,8 +249,9 @@
         <ol id="radar-list" class="list"></ol>
         <button type="button" id="radar-more" class="btn" hidden><span data-role="label"></span></button>
         <div id="radar-empty" class="empty" data-state="empty" hidden>
-          <span data-icon="empty-radar"></span>
+          <span data-slot="illustration" data-illustration="empty-radar" aria-hidden="true"></span>
           <p data-role="text">Sin eventos</p>
+          <button type="button" class="btn" data-role="action" data-action="create"><span data-icon="add"></span><span data-role="action-label">Nuevo</span></button>
         </div>
 
         <section id="grades-section" class="section" data-state="closed" hidden>
@@ -369,8 +396,9 @@
             </div>
             <ul id="subjects-list" class="list"></ul>
             <div id="subjects-empty" class="empty" data-state="empty" hidden>
-              <span data-icon="subject"></span>
-              <p>Sin asignaturas</p>
+              <span data-slot="illustration" data-illustration="empty-subjects" aria-hidden="true"></span>
+              <p data-role="text">Sin asignaturas</p>
+              <button type="button" class="btn" data-role="action" data-target="btn-add-subject"><span data-icon="add"></span><span data-role="action-label">Añadir</span></button>
             </div>
             <button type="button" id="btn-add-subject" class="btn"><span data-icon="add"></span><span>Añadir</span></button>
           </div>
@@ -388,8 +416,9 @@
           <div data-role="settings-page" data-page="exceptions" hidden>
             <ul id="exceptions-list" class="list"></ul>
             <div id="exceptions-empty" class="empty" data-state="empty" hidden>
-              <span data-icon="holiday"></span>
-              <p>Sin excepciones</p>
+              <span data-slot="illustration" data-illustration="empty-exceptions" aria-hidden="true"></span>
+              <p data-role="text">Sin excepciones</p>
+              <button type="button" class="btn" data-role="action" data-target="btn-add-exception"><span data-icon="add"></span><span data-role="action-label">Añadir</span></button>
             </div>
             <button type="button" id="btn-add-exception" class="btn"><span data-icon="add"></span><span>Añadir</span></button>
             <button type="button" id="btn-add-holidays" class="btn"><span data-icon="holiday"></span><span>Añadir festivos</span></button>
@@ -399,8 +428,9 @@
           <div data-role="settings-page" data-page="categories" hidden>
             <ul id="categories-list" class="list"></ul>
             <div id="categories-empty" class="empty" data-state="empty" hidden>
-              <span data-icon="category"></span>
-              <p>Sin categorías</p>
+              <span data-slot="illustration" data-illustration="empty-categories" aria-hidden="true"></span>
+              <p data-role="text">Sin categorías</p>
+              <button type="button" class="btn" data-role="action" data-target="btn-add-category"><span data-icon="add"></span><span data-role="action-label">Añadir</span></button>
             </div>
             <button type="button" id="btn-add-category" class="btn"><span data-icon="add"></span><span>Añadir</span></button>
           </div>
@@ -409,8 +439,9 @@
           <div data-role="settings-page" data-page="periods" hidden>
             <ul id="periods-list" class="list"></ul>
             <div id="periods-empty" class="empty" data-state="empty" hidden>
-              <span data-icon="exam"></span>
-              <p>Sin periodos</p>
+              <span data-slot="illustration" data-illustration="empty-periods" aria-hidden="true"></span>
+              <p data-role="text">Sin periodos</p>
+              <button type="button" class="btn" data-role="action" data-target="btn-add-period"><span data-icon="add"></span><span data-role="action-label">Añadir</span></button>
             </div>
             <button type="button" id="btn-add-period" class="btn"><span data-icon="add"></span><span>Añadir</span></button>
           </div>
@@ -419,8 +450,9 @@
           <div data-role="settings-page" data-page="templates" hidden>
             <ul id="templates-list" class="list"></ul>
             <div id="templates-empty" class="empty" data-state="empty" hidden>
-              <span data-icon="edit"></span>
-              <p>Sin plantillas</p>
+              <span data-slot="illustration" data-illustration="empty-templates" aria-hidden="true"></span>
+              <p data-role="text">Sin plantillas</p>
+              <button type="button" class="btn" data-role="action" data-action="create"><span data-icon="add"></span><span data-role="action-label">Nuevo evento</span></button>
             </div>
           </div>
 
@@ -532,8 +564,9 @@
           <div data-role="settings-page" data-page="archive" hidden>
             <ul id="archive-list" class="list"></ul>
             <div id="archive-empty" class="empty" data-state="empty" hidden>
-              <span data-icon="download"></span>
-              <p>Sin archivos</p>
+              <span data-slot="illustration" data-illustration="empty-archive" aria-hidden="true"></span>
+              <p data-role="text">Sin archivos</p>
+              <button type="button" class="btn" data-role="action" data-target="btn-add-archive"><span data-icon="add"></span><span data-role="action-label">Archivar</span></button>
             </div>
             <button type="button" id="btn-add-archive" class="btn"><span data-icon="add"></span><span>Archivar</span></button>
           </div>
@@ -541,9 +574,10 @@
           <!-- Papelera -->
           <div data-role="settings-page" data-page="trash" hidden>
             <ul id="trash-list" class="list"></ul>
+            <!-- Papelera vacía: no hay acción directa posible (excepción documentada). -->
             <div id="trash-empty" class="empty" data-state="empty" hidden>
-              <span data-icon="trash"></span>
-              <p>Vacía</p>
+              <span data-slot="illustration" data-illustration="empty-trash" aria-hidden="true"></span>
+              <p data-role="text">Vacía</p>
             </div>
             <button type="button" id="btn-empty-trash" class="btn btn-danger"><span data-icon="trash"></span><span>Vaciar</span></button>
           </div>
@@ -644,8 +678,9 @@
       </div>
       <ol data-role="detail-list" class="timeline"></ol>
       <div data-role="empty" class="empty" data-state="empty" hidden>
-        <span data-icon="empty-calendar"></span>
-        <p>Sin eventos</p>
+        <span data-slot="illustration" data-illustration="empty-calendar" aria-hidden="true"></span>
+        <p data-role="text">Sin eventos</p>
+        <button type="button" class="btn" data-role="action" data-action="create"><span data-icon="add"></span><span data-role="action-label">Añadir</span></button>
       </div>
     </div>
     <article data-role="detail-event" class="card" data-cat="" data-emphasis="" data-status="" data-subject="" hidden>

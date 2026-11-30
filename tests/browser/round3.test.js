@@ -552,3 +552,52 @@ test('bloque 9: notas y estadísticas: anillo, barra de pesos, evolución, resum
   noErrors(errors);
   await context.close();
 });
+
+test('bloque 10: vacíos con ilustración y acción directa; la acción correcta según el contexto', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage({ viewport: { width: 390, height: 800 }, query: '?now=2031-05-07T12:00' });
+  // Hoy vacío: ilustración hidratada + acción que abre el alta rápida.
+  assert.equal(await page.locator('#today-empty [data-slot="illustration"] svg.illustration use').count(), 1);
+  assert.match(await page.getAttribute('#today-empty [data-slot="illustration"] use', 'href'), /#illu-empty-today$/);
+  await page.click('#today-empty [data-role="action"]');
+  await page.waitForSelector('#sheet-quickadd[data-state="open"]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#sheet-quickadd[data-state="closed"], #sheet-quickadd[hidden]', { state: 'attached' });
+
+  // Próximos con evento pero filtrado a nada: «Quitar filtros»; sin eventos: «Nuevo».
+  await page.click('#tab-radar');
+  assert.equal(await page.getAttribute('#radar-empty [data-role="action"]', 'data-action'), 'create');
+  await act(page, 'saveEvent', EVENT('a', { title: 'Uno', date: '2031-05-09' }));
+  await page.evaluate(async () => (await import('/js/state/store.js')).setUi({ filterCategories: new Set(['no-existe']) }));
+  await page.waitForFunction(() => !document.getElementById('radar-empty').hidden);
+  assert.equal(await page.getAttribute('#radar-empty [data-role="action"]', 'data-action'), 'clear-filters');
+  await page.click('#radar-empty [data-role="action"]');
+  await page.waitForFunction(() => document.getElementById('radar-empty').hidden);
+  assert.equal(await page.locator('#radar-list > li').count(), 1);
+
+  // Ajustes: la acción del vacío sustituye al «Añadir» genérico (oculto) y abre el mismo editor.
+  await page.click('#tab-settings');
+  await page.click('[data-target="periods"]');
+  assert.equal(await page.locator('#btn-add-period').isVisible(), false);
+  await page.click('#periods-empty [data-role="action"]');
+  await page.waitForSelector('#sheet-period[data-state="open"]');
+  noErrors(errors);
+  await context.close();
+});
+
+test('bloque 10: carga con esqueleto sin texto; al arrancar los paneles quedan ready y sin aria-busy', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage({ viewport: { width: 390, height: 800 } });
+  for (const id of ['panel-today', 'panel-calendar', 'panel-radar']) {
+    assert.equal(await page.getAttribute(`#${id}`, 'data-state'), 'ready', id);
+    assert.equal(await page.getAttribute(`#${id}`, 'aria-busy'), null, id);
+    assert.equal(await page.locator(`#${id} > [data-role="skeleton"]`).count(), 1, `${id} tiene esqueleto`);
+    assert.equal(await page.locator(`#${id} > [data-role="skeleton"]`).evaluate((el) => el.textContent.trim()), '', `${id}: esqueleto sin texto`);
+    assert.equal(await page.locator(`#${id} > [data-role="skeleton"]`).evaluate((el) => getComputedStyle(el).display), 'none');
+  }
+  // Forzando data-state="loading" se ve el esqueleto y se oculta el contenido (salvo la cabecera).
+  await page.evaluate(() => (document.getElementById('panel-today').dataset.state = 'loading'));
+  assert.equal(await page.locator('#panel-today > [data-role="skeleton"]').evaluate((el) => getComputedStyle(el).display), 'flex');
+  assert.equal(await page.locator('#kpi-strip').evaluate((el) => getComputedStyle(el).display), 'none');
+  assert.equal(await page.locator('#panel-today > .view-header').first().isVisible(), true);
+  noErrors(errors);
+  await context.close();
+});

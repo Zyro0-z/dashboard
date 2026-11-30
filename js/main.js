@@ -31,6 +31,7 @@ import { initToday, renderToday } from './views/today.js';
 import { initDetail, renderDetail } from './views/detail.js';
 import { initLayout, isRegular, onLayoutChange } from './ui/layout.js';
 import { initShortcuts } from './ui/shortcuts.js';
+import { finishLoading, initEmptyActions } from './ui/emptystates.js';
 import { initOnboarding, maybeShowOnboarding } from './views/onboarding.js';
 import { initPullSync } from './ui/pullsync.js';
 import { applyAppearance, initAppearance } from './ui/appearance.js';
@@ -77,6 +78,7 @@ function onStoreChange() {
   applyDatasetState();
   for (const view of Object.keys(RENDERERS)) dirty.add(view);
   renderView(currentView());
+  finishLoading();
 }
 
 function setupSimClock() {
@@ -160,6 +162,7 @@ async function boot() {
   initSettings();
   initAppearance(() => store.state.prefs.theme);
   initOnboarding();
+  initEmptyActions();
   initDiagnostics();
   initSync();
 

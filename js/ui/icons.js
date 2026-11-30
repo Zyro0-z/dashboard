@@ -22,12 +22,30 @@ export function setIcon(el, name) {
   el.replaceChildren(...(name ? [iconElement(name)] : []));
 }
 
-/** Hidrata todos los [data-icon] bajo `root` (incluido el propio root). */
+/** Ilustración de un estado vacío o del primer uso: <svg class="illustration"><use href="…#illu-NOMBRE"/></svg>. */
+export function illustrationElement(name) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'illustration');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const use = document.createElementNS(SVG_NS, 'use');
+  use.setAttribute('href', `${SPRITE_URL}#illu-${name}`);
+  svg.append(use);
+  return svg;
+}
+
+/** Hidrata todos los [data-icon] y [data-illustration] bajo `root` (incluido el propio root). */
 export function hydrateIcons(root = document) {
   const targets = [...root.querySelectorAll('[data-icon]')];
   if (root instanceof Element && root.hasAttribute('data-icon')) targets.push(root);
   for (const el of targets) {
     const name = el.dataset.icon;
     if (name) el.replaceChildren(iconElement(name));
+  }
+  const slots = [...root.querySelectorAll('[data-illustration]')];
+  if (root instanceof Element && root.hasAttribute('data-illustration')) slots.push(root);
+  for (const el of slots) {
+    const name = el.dataset.illustration;
+    if (name) el.replaceChildren(illustrationElement(name));
   }
 }

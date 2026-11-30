@@ -53,11 +53,13 @@ test('AG-020: el interruptor «Entreno» está encendido en los días de entreno
   await page.waitForFunction(async () => (await import('/js/state/store.js')).state.gymRoutine.some((g) => g.weekday === 1 && !g.rest));
   const saved = (await read(page, 'gymRoutine')).find((g) => g.weekday === 1);
   assert.equal(saved.rest, false);
+  await page.waitForSelector('#gym-routine > li[data-weekday="1"][data-state="training"] [role="switch"][aria-checked="true"]');
   assert.equal(await sw(1).getAttribute('aria-checked'), 'true');
   assert.equal(await page.getAttribute('#gym-routine > li[data-weekday="1"]', 'data-state'), 'training');
 
   await sw(1).click(); // apagar = descanso
   await page.waitForFunction(async () => (await import('/js/state/store.js')).state.gymRoutine.find((g) => g.weekday === 1)?.rest === true);
+  await page.waitForSelector('#gym-routine > li[data-weekday="1"][data-state="rest"] [role="switch"][aria-checked="false"]');
   assert.equal(await sw(1).getAttribute('aria-checked'), 'false');
   assert.equal(await page.getAttribute('#gym-routine > li[data-weekday="1"]', 'data-state'), 'rest');
   await context.close();

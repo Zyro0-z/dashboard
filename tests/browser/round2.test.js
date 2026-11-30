@@ -188,7 +188,7 @@ test('CC-045: periodo de exámenes: alta, aviso en Hoy y marca en el calendario'
   const today = await page.evaluate(async () => (await import('/js/lib/clock.js')).now().date);
   await page.click('#tab-settings');
   await page.click('#settings [data-role="row"][data-target="periods"]');
-  await page.click('#btn-add-period');
+  await page.click('#periods-empty [data-role="action"]');
   await page.waitForSelector('#sheet-period[data-state="open"]');
   await page.fill('#form-period [name="name"]', 'Parciales');
   await page.fill('#form-period [name="start"]', today);
@@ -215,7 +215,7 @@ test('CC-021: archivar un cuatrimestre, ver el archivo y restaurarlo desde Ajust
   });
   await page.click('#tab-settings');
   await page.click('#settings [data-role="row"][data-target="archive"]');
-  await page.click('#btn-add-archive');
+  await page.click('#archive-empty [data-role="action"]');
   await page.waitForSelector('#sheet-archive[data-state="open"]');
   await page.click('#arc-terms [data-value="Q1"]');
   assert.equal(await page.locator('#sheet-archive [data-role="archive-counts"] > [data-kind="subjects"] [data-role="value"]').textContent(), '1');
