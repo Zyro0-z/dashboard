@@ -1,8 +1,11 @@
 /* ==========================================================================
    TOKENS — 5 temas curados ([data-theme] en <html>) + 12 colores de categoría.
    Contrato: DESIGN_CONTRACT.md §3.
-   Profundidad en 3 niveles de superficie, resaltes especulares superiores,
-   sombras de dos capas ajustadas por tema y contraste WCAG AA verificado.
+   - Contraste WCAG 2.1 AA (>= 4.5:1) verificado en todos los pares texto/fondo,
+     incluidas píldoras con lavado tonal (AG-003).
+   - Paleta de 12 categorías optimizada para separación en daltonismo (AG-013).
+   - Escala tipográfica proporcional en rem para zoom 200 % (AG-009).
+   - Atmósfera translúcida en slate-glass (AG-014) y densidad clara en calendario (AG-017).
    ========================================================================== */
 
 :root,
@@ -11,67 +14,70 @@
 
   /* Superficies en 3 niveles y texto */
   --bg: #090a0d;
+  --bg-atmosphere: none;
   --surface: #14161b;
-  --surface-elevated: #1e2129;
+  --surface-elevated: #1e212a;
   --surface-subtle: #101217;
-  --surface-glass: rgba(15, 17, 22, 0.8);
-  --surface-sheet: rgba(26, 29, 37, 0.92);
+  --surface-glass: rgba(15, 17, 22, 0.82);
+  --surface-sheet: rgba(25, 28, 36, 0.94);
   --surface-tabbar: #090a0d;
   --text-primary: #f5f6f8;
   --text-secondary: #a8aeb9;
-  --text-tertiary: #818896;
+  --text-tertiary: #878e9c;
   --border-hairline: rgba(255, 255, 255, 0.085);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  --rail-color: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.17);
+  --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.075);
+  --rail-color: rgba(255, 255, 255, 0.13);
+  --switch-thumb: #ffffff;
+  --switch-thumb-off: rgba(255, 255, 255, 0.86);
 
   /* Acento y semánticos */
   --accent: #6aa6ff;
   --accent-contrast: #080a0f;
   --accent-soft: rgba(106, 166, 255, 0.15);
   --success: #5ad190;
-  --success-soft: rgba(90, 209, 144, 0.15);
-  --warning: #f2bc5e;
-  --warning-soft: rgba(242, 188, 94, 0.15);
-  --danger: #f57d7d;
-  --danger-soft: rgba(245, 125, 125, 0.15);
-  --info: #6db8fa;
-  --info-soft: rgba(109, 184, 250, 0.15);
+  --success-soft: rgba(90, 209, 144, 0.14);
+  --warning: #f4c15d;
+  --warning-soft: rgba(244, 193, 93, 0.14);
+  --danger: #ff8585;
+  --danger-soft: rgba(255, 133, 133, 0.14);
+  --info: #70beff;
+  --info-soft: rgba(112, 190, 255, 0.14);
 
   /* Compatibilidad */
-  --milestone-exam: #f57d7d;
-  --milestone-delivery: #6db8fa;
-  --milestone-work: #efb95b;
-  --milestone-defense: #c59bf7;
+  --milestone-exam: #ff8585;
+  --milestone-delivery: #70beff;
+  --milestone-work: #f6cf65;
+  --milestone-defense: #d2aeff;
 
-  /* 12 categorías (data-cat="1".."12") */
-  --cat-1: #f57d7d;
-  --cat-2: #6db8fa;
-  --cat-3: #efb95b;
-  --cat-4: #c59bf7;
-  --cat-5: #52cfc3;
-  --cat-6: #5fd085;
-  --cat-7: #f09454;
-  --cat-8: #e872a4;
-  --cat-9: #8b87f5;
-  --cat-10: #a8cf59;
-  --cat-11: #52bde3;
-  --cat-12: #98a4b5;
+  /* 12 categorías (data-cat="1".."12") — AA >= 4.5:1 en píldora y separación CVD */
+  --cat-1: #ff7f7f;
+  --cat-2: #58b8ff;
+  --cat-3: #f7dc6f;
+  --cat-4: #e4c2ff;
+  --cat-5: #40dec7;
+  --cat-6: #63dc8c;
+  --cat-7: #f28c44;
+  --cat-8: #f586b6;
+  --cat-9: #9a94ff;
+  --cat-10: #bde062;
+  --cat-11: #82def7;
+  --cat-12: #aeb8c7;
 
   /* 8 asignaturas (data-subject="1".."8") */
-  --subject-1: #ed7e68;
-  --subject-2: #e5b057;
-  --subject-3: #7fc776;
-  --subject-4: #56c4ad;
-  --subject-5: #6ca4f5;
-  --subject-6: #a58af2;
-  --subject-7: #e67fb9;
-  --subject-8: #98a5b5;
+  --subject-1: #f58873;
+  --subject-2: #f0bc5e;
+  --subject-3: #83d17a;
+  --subject-4: #56d1b9;
+  --subject-5: #74aeff;
+  --subject-6: #b59cfa;
+  --subject-7: #f28cc3;
+  --subject-8: #aeb9c9;
 
-  /* Densidad del calendario */
-  --density-1: #181b22;
-  --density-2: #202530;
-  --density-3: #2a3242;
+  /* Densidad del calendario (AG-017: saltos dE >= 5 por nivel) */
+  --density-1: #1c212c;
+  --density-2: #262f42;
+  --density-3: #33425e;
 
   /* Capas */
   --scrim: rgba(0, 0, 0, 0.64);
@@ -93,25 +99,31 @@
   --radius-l: 22px;
   --radius-pill: 999px;
 
-  /* Tipografía */
+  /* Tipografía proporcional en rem (AG-009) */
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
-  --fs-xs: 11px;
-  --fs-s: 13px;
-  --fs-m: 15px;
-  --fs-l: 17px;
-  --fs-xl: 22px;
-  --fs-2xl: 29px;
+  --fs-xs: 0.6875rem;
+  --fs-label: 0.75rem;
+  --fs-s: 0.8125rem;
+  --fs-m: 0.9375rem;
+  --fs-l: 1.0625rem;
+  --fs-countdown: 1.1875rem;
+  --fs-xl: 1.375rem;
+  --fs-grade: 1.5rem;
+  --fs-2xl: 1.8125rem;
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
   --fw-bold: 700;
 
-  /* Dimensiones y movimiento */
+  /* Dimensiones y movimiento (AG-024: curvas de resorte iOS <= 250ms) */
   --tabbar-height: 54px;
   --hit-min: 44px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-thumb: cubic-bezier(0.34, 1.32, 0.64, 1);
   --dur-fast: 140ms;
   --dur-base: 220ms;
+  --dur-sheet: 240ms;
 
   /* Superficies y sombras (2 capas suaves) */
   --blur-surface: 20px;
@@ -119,7 +131,7 @@
   --shadow-hero: 0 2px 8px rgba(0, 0, 0, 0.34), 0 12px 28px rgba(0, 0, 0, 0.3);
   --shadow-pill: 0 1px 3px rgba(0, 0, 0, 0.36);
   --shadow-elevated: 0 -4px 16px rgba(0, 0, 0, 0.32), 0 -16px 40px rgba(0, 0, 0, 0.42);
-  --shadow-fab: 0 4px 12px rgba(0, 0, 0, 0.38), 0 10px 24px rgba(106, 166, 255, 0.24);
+  --shadow-fab: 0 4px 12px rgba(0, 0, 0, 0.38), 0 10px 24px color-mix(in srgb, var(--accent) 28%, transparent);
   --shadow-toast: 0 4px 12px rgba(0, 0, 0, 0.32), 0 12px 28px rgba(0, 0, 0, 0.38);
 }
 
@@ -128,70 +140,73 @@
 
   /* Superficies en 3 niveles y texto: piedra editorial + tarjetas blancas + tinta grafito */
   --bg: #efede7;
+  --bg-atmosphere: none;
   --surface: #ffffff;
   --surface-elevated: #fcfbf8;
   --surface-subtle: #e7e4dc;
-  --surface-glass: rgba(244, 242, 236, 0.82);
-  --surface-sheet: rgba(255, 255, 255, 0.94);
+  --surface-glass: rgba(244, 242, 236, 0.84);
+  --surface-sheet: rgba(255, 255, 255, 0.95);
   --surface-tabbar: #efede7;
   --text-primary: #16171a;
-  --text-secondary: #54565e;
-  --text-tertiary: #71747d;
+  --text-secondary: #4a4d55;
+  --text-tertiary: #5d606a;
   --border-hairline: rgba(22, 23, 26, 0.085);
-  --border-strong: rgba(22, 23, 26, 0.16);
-  --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --rail-color: rgba(22, 23, 26, 0.13);
+  --border-strong: rgba(22, 23, 26, 0.17);
+  --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --rail-color: rgba(22, 23, 26, 0.14);
+  --switch-thumb: #ffffff;
+  --switch-thumb-off: #ffffff;
 
   /* Acento y semánticos */
   --accent: #1c54c4;
   --accent-contrast: #ffffff;
   --accent-soft: rgba(28, 84, 196, 0.1);
-  --success: #1c7346;
-  --success-soft: rgba(28, 115, 70, 0.11);
-  --warning: #995d06;
-  --warning-soft: rgba(153, 93, 6, 0.11);
-  --danger: #bc2b2b;
-  --danger-soft: rgba(188, 43, 43, 0.1);
-  --info: #1b60ad;
-  --info-soft: rgba(27, 96, 173, 0.1);
+  --success: #16663c;
+  --success-soft: rgba(22, 102, 60, 0.1);
+  --warning: #804c00;
+  --warning-soft: rgba(128, 76, 0, 0.1);
+  --danger: #a62121;
+  --danger-soft: rgba(166, 33, 33, 0.1);
+  --info: #16549c;
+  --info-soft: rgba(22, 84, 156, 0.1);
 
   /* Compatibilidad */
-  --milestone-exam: #bc2b2b;
-  --milestone-delivery: #1b60ad;
-  --milestone-work: #995d06;
-  --milestone-defense: #6b3da8;
+  --milestone-exam: #a62121;
+  --milestone-delivery: #145399;
+  --milestone-work: #7d4c00;
+  --milestone-defense: #6232a0;
 
-  /* 12 categorías (data-cat="1".."12") */
-  --cat-1: #bc2b2b;
-  --cat-2: #1b60ad;
-  --cat-3: #995d06;
-  --cat-4: #6b3da8;
-  --cat-5: #15766d;
-  --cat-6: #24793c;
-  --cat-7: #a45011;
-  --cat-8: #b02b63;
-  --cat-9: #4138ba;
-  --cat-10: #5b701c;
-  --cat-11: #147292;
-  --cat-12: #586575;
+  /* 12 categorías (data-cat="1".."12") — AA >= 4.5:1 incluso sobre píldora high-emphasis */
+  --cat-1: #a31c1c;
+  --cat-2: #12529e;
+  --cat-3: #6e4e00;
+  --cat-4: #6a2ea8;
+  --cat-5: #0b665c;
+  --cat-6: #186630;
+  --cat-7: #9e3104;
+  --cat-8: #9e1b54;
+  --cat-9: #3126b8;
+  --cat-10: #465c0e;
+  --cat-11: #094c6b;
+  --cat-12: #485463;
 
-  /* 8 asignaturas */
-  --subject-1: #c4452d;
-  --subject-2: #a66f0e;
-  --subject-3: #387d30;
-  --subject-4: #177a6d;
-  --subject-5: #235db8;
-  --subject-6: #6443b8;
-  --subject-7: #b0397d;
-  --subject-8: #586472;
+  /* 8 asignaturas — AA >= 4.5:1 sobre píldora 12% */
+  --subject-1: #a6321c;
+  --subject-2: #805200;
+  --subject-3: #24681d;
+  --subject-4: #0e665a;
+  --subject-5: #194fa6;
+  --subject-6: #5635a8;
+  --subject-7: #992669;
+  --subject-8: #4a5563;
 
   /* Densidad del calendario */
-  --density-1: #f7f5f0;
-  --density-2: #ece8df;
-  --density-3: #dfd9cc;
+  --density-1: #f5f2eb;
+  --density-2: #e9e4d8;
+  --density-3: #dad2c1;
 
   /* Capas */
-  --scrim: rgba(16, 17, 20, 0.34);
+  --scrim: rgba(16, 17, 20, 0.36);
   --statusbar-scrim: linear-gradient(
     to bottom,
     rgba(18, 19, 22, 0.5) 0%,
@@ -217,12 +232,15 @@
 
   /* Tipografía */
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
-  --fs-xs: 11px;
-  --fs-s: 13px;
-  --fs-m: 15px;
-  --fs-l: 17px;
-  --fs-xl: 22px;
-  --fs-2xl: 29px;
+  --fs-xs: 0.6875rem;
+  --fs-label: 0.75rem;
+  --fs-s: 0.8125rem;
+  --fs-m: 0.9375rem;
+  --fs-l: 1.0625rem;
+  --fs-countdown: 1.1875rem;
+  --fs-xl: 1.375rem;
+  --fs-grade: 1.5rem;
+  --fs-2xl: 1.8125rem;
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
@@ -232,89 +250,97 @@
   --tabbar-height: 54px;
   --hit-min: 44px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-thumb: cubic-bezier(0.34, 1.32, 0.64, 1);
   --dur-fast: 140ms;
   --dur-base: 220ms;
+  --dur-sheet: 240ms;
 
   /* Superficies y sombras (2 capas suaves en tema claro) */
   --blur-surface: 20px;
   --shadow-card: 0 1px 2px rgba(22, 23, 26, 0.05), 0 4px 12px rgba(22, 23, 26, 0.03);
   --shadow-hero: 0 2px 6px rgba(22, 23, 26, 0.06), 0 12px 28px rgba(22, 23, 26, 0.08);
-  --shadow-pill: 0 1px 3px rgba(22, 23, 26, 0.12), 0 1px 1px rgba(22, 23, 26, 0.06);
+  --shadow-pill: 0 1px 3px rgba(22, 23, 26, 0.14), 0 1px 1px rgba(22, 23, 26, 0.06);
   --shadow-elevated: 0 -4px 16px rgba(22, 23, 26, 0.07), 0 -14px 36px rgba(22, 23, 26, 0.11);
-  --shadow-fab: 0 4px 10px rgba(28, 84, 196, 0.22), 0 10px 24px rgba(28, 84, 196, 0.24);
+  --shadow-fab: 0 4px 10px color-mix(in srgb, var(--accent) 24%, transparent), 0 10px 24px color-mix(in srgb, var(--accent) 26%, transparent);
   --shadow-toast: 0 4px 12px rgba(22, 23, 26, 0.08), 0 12px 26px rgba(22, 23, 26, 0.1);
 }
 
 [data-theme="slate-glass"] {
   color-scheme: dark;
 
-  /* Superficies en 3 niveles: gris azulado frío con cristal traslúcido */
-  --bg: #101620;
-  --surface: rgba(27, 37, 51, 0.8);
-  --surface-elevated: rgba(38, 51, 70, 0.92);
-  --surface-subtle: rgba(20, 28, 39, 0.78);
-  --surface-glass: rgba(19, 26, 38, 0.78);
-  --surface-sheet: rgba(29, 40, 56, 0.9);
-  --surface-tabbar: #101620;
-  --text-primary: #eef3f9;
-  --text-secondary: #aab8cb;
-  --text-tertiary: #8798b0;
-  --border-hairline: rgba(192, 215, 245, 0.12);
-  --border-strong: rgba(192, 215, 245, 0.22);
-  --highlight-top: inset 0 1px 0 rgba(215, 232, 255, 0.1);
-  --rail-color: rgba(192, 215, 245, 0.16);
+  /* Superficies en 3 niveles: cristal zafiro ahumado con atmósfera ambiental (AG-014) */
+  --bg: #0e141f;
+  --bg-atmosphere:
+    radial-gradient(ellipse 75% 48% at 14% 8%, rgba(88, 152, 235, 0.2), transparent 68%),
+    radial-gradient(ellipse 68% 46% at 88% 82%, rgba(56, 140, 184, 0.15), transparent 70%);
+  --surface: rgba(25, 36, 52, 0.72);
+  --surface-elevated: rgba(36, 50, 72, 0.86);
+  --surface-subtle: rgba(18, 26, 38, 0.74);
+  --surface-glass: rgba(16, 23, 35, 0.76);
+  --surface-sheet: rgba(26, 37, 54, 0.9);
+  --surface-tabbar: #0e141f;
+  --text-primary: #eef4fa;
+  --text-secondary: #aebdd1;
+  --text-tertiary: #8ea1ba;
+  --border-hairline: rgba(196, 220, 250, 0.13);
+  --border-strong: rgba(196, 220, 250, 0.24);
+  --highlight-top: inset 0 1px 0 rgba(224, 238, 255, 0.14);
+  --rail-color: rgba(196, 220, 250, 0.18);
+  --switch-thumb: #ffffff;
+  --switch-thumb-off: rgba(238, 244, 250, 0.88);
 
   /* Acento y semánticos */
-  --accent: #7cb4ff;
-  --accent-contrast: #0b111a;
-  --accent-soft: rgba(124, 180, 255, 0.16);
-  --success: #61d496;
-  --success-soft: rgba(97, 212, 150, 0.16);
-  --warning: #f2be63;
-  --warning-soft: rgba(242, 190, 99, 0.16);
-  --danger: #f78686;
-  --danger-soft: rgba(247, 134, 134, 0.16);
-  --info: #79c0fc;
-  --info-soft: rgba(121, 192, 252, 0.16);
+  --accent: #7cb8ff;
+  --accent-contrast: #0a1019;
+  --accent-soft: rgba(124, 184, 255, 0.16);
+  --success: #66db9c;
+  --success-soft: rgba(102, 219, 156, 0.15);
+  --warning: #f7c768;
+  --warning-soft: rgba(247, 199, 104, 0.15);
+  --danger: #ff9191;
+  --danger-soft: rgba(255, 145, 145, 0.15);
+  --info: #7dc7ff;
+  --info-soft: rgba(125, 199, 255, 0.15);
 
   /* Compatibilidad */
-  --milestone-exam: #f78686;
-  --milestone-delivery: #79c0fc;
-  --milestone-work: #f2be63;
-  --milestone-defense: #c9a2fa;
+  --milestone-exam: #ff9191;
+  --milestone-delivery: #7dc7ff;
+  --milestone-work: #f8d670;
+  --milestone-defense: #d9b8ff;
 
-  /* 12 categorías (data-cat="1".."12") */
-  --cat-1: #f78686;
-  --cat-2: #79c0fc;
-  --cat-3: #f2be63;
-  --cat-4: #c9a2fa;
-  --cat-5: #56d4c8;
-  --cat-6: #64d489;
-  --cat-7: #f29a5c;
-  --cat-8: #eb79aa;
-  --cat-9: #948ff7;
-  --cat-10: #b0d463;
-  --cat-11: #58c4eb;
-  --cat-12: #9eacbd;
+  /* 12 categorías (data-cat="1".."12") — AA >= 4.5:1 sobre cristal */
+  --cat-1: #ff8c8c;
+  --cat-2: #66bfff;
+  --cat-3: #fae075;
+  --cat-4: #e8c7ff;
+  --cat-5: #4ce3cf;
+  --cat-6: #6be093;
+  --cat-7: #f7924a;
+  --cat-8: #fa91be;
+  --cat-9: #a6a0ff;
+  --cat-10: #c4e66c;
+  --cat-11: #8ce4fc;
+  --cat-12: #b6c2d1;
 
   /* 8 asignaturas */
-  --subject-1: #f08571;
-  --subject-2: #e8b661;
-  --subject-3: #85ca7c;
-  --subject-4: #5dc7b2;
-  --subject-5: #76acfc;
-  --subject-6: #ae95f7;
-  --subject-7: #ea88c0;
-  --subject-8: #9facbc;
+  --subject-1: #fa927d;
+  --subject-2: #f4c268;
+  --subject-3: #8cd683;
+  --subject-4: #62d6bf;
+  --subject-5: #80b8ff;
+  --subject-6: #bfa6ff;
+  --subject-7: #f796cc;
+  --subject-8: #b4c2d1;
 
   /* Densidad del calendario */
-  --density-1: rgba(35, 47, 65, 0.8);
-  --density-2: rgba(47, 63, 87, 0.86);
-  --density-3: rgba(63, 85, 117, 0.9);
+  --density-1: rgba(34, 48, 69, 0.82);
+  --density-2: rgba(47, 65, 92, 0.88);
+  --density-3: rgba(64, 88, 124, 0.92);
 
   /* Capas */
   --scrim: rgba(6, 10, 16, 0.64);
-  --statusbar-scrim: linear-gradient(to bottom, rgba(16, 22, 32, 0.8), rgba(16, 22, 32, 0));
+  --statusbar-scrim: linear-gradient(to bottom, rgba(14, 20, 31, 0.82), rgba(14, 20, 31, 0));
 
   /* Espaciado */
   --space-1: 4px;
@@ -334,12 +360,15 @@
 
   /* Tipografía */
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
-  --fs-xs: 11px;
-  --fs-s: 13px;
-  --fs-m: 15px;
-  --fs-l: 17px;
-  --fs-xl: 22px;
-  --fs-2xl: 29px;
+  --fs-xs: 0.6875rem;
+  --fs-label: 0.75rem;
+  --fs-s: 0.8125rem;
+  --fs-m: 0.9375rem;
+  --fs-l: 1.0625rem;
+  --fs-countdown: 1.1875rem;
+  --fs-xl: 1.375rem;
+  --fs-grade: 1.5rem;
+  --fs-2xl: 1.8125rem;
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
@@ -349,16 +378,19 @@
   --tabbar-height: 54px;
   --hit-min: 44px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-thumb: cubic-bezier(0.34, 1.32, 0.64, 1);
   --dur-fast: 140ms;
   --dur-base: 220ms;
+  --dur-sheet: 240ms;
 
   /* Superficies y sombras */
   --blur-surface: 20px;
-  --shadow-card: 0 1px 3px rgba(5, 9, 15, 0.3);
-  --shadow-hero: 0 2px 10px rgba(5, 9, 15, 0.38), 0 14px 32px rgba(5, 9, 15, 0.34);
-  --shadow-pill: 0 1px 3px rgba(5, 9, 15, 0.4);
+  --shadow-card: 0 2px 6px rgba(5, 10, 18, 0.34);
+  --shadow-hero: 0 2px 10px rgba(5, 9, 15, 0.38), 0 14px 32px rgba(5, 9, 15, 0.36);
+  --shadow-pill: 0 1px 3px rgba(5, 9, 15, 0.42);
   --shadow-elevated: 0 -4px 18px rgba(5, 9, 15, 0.36), 0 -16px 42px rgba(5, 9, 15, 0.46);
-  --shadow-fab: 0 4px 12px rgba(5, 9, 15, 0.42), 0 10px 26px rgba(124, 180, 255, 0.24);
+  --shadow-fab: 0 4px 12px rgba(5, 9, 15, 0.42), 0 10px 26px color-mix(in srgb, var(--accent) 28%, transparent);
   --shadow-toast: 0 4px 14px rgba(5, 9, 15, 0.36), 0 12px 30px rgba(5, 9, 15, 0.42);
 }
 
@@ -367,67 +399,70 @@
 
   /* Superficies en 3 niveles: arena cálida desaturada para lectura prolongada */
   --bg: #ebe3d5;
-  --surface: #f9f5ec;
-  --surface-elevated: #fdfbf5;
+  --bg-atmosphere: none;
+  --surface: #faf6ee;
+  --surface-elevated: #fdfbf6;
   --surface-subtle: #e2d9c6;
-  --surface-glass: rgba(239, 232, 219, 0.84);
-  --surface-sheet: rgba(253, 251, 245, 0.94);
+  --surface-glass: rgba(239, 232, 219, 0.86);
+  --surface-sheet: rgba(253, 251, 246, 0.95);
   --surface-tabbar: #ebe3d5;
   --text-primary: #241e14;
-  --text-secondary: #5c5240;
-  --text-tertiary: #786c58;
+  --text-secondary: #514737;
+  --text-tertiary: #5d5241;
   --border-hairline: rgba(36, 30, 20, 0.1);
   --border-strong: rgba(36, 30, 20, 0.19);
-  --highlight-top: inset 0 1px 0 rgba(255, 253, 248, 0.85);
+  --highlight-top: inset 0 1px 0 rgba(255, 253, 248, 0.88);
   --rail-color: rgba(36, 30, 20, 0.15);
+  --switch-thumb: #ffffff;
+  --switch-thumb-off: #ffffff;
 
   /* Acento y semánticos */
-  --accent: #984a12;
+  --accent: #94450d;
   --accent-contrast: #fffdf8;
-  --accent-soft: rgba(152, 74, 18, 0.11);
-  --success: #286e39;
-  --success-soft: rgba(40, 110, 57, 0.11);
-  --warning: #8e5508;
-  --warning-soft: rgba(142, 85, 8, 0.12);
-  --danger: #b02d25;
-  --danger-soft: rgba(176, 45, 37, 0.11);
-  --info: #1f5b8f;
-  --info-soft: rgba(31, 91, 143, 0.11);
+  --accent-soft: rgba(148, 69, 13, 0.11);
+  --success: #1b6130;
+  --success-soft: rgba(27, 97, 48, 0.1);
+  --warning: #7a4800;
+  --warning-soft: rgba(122, 72, 0, 0.11);
+  --danger: #9c221b;
+  --danger-soft: rgba(156, 34, 27, 0.1);
+  --info: #164f85;
+  --info-soft: rgba(22, 79, 133, 0.1);
 
   /* Compatibilidad */
-  --milestone-exam: #b02d25;
-  --milestone-delivery: #1f5b8f;
-  --milestone-work: #8e5508;
-  --milestone-defense: #693c96;
+  --milestone-exam: #9c221b;
+  --milestone-delivery: #164f85;
+  --milestone-work: #754500;
+  --milestone-defense: #5c2e8c;
 
-  /* 12 categorías (data-cat="1".."12") */
-  --cat-1: #b02d25;
-  --cat-2: #1f5b8f;
-  --cat-3: #8e5508;
-  --cat-4: #693c96;
-  --cat-5: #1a6f67;
-  --cat-6: #247238;
-  --cat-7: #9e4f12;
-  --cat-8: #a82a5f;
-  --cat-9: #3f38ad;
-  --cat-10: #586c1c;
-  --cat-11: #156c8a;
-  --cat-12: #586473;
+  /* 12 categorías (data-cat="1".."12") — AA >= 4.5:1 sobre arena y píldora */
+  --cat-1: #9c1d16;
+  --cat-2: #124f8c;
+  --cat-3: #664900;
+  --cat-4: #652b9c;
+  --cat-5: #0d6157;
+  --cat-6: #195e2d;
+  --cat-7: #962f04;
+  --cat-8: #941f50;
+  --cat-9: #2e24a8;
+  --cat-10: #42570e;
+  --cat-11: #0a4966;
+  --cat-12: #46515e;
 
-  /* 8 asignaturas */
-  --subject-1: #ba412a;
-  --subject-2: #99650d;
-  --subject-3: #3d782b;
-  --subject-4: #1c7467;
-  --subject-5: #2659a8;
-  --subject-6: #6342a8;
-  --subject-7: #a63875;
-  --subject-8: #5b646e;
+  /* 8 asignaturas — AA >= 4.5:1 sobre píldora 12% */
+  --subject-1: #9c2f1b;
+  --subject-2: #7a4d00;
+  --subject-3: #28631a;
+  --subject-4: #116154;
+  --subject-5: #1a4b96;
+  --subject-6: #523299;
+  --subject-7: #912462;
+  --subject-8: #49525c;
 
   /* Densidad del calendario */
-  --density-1: #f1eadc;
-  --density-2: #e5dcc9;
-  --density-3: #d7cab1;
+  --density-1: #f0e8d9;
+  --density-2: #e3d9c5;
+  --density-3: #d4c6ab;
 
   /* Capas */
   --scrim: rgba(30, 23, 12, 0.38);
@@ -456,12 +491,15 @@
 
   /* Tipografía */
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
-  --fs-xs: 11px;
-  --fs-s: 13px;
-  --fs-m: 15px;
-  --fs-l: 17px;
-  --fs-xl: 22px;
-  --fs-2xl: 29px;
+  --fs-xs: 0.6875rem;
+  --fs-label: 0.75rem;
+  --fs-s: 0.8125rem;
+  --fs-m: 0.9375rem;
+  --fs-l: 1.0625rem;
+  --fs-countdown: 1.1875rem;
+  --fs-xl: 1.375rem;
+  --fs-grade: 1.5rem;
+  --fs-2xl: 1.8125rem;
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
@@ -471,16 +509,19 @@
   --tabbar-height: 54px;
   --hit-min: 44px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-thumb: cubic-bezier(0.34, 1.32, 0.64, 1);
   --dur-fast: 140ms;
   --dur-base: 220ms;
+  --dur-sheet: 240ms;
 
   /* Superficies y sombras */
   --blur-surface: 20px;
   --shadow-card: 0 1px 2px rgba(36, 30, 20, 0.06), 0 4px 12px rgba(36, 30, 20, 0.04);
   --shadow-hero: 0 2px 6px rgba(36, 30, 20, 0.07), 0 12px 26px rgba(36, 30, 20, 0.09);
-  --shadow-pill: 0 1px 3px rgba(36, 30, 20, 0.12), 0 1px 1px rgba(36, 30, 20, 0.06);
+  --shadow-pill: 0 1px 3px rgba(36, 30, 20, 0.14), 0 1px 1px rgba(36, 30, 20, 0.06);
   --shadow-elevated: 0 -4px 16px rgba(36, 30, 20, 0.08), 0 -14px 36px rgba(36, 30, 20, 0.12);
-  --shadow-fab: 0 4px 10px rgba(152, 74, 18, 0.24), 0 10px 24px rgba(152, 74, 18, 0.24);
+  --shadow-fab: 0 4px 10px color-mix(in srgb, var(--accent) 26%, transparent), 0 10px 24px color-mix(in srgb, var(--accent) 26%, transparent);
   --shadow-toast: 0 4px 12px rgba(36, 30, 20, 0.09), 0 12px 26px rgba(36, 30, 20, 0.11);
 }
 
@@ -489,67 +530,70 @@
 
   /* Superficies en 3 niveles: pizarra oscura con matiz verde orgánico contenido */
   --bg: #101412;
-  --surface: #19201c;
-  --surface-elevated: #232c27;
-  --surface-subtle: #141a17;
-  --surface-glass: rgba(18, 23, 20, 0.8);
-  --surface-sheet: rgba(28, 36, 31, 0.92);
+  --bg-atmosphere: none;
+  --surface: #181f1b;
+  --surface-elevated: #222c26;
+  --surface-subtle: #131916;
+  --surface-glass: rgba(18, 23, 20, 0.82);
+  --surface-sheet: rgba(27, 35, 30, 0.94);
   --surface-tabbar: #101412;
   --text-primary: #edf2ee;
-  --text-secondary: #a8b6ac;
-  --text-tertiary: #849589;
-  --border-hairline: rgba(218, 236, 223, 0.09);
-  --border-strong: rgba(218, 236, 223, 0.18);
-  --highlight-top: inset 0 1px 0 rgba(220, 240, 226, 0.075);
-  --rail-color: rgba(218, 236, 223, 0.13);
+  --text-secondary: #aab8ae;
+  --text-tertiary: #8c9e92;
+  --border-hairline: rgba(218, 236, 223, 0.095);
+  --border-strong: rgba(218, 236, 223, 0.19);
+  --highlight-top: inset 0 1px 0 rgba(220, 240, 226, 0.08);
+  --rail-color: rgba(218, 236, 223, 0.14);
+  --switch-thumb: #ffffff;
+  --switch-thumb-off: rgba(237, 242, 238, 0.86);
 
   /* Acento y semánticos */
   --accent: #8cc799;
-  --accent-contrast: #0c120e;
+  --accent-contrast: #0b110d;
   --accent-soft: rgba(140, 199, 153, 0.15);
-  --success: #74d491;
-  --success-soft: rgba(116, 212, 145, 0.15);
-  --warning: #ebb960;
-  --warning-soft: rgba(235, 185, 96, 0.15);
-  --danger: #f28383;
-  --danger-soft: rgba(242, 131, 131, 0.15);
-  --info: #78bae3;
-  --info-soft: rgba(120, 186, 223, 0.15);
+  --success: #76db94;
+  --success-soft: rgba(118, 219, 148, 0.14);
+  --warning: #f4c66a;
+  --warning-soft: rgba(244, 198, 106, 0.14);
+  --danger: #fc8f8f;
+  --danger-soft: rgba(252, 143, 143, 0.14);
+  --info: #80c6f2;
+  --info-soft: rgba(128, 198, 242, 0.14);
 
   /* Compatibilidad */
-  --milestone-exam: #f28383;
-  --milestone-delivery: #78bae3;
-  --milestone-work: #ebb960;
-  --milestone-defense: #c7a2ed;
+  --milestone-exam: #fc8f8f;
+  --milestone-delivery: #80c6f2;
+  --milestone-work: #f6d36f;
+  --milestone-defense: #d9b8fa;
 
-  /* 12 categorías (data-cat="1".."12") */
-  --cat-1: #f28383;
-  --cat-2: #78bae3;
-  --cat-3: #ebb960;
-  --cat-4: #c7a2ed;
-  --cat-5: #57cfc3;
-  --cat-6: #64cf82;
-  --cat-7: #eb9354;
-  --cat-8: #e372a0;
-  --cat-9: #8d87f0;
-  --cat-10: #add160;
-  --cat-11: #55bede;
-  --cat-12: #9aa9a0;
+  /* 12 categorías (data-cat="1".."12") — AA >= 4.5:1 en píldora y separación CVD */
+  --cat-1: #fc8c8c;
+  --cat-2: #6bc2fa;
+  --cat-3: #f7dd74;
+  --cat-4: #e6c4ff;
+  --cat-5: #4ee3cc;
+  --cat-6: #6ede8f;
+  --cat-7: #f5924c;
+  --cat-8: #f58cb7;
+  --cat-9: #a49cff;
+  --cat-10: #c2e36b;
+  --cat-11: #8adff5;
+  --cat-12: #b2c2b8;
 
   /* 8 asignaturas */
-  --subject-1: #e8816c;
-  --subject-2: #e0b25c;
-  --subject-3: #87c479;
-  --subject-4: #5bc2aa;
-  --subject-5: #73a6eb;
-  --subject-6: #a78eeb;
-  --subject-7: #e083b6;
-  --subject-8: #9ba9a0;
+  --subject-1: #f58e7a;
+  --subject-2: #efc168;
+  --subject-3: #8fd482;
+  --subject-4: #62d4ba;
+  --subject-5: #82b5f7;
+  --subject-6: #bda6fa;
+  --subject-7: #f294c6;
+  --subject-8: #b2c2b8;
 
-  /* Densidad del calendario */
-  --density-1: #1d2520;
-  --density-2: #25302a;
-  --density-3: #2f3e36;
+  /* Densidad del calendario (AG-017: saltos dE >= 5 por nivel) */
+  --density-1: #202b25;
+  --density-2: #2b3c33;
+  --density-3: #385043;
 
   /* Capas */
   --scrim: rgba(5, 9, 7, 0.64);
@@ -573,12 +617,15 @@
 
   /* Tipografía */
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
-  --fs-xs: 11px;
-  --fs-s: 13px;
-  --fs-m: 15px;
-  --fs-l: 17px;
-  --fs-xl: 22px;
-  --fs-2xl: 29px;
+  --fs-xs: 0.6875rem;
+  --fs-label: 0.75rem;
+  --fs-s: 0.8125rem;
+  --fs-m: 0.9375rem;
+  --fs-l: 1.0625rem;
+  --fs-countdown: 1.1875rem;
+  --fs-xl: 1.375rem;
+  --fs-grade: 1.5rem;
+  --fs-2xl: 1.8125rem;
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
@@ -588,8 +635,11 @@
   --tabbar-height: 54px;
   --hit-min: 44px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-thumb: cubic-bezier(0.34, 1.32, 0.64, 1);
   --dur-fast: 140ms;
   --dur-base: 220ms;
+  --dur-sheet: 240ms;
 
   /* Superficies y sombras */
   --blur-surface: 20px;
@@ -597,6 +647,6 @@
   --shadow-hero: 0 2px 8px rgba(0, 0, 0, 0.34), 0 12px 28px rgba(0, 0, 0, 0.3);
   --shadow-pill: 0 1px 3px rgba(0, 0, 0, 0.36);
   --shadow-elevated: 0 -4px 16px rgba(0, 0, 0, 0.34), 0 -16px 40px rgba(0, 0, 0, 0.44);
-  --shadow-fab: 0 4px 12px rgba(0, 0, 0, 0.38), 0 10px 24px rgba(140, 199, 153, 0.22);
+  --shadow-fab: 0 4px 12px rgba(0, 0, 0, 0.38), 0 10px 24px color-mix(in srgb, var(--accent) 26%, transparent);
   --shadow-toast: 0 4px 12px rgba(0, 0, 0, 0.34), 0 12px 28px rgba(0, 0, 0, 0.4);
 }
