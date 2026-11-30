@@ -15,6 +15,7 @@ import * as store from '../state/store.js';
 import { byId, clone, role, setData, setText, setVar, setVisible } from '../ui/dom.js';
 import { renderDayList } from '../ui/daylist.js';
 import { dayListHandlers } from './today.js';
+import { shapeOf } from '../lib/shapes.js';
 
 /** Selecciona un día (y lleva el mes a él). */
 export function selectDate(date) {
@@ -223,7 +224,8 @@ export function renderCalendar() {
       markers.replaceChildren(
         ...info.markers.map(({ kind, cat }) => {
           const marker = clone('tpl-marker', 'marker');
-          setData(marker, { kind, cat: cat ? ctx.categoriesById.get(cat)?.color ?? FALLBACK_CATEGORY.color : null });
+          const color = cat ? ctx.categoriesById.get(cat)?.color ?? FALLBACK_CATEGORY.color : null;
+          setData(marker, { kind, cat: color, shape: shapeOf(color) });
           return marker;
         }),
       );

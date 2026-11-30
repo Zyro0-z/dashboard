@@ -938,3 +938,15 @@ html[data-density-mode="compact"] { --space-2: 6px; --space-3: 9px; --space-4: 1
 [data-role="skeleton"] [data-size="grid"] { height: 260px; }
 @keyframes skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 @media (prefers-reduced-motion: reduce) { [data-role="skeleton"] [data-slot="block"] { animation: none; } }
+
+/* WIREFRAME-V3: a sustituir por agy (ronda 3 · bloque 11: forma por categoría, no solo color; data-shape = circle|square|triangle|diamond|plus|hexagon) */
+[data-role="marker"][data-shape="circle"], [data-slot="shape"][data-shape="circle"] { clip-path: circle(50%); }
+[data-shape="square"] { clip-path: inset(8%); }
+[data-shape="triangle"] { clip-path: polygon(50% 4%, 96% 92%, 4% 92%); }
+[data-shape="diamond"] { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+[data-shape="plus"] { clip-path: polygon(35% 0, 65% 0, 65% 35%, 100% 35%, 100% 65%, 65% 65%, 65% 100%, 35% 100%, 35% 65%, 0 65%, 0 35%, 35% 35%); }
+[data-shape="hexagon"] { clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%); }
+[data-role="marker"][data-shape] { border-radius: 0; }
+.chip > [data-slot="shape"] { display: inline-block; flex: none; width: 10px; height: 10px; background: var(--cat-color, currentColor); }
+.chip > [data-slot="shape"][hidden] { display: none; }
+.chip[data-shape] > [data-slot="swatch"] { border-radius: 0; }

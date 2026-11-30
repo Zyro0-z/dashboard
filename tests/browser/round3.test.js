@@ -601,3 +601,27 @@ test('bloque 10: carga con esqueleto sin texto; al arrancar los paneles quedan r
   noErrors(errors);
   await context.close();
 });
+
+test('bloque 11: marcadores del calendario y chips de categoría llevan data-shape derivado del color', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage({ viewport: { width: 390, height: 800 }, query: '?now=2031-05-07T12:00' });
+  await act(page, 'saveEvent', EVENT('s', { title: 'Forma', date: '2031-05-09' }));
+  await page.click('#tab-calendar');
+  await page.waitForSelector('[data-role="marker"][data-kind="event"]');
+  const markers = await page.$$eval('[data-role="marker"][data-cat]', (els) => els.map((e) => [e.dataset.cat, e.dataset.shape]));
+  assert.ok(markers.length >= 1);
+  for (const [cat, shape] of markers) assert.ok(shape, `marcador cat ${cat} con forma`);
+  const clip = await page.$eval('[data-role="marker"][data-kind="event"][data-shape]', (e) => getComputedStyle(e).clipPath);
+  assert.notEqual(clip, 'none');
+  // Chips de categoría (alta rápida): forma visible y misma forma para el mismo color.
+  await page.keyboard.press('n');
+  await page.waitForSelector('#sheet-quickadd[data-state="open"]');
+  const chips = await page.$$eval('#qa-categories [data-role="root"][data-cat]', (els) => els.map((e) => [e.dataset.cat, e.dataset.shape, e.querySelector('[data-slot="shape"]').hidden]));
+  assert.ok(chips.length >= 6);
+  for (const [cat, shape, hidden] of chips) {
+    assert.ok(shape, `chip cat ${cat} con forma`);
+    assert.equal(hidden, false);
+  }
+  assert.ok(new Set(chips.map(([, shape]) => shape)).size >= 6);
+  noErrors(errors);
+  await context.close();
+});

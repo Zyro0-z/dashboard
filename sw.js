@@ -114,6 +114,7 @@ const PRECACHE = [
   './js/lib/charts.js',
   './js/ui/charts.js',
   './js/ui/emptystates.js',
+  './js/lib/shapes.js',
 ];
 
 const scopeUrl = new URL(self.registration.scope);

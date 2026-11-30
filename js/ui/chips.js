@@ -6,6 +6,7 @@
 
 import { clone, role, roles, setData } from './dom.js';
 import { setIcon } from './icons.js';
+import { shapeOf } from '../lib/shapes.js';
 
 const stateAttr = (el) => (el.getAttribute('role') === 'radio' ? 'aria-checked' : 'aria-pressed');
 const isOn = (el) => el.getAttribute(stateAttr(el)) === 'true';
@@ -69,12 +70,14 @@ export function chipList(container, { onChange, allowEmpty = false } = {}) {
         ...items.map((item) => {
           const chip = clone('tpl-chip');
           chip.dataset.value = String(item.value);
-          setData(chip, { cat: item.cat, subject: item.subject });
+          setData(chip, { cat: item.cat, subject: item.subject, shape: shapeOf(item.cat) });
           chip.setAttribute('aria-pressed', String(String(item.value) === String(selected)));
           if (item.ariaLabel || (!item.label && item.icon)) chip.setAttribute('aria-label', item.ariaLabel ?? item.value);
           const icon = role(chip, 'icon');
           if (item.icon) setIcon(icon, item.icon);
           else icon.hidden = true;
+          const shape = role(chip, 'shape');
+          shape.hidden = !item.cat || Boolean(item.swatch);
           const swatch = role(chip, 'swatch');
           swatch.hidden = !item.swatch;
           const label = role(chip, 'label');
