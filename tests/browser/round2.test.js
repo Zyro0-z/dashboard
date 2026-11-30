@@ -231,8 +231,8 @@ test('CC-021: archivar un cuatrimestre, ver el archivo y restaurarlo desde Ajust
   await context.close();
 });
 
-test('CC-046: asistencia: marcar una clase en Hoy (asistí, falté, quitar)', { skip: skip() }, async () => {
-  const { page, context, errors } = await app.newPage();
+test('CC-046: asistencia: Hoy no la muestra (agenda compacta); en el detalle del Calendario se marca (asistí, falté, quitar)', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage({ viewport: { width: 390, height: 800 } });
   await page.evaluate(async () => {
     const s = await import('/js/state/store.js');
     const { now } = await import('/js/lib/clock.js');
@@ -241,16 +241,19 @@ test('CC-046: asistencia: marcar una clase en Hoy (asistí, falté, quitar)', { 
     await s.saveBlock({ id: 'b1', subjectId: 's1', weekday: isoWeekday(now().date), start: '00:00', end: '23:59', room: '', type: 'theory' });
   });
   await page.click('#tab-today');
-  const button = page.locator('#timeline [data-role="attend"]');
+  await page.waitForSelector('#timeline > li');
+  assert.equal(await page.locator('#timeline [data-role="attend"]:not([hidden])').count(), 0);
+  await page.click('#tab-calendar');
+  const button = page.locator('#cal-detail [data-role="attend"]');
   await button.waitFor();
   assert.equal(await button.getAttribute('data-attendance'), 'none');
   await button.click();
-  await page.waitForFunction(() => document.querySelector('#timeline [data-role="attend"]').dataset.attendance === 'yes');
-  await page.locator('#timeline [data-role="attend"]').click();
-  await page.waitForFunction(() => document.querySelector('#timeline [data-role="attend"]').dataset.attendance === 'no');
+  await page.waitForFunction(() => document.querySelector('#cal-detail [data-role="attend"]').dataset.attendance === 'yes');
+  await page.locator('#cal-detail [data-role="attend"]').click();
+  await page.waitForFunction(() => document.querySelector('#cal-detail [data-role="attend"]').dataset.attendance === 'no');
   assert.equal((await read(page, 'attendance'))[0].attended, false);
-  await page.locator('#timeline [data-role="attend"]').click();
-  await page.waitForFunction(() => document.querySelector('#timeline [data-role="attend"]').dataset.attendance === 'none');
+  await page.locator('#cal-detail [data-role="attend"]').click();
+  await page.waitForFunction(() => document.querySelector('#cal-detail [data-role="attend"]').dataset.attendance === 'none');
   assert.equal((await read(page, 'attendance')).length, 0);
   noErrors(errors);
   await context.close();

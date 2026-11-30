@@ -158,7 +158,7 @@ const RENDERERS = { class: renderClass, activity: renderActivity, event: renderE
  * @param {HTMLElement} list contenedor <ol>
  * @param {object[]} items salida de buildDay().items
  * @param {object} ctx contexto del store + gymUrl
- * @param {{onClass?:Function,onActivity?:Function,onEvent?:Function,onGymToggle?:Function}} opts
+ * @param {{onClass?:Function,onActivity?:Function,onEvent?:Function,onGymToggle?:Function,compact?:boolean}} opts `compact`: agenda de Hoy, sin botón de asistencia (se marca en el detalle del Calendario)
  */
 export function renderDayList(list, items, ctx, opts = {}) {
   const nodes = items.map((item) => {
@@ -169,7 +169,7 @@ export function renderDayList(list, items, ctx, opts = {}) {
     }
     if (item.kind === 'gym') return renderGym(item, ctx, opts);
     const root = RENDERERS[item.kind](item, ctx);
-    if (item.kind === 'class') fillAttendance(root, item, ctx, opts);
+    if (item.kind === 'class' && !opts.compact) fillAttendance(root, item, ctx, opts);
     role(root, 'open').addEventListener('click', (event) => {
       if (item.kind === 'class') opts.onClass?.(item, event.currentTarget);
       else if (item.kind === 'activity') opts.onActivity?.(item, event.currentTarget);

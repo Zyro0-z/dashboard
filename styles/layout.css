@@ -2478,3 +2478,89 @@ html[data-density-mode="compact"] {
     min-height: min(100lvh, calc(100% + env(safe-area-inset-top)));
   }
 }
+
+/* Hoy compacto: la agenda del día solo con horas y nombre para que quepa entera; el resto (asignatura, aula, estado, asistencia) está en el detalle del Calendario */
+#timeline-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#timeline[data-density="compact"] { gap: 6px; }
+#timeline[data-density="compact"]::before { top: 20px; bottom: 20px; }
+
+#timeline[data-density="compact"] > li[data-kind] > button[data-role="open"] {
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  min-height: 44px;
+  padding: 7px 12px 7px 15px;
+  row-gap: 0;
+}
+
+#timeline[data-density="compact"] > li[data-kind] > button [data-role="start"],
+#timeline[data-density="compact"] > li[data-kind] > button [data-role="allday"] { grid-row: 1; }
+#timeline[data-density="compact"] > li[data-kind] > button [data-role="end"] { grid-row: 2; }
+#timeline[data-density="compact"] > li[data-kind] > button [data-role="end"]:empty { display: none; }
+#timeline[data-density="compact"] > li[data-kind] > button [data-role="title"] {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-size: var(--fs-m);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#timeline[data-density="compact"] > li[data-kind] > button [data-role="icon"],
+#timeline[data-density="compact"] > li[data-kind] > button [data-role="subject"],
+#timeline[data-density="compact"] > li[data-kind] > button [data-role="type"],
+#timeline[data-density="compact"] > li[data-kind] > button [data-role="room"],
+#timeline[data-density="compact"] > li[data-kind] > button [data-role="original"],
+#timeline[data-density="compact"] > li[data-kind] > button [data-role="span-count"],
+#timeline[data-density="compact"] > li[data-kind] > button [data-role="repeat-mark"],
+#timeline[data-density="compact"] > li[data-kind] > button [data-role="progress"],
+#timeline[data-density="compact"] > li[data-kind] > button [data-slot="chevron"] { display: none; }
+
+/* El estado se ve sin etiqueta: hecho y cancelado/festivo atenuados; movido conserva su aviso */
+#timeline[data-density="compact"] > li[data-kind] > button [data-role="badge"] { display: none; }
+#timeline[data-density="compact"] > li[data-state="moved"] > button [data-role="badge"] {
+  display: inline-block;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  justify-self: end;
+}
+#timeline[data-density="compact"] > li[data-state="done"] > button [data-role="title"],
+#timeline[data-density="compact"] > li[data-state="holiday"] > button [data-role="title"] {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+  text-decoration-color: var(--text-tertiary);
+}
+
+#timeline[data-density="compact"] > li > [data-slot="rail"]::after { top: 15px; }
+#timeline[data-density="compact"] > li > [data-slot="accent"] { top: 8px; bottom: 8px; }
+
+/* «Siguiente» compacto en Hoy: nombre, cuenta atrás y una línea con la hora */
+#panel-today #next-card {
+  padding: 10px 14px 10px 18px;
+  border-radius: var(--radius-m);
+  row-gap: 1px;
+  align-items: center;
+}
+#panel-today #next-card [data-role="label"],
+#panel-today #next-card [data-role="icon"] { display: none; }
+#panel-today #next-card [data-role="title"] { grid-column: 1; grid-row: 1; font-size: var(--fs-l); }
+#panel-today #next-card [data-role="countdown"] {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+  font-size: var(--fs-m);
+  white-space: nowrap;
+}
+#panel-today #next-card [data-role="meta"] { grid-column: 1 / -1; grid-row: 2; margin-top: 0; font-size: var(--fs-xs); }
+#panel-today #next-card > [data-slot="accent"] { top: 8px; bottom: 8px; }
+#panel-today #next-card [data-role="empty-text"] { grid-row: 1; margin: 0; }

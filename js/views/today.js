@@ -203,5 +203,5 @@ export function renderToday() {
   const hasContent = items.some((i) => i.kind !== 'now');
   setData(timeline, { state: hasContent ? 'filled' : 'empty' });
   setVisible(byId('today-empty'), !hasContent);
-  renderDayList(timeline, hasContent ? items : [], ctx, dayListHandlers());
+  renderDayList(timeline, hasContent ? items : [], ctx, { ...dayListHandlers(), compact: true });
 }
