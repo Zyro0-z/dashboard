@@ -196,9 +196,11 @@ body[data-scroll-lock] #app-scroll {
   color: var(--text-primary);
 }
 
-/* AG-022: reserva de espacio en cabeceras cuando el reloj simulado ?now= está visible */
-body:has(#sim-clock:not([hidden])) .view-header {
-  padding-right: calc(env(safe-area-inset-right) + 156px);
+/* AG-022: reserva de espacio en cabeceras estrechas cuando el reloj simulado ?now= está visible */
+@media (max-width: 720px) {
+  body:has(#sim-clock:not([hidden])) .view-header {
+    padding-right: calc(env(safe-area-inset-right) + 156px);
+  }
 }
 
 .section {
@@ -671,7 +673,7 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
 #toast {
   position: fixed;
   left: 50%;
-  top: calc(env(safe-area-inset-top) + var(--space-3));
+  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-3));
   z-index: 80;
   display: flex;
   align-items: center;
@@ -688,7 +690,7 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
   font-size: var(--fs-s);
   font-weight: var(--fw-medium);
   opacity: 0;
-  transform: translate(-50%, -10px);
+  transform: translate(-50%, 10px);
   transition:
     opacity var(--dur-base) var(--ease-out),
     transform var(--dur-base) var(--ease-out);
@@ -699,6 +701,12 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
   opacity: 1;
   transform: translate(-50%, 0);
   pointer-events: auto;
+}
+
+@media (min-width: 960px) {
+  #toast {
+    bottom: var(--space-5);
+  }
 }
 
 #toast [data-role="text"] {
@@ -1169,7 +1177,7 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
 
 #week-days li[data-kind] > [data-role="open"] {
   display: grid;
-  grid-template-columns: 28px 46px minmax(0, 1fr);
+  grid-template-columns: 28px 46px auto minmax(0, 1fr);
   align-items: center;
   column-gap: 8px;
   row-gap: 2px;
@@ -1213,7 +1221,7 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
 }
 
 #week-days li[data-kind] [data-role="title"] {
-  grid-column: 3;
+  grid-column: 3 / 5;
   grid-row: 1;
   min-width: 0;
   font-size: var(--fs-m);
@@ -1223,15 +1231,37 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
   white-space: nowrap;
 }
 
-#week-days li[data-kind] [data-role="subject"],
-#week-days li[data-kind] [data-role="room"] {
+#week-days li[data-kind] [data-role="subject"] {
   grid-column: 3;
   grid-row: 2;
+  justify-self: start;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--subject-color, var(--accent)) 12%, var(--surface));
+  color: var(--subject-color, var(--text-secondary));
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+}
+
+#week-days li[data-kind] [data-role="subject"]:empty {
+  display: none;
+}
+
+#week-days li[data-kind] [data-role="room"] {
+  grid-column: 4;
+  grid-row: 2;
+  min-width: 0;
   font-size: var(--fs-xs);
   color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+#week-days li[data-kind] > [data-role="open"]:has([data-role="subject"]:is([hidden], :empty)) [data-role="room"],
+#week-days li[data-kind] > [data-role="open"]:not(:has([data-role="subject"])) [data-role="room"] {
+  grid-column: 3 / 5;
 }
 
 #week-days li[data-kind][data-state="cancelled"] {
@@ -1376,8 +1406,16 @@ html[data-sync="error"] #tab-settings [data-icon="tab-settings"]::after {
   font-size: var(--fs-xs);
 }
 
-#shell[data-layout="regular"] #week-days [data-role="slots"] [data-role="icon"] {
+#shell[data-layout="regular"] #week-days [data-role="slots"] [data-role="icon"],
+#shell[data-layout="regular"] #week-days [data-role="slots"] [data-role="end"],
+#shell[data-layout="regular"] #week-days [data-role="slots"] [data-role="subject"] {
   display: none;
+}
+
+#shell[data-layout="regular"] #week-days [data-role="slots"] [data-role="room"] {
+  font-size: 10px;
+  color: var(--text-secondary);
+  max-width: 100%;
 }
 
 #shell[data-layout="regular"] #week-days [data-role="slots"] [data-role="title"] {
@@ -1671,6 +1709,17 @@ html[data-accent="violet"]:is([data-theme="paper"], [data-theme="sand"]) { --acc
 [data-group="accent"][data-value="rose"] { --swatch: #f586b6; }
 [data-group="accent"][data-value="violet"] { --swatch: #c0a3ff; }
 
+html:is([data-theme="paper"], [data-theme="sand"]) [data-group="accent"] > [data-slot="swatch"] {
+  border-color: rgba(0, 0, 0, 0.14);
+}
+html:is([data-theme="paper"], [data-theme="sand"]) [data-group="accent"][data-value="azure"] { --swatch: #1c54c4; }
+html:is([data-theme="paper"], [data-theme="sand"]) [data-group="accent"][data-value="teal"] { --swatch: #0b635b; }
+html:is([data-theme="paper"], [data-theme="sand"]) [data-group="accent"][data-value="green"] { --swatch: #156639; }
+html:is([data-theme="paper"], [data-theme="sand"]) [data-group="accent"][data-value="amber"] { --swatch: #7d4a00; }
+html:is([data-theme="paper"], [data-theme="sand"]) [data-group="accent"][data-value="coral"] { --swatch: #a63414; }
+html:is([data-theme="paper"], [data-theme="sand"]) [data-group="accent"][data-value="rose"] { --swatch: #a61e56; }
+html:is([data-theme="paper"], [data-theme="sand"]) [data-group="accent"][data-value="violet"] { --swatch: #5e30b8; }
+
 /* Densidad compacta: reduce separaciones internas sin reducir nunca --hit-min (44px) */
 html[data-density-mode="compact"] {
   --space-2: 6px;
@@ -1874,8 +1923,10 @@ html[data-density-mode="compact"] {
 
 #gym-week {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  column-gap: var(--space-3);
+  row-gap: var(--space-2);
   padding: 11px 14px;
   background: color-mix(in srgb, var(--success) 6%, var(--surface));
   border-color: color-mix(in srgb, var(--success) 22%, var(--border-hairline));
@@ -1897,10 +1948,12 @@ html[data-density-mode="compact"] {
 
 #gym-week [data-role="gym-week-days"],
 #gym-summary [data-role="gym-week-days"] {
-  display: flex;
-  flex: 1 1 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(22px, 28px));
+  align-items: center;
+  justify-content: end;
+  flex: 1 1 180px;
   min-width: 0;
-  justify-content: flex-end;
   gap: 5px;
 }
 
@@ -1908,9 +1961,7 @@ html[data-density-mode="compact"] {
 #gym-summary [data-role="gym-week-days"] > li {
   display: grid;
   place-items: center;
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 28px;
+  width: 100%;
   aspect-ratio: 1;
   border-radius: 50%;
   border: 1.5px solid var(--border-hairline);
