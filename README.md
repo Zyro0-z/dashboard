@@ -16,6 +16,16 @@ Este repositorio es **público y solo contiene código**. Tus datos nunca se gua
 Cuando haya una versión nueva aparece un aviso para recargar. Si la app no arranca, aparece una pantalla con
 «Recargar» (borra la caché de la app, no tus datos).
 
+## Uso en el día a día
+
+- **Escritorio** (ancho ≥ 960 px): pestañas laterales y detalle del día a la derecha. Atajos de teclado: `?` los lista (`n` nuevo, `/` buscar, `t` hoy, `1`–`4` pestañas, `m`/`w` mes o semana, flechas para moverse por días).
+- **Calendario**: vista Mes o Semana (en el móvil, la semana es una agenda vertical).
+- **Gestos en el móvil**: deslizar una fila a la derecha la completa y a la izquierda la borra (con deshacer); arrastrar un panel hacia abajo lo cierra; tirar de la pantalla hacia abajo sincroniza si la sincronización está conectada. Con ratón están los botones de siempre.
+- **Apariencia** (Ajustes → Apariencia): tema Auto (sigue al sistema, con un tema para oscuro y otro para claro), acento y densidad. Se guardan por dispositivo y no se sincronizan.
+- **Primer uso**: una guía de tres pasos; permite crear el cuatrimestre o cargar datos de ejemplo.
+- **Hoy**: resumen (eventos, siguiente importante, racha de gimnasio) y semana de gimnasio. **Notas**: anillo, barra ponderada, evolución y asistencia por asignatura.
+- Cada categoría tiene también una forma (círculo, cuadrado, triángulo, rombo, cruz, hexágono), no solo un color.
+
 ## Tus datos
 
 - **Dónde viven:** IndexedDB del dispositivo (esquema v4). Las preferencias rápidas (tema, cuatrimestre, URL del

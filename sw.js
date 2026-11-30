@@ -8,7 +8,7 @@
 // Todas las rutas son relativas al scope del SW (GitHub Pages en subruta).
 // Subir CACHE_VERSION solo hace falta si cambia la lista PRECACHE o se quiere purgar todo.
 
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const CACHE = `panel-shell-${CACHE_VERSION}`;
 
 const PRECACHE = [

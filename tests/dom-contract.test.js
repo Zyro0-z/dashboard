@@ -418,3 +418,22 @@ test('rondas 1–2: búsqueda, .ics y festivos son sheets con cabecera, cuerpo y
   assert.match(html, /<section id="sheet-search"[^>]*data-result="idle"/);
   assert.match(html, /data-role="search-empty" data-slot="empty"/);
 });
+
+// Ronda 3: DESIGN_CONTRACT.md documenta todo lo nuevo (ids, plantillas, ilustraciones, custom properties, formas y bloques de CSS).
+const contract = readFileSync(join(root, 'DESIGN_CONTRACT.md'), 'utf8');
+
+test('ronda 3: el contrato documenta ids, plantillas, ilustraciones, custom properties y formas nuevos', () => {
+  const ids = ['kpi-strip', 'gym-week', 'pull-sync', 'sheet-onboarding', 'sheet-shortcuts', 'shortcuts-list', 'cal-view', 'month-view', 'week-view', 'week-days', 'week-hours', 'detail-pane', 'theme-options', 'theme-auto', 'accent-options', 'density-options', 'grades-summary', 'attendance-list', 'meta-theme-color', 'btn-onboarding-create', 'btn-onboarding-seed', 'onboarding-term'];
+  for (const id of ids) assert.ok(contract.includes(id), `contrato: #${id}`);
+  for (const tpl of ['tpl-shortcut-row', 'tpl-week-hour', 'tpl-week-day', 'tpl-week-block', 'tpl-attendance-card']) assert.ok(contract.includes(tpl), `contrato: ${tpl}`);
+  for (const illu of [...sprite.matchAll(/<symbol id="(illu-[^"]+)"/g)].map((m) => m[1])) assert.ok(contract.includes(illu), `contrato: ${illu}`);
+  for (const prop of ['--pct', '--pull', '--swipe-x', '--drag-y', '--start', '--span', '--lane', '--lanes', '--grid-minutes']) assert.ok(contract.includes(prop), `contrato: ${prop}`);
+  for (const shape of ['circle', 'square', 'triangle', 'diamond', 'plus', 'hexagon']) assert.ok(contract.includes(shape), `contrato: forma ${shape}`);
+});
+
+test('ronda 3: los bloques WIREFRAME-V3 de la ronda están numerados y el contrato nombra su ubicación', () => {
+  const css = readFileSync(join(root, 'styles/layout.css'), 'utf8');
+  const blocks = [...css.matchAll(/WIREFRAME-V3: a sustituir por agy \(ronda 3 · bloque (\d+)/g)].map((m) => Number(m[1]));
+  assert.deepEqual(blocks, [1, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  assert.match(contract, /bloques 1, 3 a 11/);
+});

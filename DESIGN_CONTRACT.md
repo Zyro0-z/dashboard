@@ -226,7 +226,7 @@ Todos los botones de cierre llevan `data-role="close"`; `delete` está `hidden` 
 ### 2.5 Plantillas (`<template>`)
 
 Cada una con **un** elemento raíz `data-role="root"` (la de marcador usa `data-role="marker"`):
-`tpl-timeline-item`, `tpl-gym-block`, `tpl-now`, `tpl-cal-week`, `tpl-cal-day`, `tpl-marker`, `tpl-event-row`, `tpl-chip`, `tpl-grade-card`, `tpl-grade-target`, `tpl-subject-row`, `tpl-schedule-day`, `tpl-block-row`, `tpl-activity-row`, `tpl-exception-row`, `tpl-category-row`, `tpl-gym-day`, `tpl-checklist-edit-item`, `tpl-debug-row`, y las de la Ronda 2: `tpl-trash-row`, `tpl-template-row`, `tpl-period-row`, `tpl-archive-row`, `tpl-archive-count`, `tpl-ics-count`, `tpl-ics-map`, `tpl-gym-week-day`, `tpl-search-row`, `tpl-search-part` (ver §2.10).
+`tpl-timeline-item`, `tpl-gym-block`, `tpl-now`, `tpl-cal-week`, `tpl-cal-day`, `tpl-marker`, `tpl-event-row`, `tpl-chip`, `tpl-grade-card`, `tpl-grade-target`, `tpl-subject-row`, `tpl-schedule-day`, `tpl-block-row`, `tpl-activity-row`, `tpl-exception-row`, `tpl-category-row`, `tpl-gym-day`, `tpl-checklist-edit-item`, `tpl-debug-row`, y las de la Ronda 2: `tpl-trash-row`, `tpl-template-row`, `tpl-period-row`, `tpl-archive-row`, `tpl-archive-count`, `tpl-ics-count`, `tpl-ics-map`, `tpl-gym-week-day`, `tpl-search-row`, `tpl-search-part` (ver §2.10), y las de la Ronda 3: `tpl-shortcut-row`, `tpl-week-hour`, `tpl-week-day`, `tpl-week-block`, `tpl-attendance-card` (ver §2.11).
 
 ### 2.6 `data-slot` (puntos de decoración / semántica visual)
 
@@ -335,11 +335,39 @@ Todo el DOM de esta ronda sigue las reglas de siempre: el JS solo usa `id`, `dat
 
 Contenido que escribe el JS en la ronda 2 (todo en español, sin emojis): «Asistí», «Falté», «Asistencia», «Sin copia» / «Sin copia hace N d», «Sin fecha», «Hecha», «Saltar», «Mover», «Calendario», «Duplicar», «Plantilla», «Copia previa», «Archivar», «Restaurar», «Papelera», «Buscar», «Sin resultados», «Racha», «Semana», «Mejor», «En curso» (evento de varios días ya empezado).
 
+### 2.11 Ronda 3 (interfaz): escritorio, gestos, temas, onboarding, KPIs, gráficas, vacíos y formas
+
+Mismas reglas de siempre: el JS solo usa `id`, `data-role`, plantillas, `data-*`, `aria-*` y `hidden`; solo escribe `style` por custom properties (`--pull`, `--swipe-x`, `--drag-y`, `--pct`, `--start`, `--span`, `--lane`, `--lanes`, `--grid-minutes`; ver §6.2). El CSS de la ronda es un esqueleto en bloques `/* WIREFRAME-V3: a sustituir por agy (ronda 3 · bloque N: …) */` al final de `styles/layout.css` (bloques 1, 3 a 11); agy los sustituye por el diseño final.
+
+**Adaptable (bloque 1).** `#shell[data-layout="compact|regular"]` (`regular` ≥ 960 px) y `<html data-pointer="fine|coarse">`. En `regular` la barra de pestañas pasa a columna lateral, `#detail-pane` (380 px) muestra el detalle del día a la derecha y `#cal-detail` se oculta; `#panel-today`, `#panel-calendar`, `#panel-radar` son las secciones de cada pestaña. En `fine` los botones de acción de las filas se ven al pasar el ratón.
+
+**Atajos (bloque 2).** `#sheet-shortcuts` (abre con `?`; botón `#btn-shortcuts` en Ajustes → Datos), lista `#shortcuts-list` con `tpl-shortcut-row` (`data-group="general|navegacion|calendario"`, `data-role="keys"` con una tecla por hijo, `data-role="label"`). Teclas: `n` nuevo, `/` buscar, `?` atajos, `Esc` cerrar, `t` hoy, `1`–`4` pestañas, flechas día/semana, `Re Pág`/`Av Pág` mes o semana, `m`/`w` vista. No actúan con un sheet abierto ni con el foco en un campo.
+
+**Semana y agenda (bloque 3).** `#cal-view` (`role="radiogroup"`, chips `data-group="calview"`, `data-value="month|week"`), `#month-view` (el mes de siempre) y `#week-view` (`#week-days` con `tpl-week-day`, `#week-hours` con `tpl-week-hour`). `tpl-week-day`: `data-date`, `data-state="today|"`, `data-selected`, `data-holiday`, `data-count`; hijos `day-head` (botón), `holiday`, `allday` (`<ol>`), `slots` (`<ol>`), `now`. `tpl-week-block`: `data-kind="class|activity|gym|event"` más `data-cat`, `data-emphasis`, `data-subject`, `data-status`, `data-allday`; posición por `--start`, `--span` (minutos), `--lane`, `--lanes`. `#week-days[--grid-minutes]`. En compacto la semana es una agenda vertical por días; en `regular`, una rejilla de horas.
+
+**Gestos (bloque 4).** Filas deslizables (`tpl-timeline-item`, `tpl-event-row`): `[data-swipe]` = `none|complete|delete`, `data-swiping="true"` durante el gesto, `--swipe-x` (px), botones `[data-role="swipe-actions"]` con `swipe-done` y `swipe-delete` (cada uno con `*-label`). Solo táctil/lápiz; con ratón están los botones. Sheets: se arrastran desde `[data-slot="grabber"]` y la cabecera; `data-dragging="true"` y `--drag-y` (px). Equivalentes accesibles siempre disponibles (botón cerrar, scrim, Escape).
+
+**Tirar para sincronizar (bloque 5).** `#pull-sync` (primer hijo de `#app-scroll`): `data-state="idle|pulling|ready|syncing"`, `--pull` (px), `hidden` en reposo; hijos `[data-slot="indicator"]` > `data-role="icon"` y `data-role="label"`. Solo táctil y con la sincronización conectada. Nuevo estado de sync `conflict` en `html[data-sync]`, `#sync-status[data-state]` y la fila de Sincronización (otra instalación escribió a la vez; la app conserva lo más reciente por elemento y avisa).
+
+**Tema Auto, acento y densidad (bloque 6).** `<html>` lleva `data-theme` (`obsidian|paper|slate-glass|sand|nordic-moss`, resuelto), `data-accent` (`theme|azure|teal|green|amber|coral|rose|violet`) y `data-density-mode` (`comfortable|compact`). Ajustes → Apariencia: `#theme-options` (chips `data-group="theme"`, incluye `data-value="auto"`), `#theme-auto` con `#theme-auto-dark` y `#theme-auto-light` (chips `data-group="theme-dark|theme-light"`, visibles solo con Auto), `#accent-options` (`data-group="accent"`), `#density-options` (`data-group="density"`, `data-value="comfortable|compact"`). `<meta id="meta-theme-color">` lo actualiza el JS. Valores por dispositivo (no se sincronizan).
+
+**Onboarding (bloque 7).** `#sheet-onboarding[data-step="1|2|3"]`, `#onboarding-title`; pasos `<div data-role="step">` (uno visible), puntos `[data-role="dot"]`, `#onboarding-term` (chips `data-group="onboarding-term"`, `data-value="Q1|Q2"`), `#btn-onboarding-create`, `#btn-onboarding-seed` (datos de ejemplo), `data-role="skip"`/`back`/`next`. Cerrar = saltar. Se muestra una vez por dispositivo.
+
+**Hoy: KPIs y semana de gimnasio (bloque 8).** `#kpi-strip` con tres `[data-role="kpi"]` (`data-kpi="events|important|gym"`, `data-state="empty|filled"`; `important` además `data-cat`, `data-emphasis` y botón `data-role="open"`), cada uno con `data-slot="icon|value|label"`. `#gym-week` (`data-state="empty|filled"`, `hidden` sin rutina): `gym-week-count`, `gym-week-days` con `tpl-gym-week-day` (`data-state="done|pending|rest|missed"`, `data-today`).
+
+**Notas y estadísticas (bloque 9).** SVG generado por JS, sin colores ni estilos en línea; cada pieza lleva `data-part` y el SVG `data-chart="ring|weights|spark"` con `role="img"` y `aria-label`. Anillo: partes `track` y `value`, `--pct` (0–100) con `pathLength="100"`. Barra de pesos: `segment` con `data-state="graded|pending|free"` y `data-level="low|mid|high"` (solo graded). Evolución: `pass` (línea del aprobado), `line`, `dot` con `data-level="low|mid|high"`. Contenedores `[data-slot="chart"]`. `#grades-summary` (`data-state`, `ring`, `average`, `passed|open|risk`), `#attendance-title`, `#attendance-list` con `tpl-attendance-card` (`data-subject`, `data-level="low|ok"` (≥ 80 % = ok), `ring`, `attended`, `absent`, `rate`).
+
+**Vacíos y carga (bloque 10).** Cada `.empty` (`data-state="empty"`) lleva `[data-slot="illustration"][data-illustration="empty-*"]` (el JS inserta `<svg class="illustration"><use href="./assets/icons.svg#illu-…">`), `data-role="text"` (2–4 palabras) y un botón `[data-role="action"]` con `data-action="create|clear-filters"` o `data-target="<id del botón genérico>"` y `data-role="action-label"`. Cuando el vacío está visible, el botón genérico de añadir se oculta (el vacío lo sustituye). Excepciones: papelera vacía (sin acción posible) y vacío de la búsqueda. Carga: `#panel-today|calendar|radar[data-state="loading|ready"]` con `aria-busy="true"` mientras carga; esqueleto `[data-role="skeleton"][aria-hidden="true"]` (sin texto) con `[data-slot="block"][data-size="kpi|card|row|nav|grid"]` y `[data-slot="strip"]`. En `loading` el panel solo muestra cabecera y esqueleto.
+
+**Forma por categoría (bloque 11).** `data-shape="circle|square|triangle|diamond|plus|hexagon"` = (color − 1) mod 6, en marcadores del calendario (`tpl-marker`, solo los que llevan categoría) y en chips con `data-cat` (`tpl-chip` ahora tiene `[data-slot="shape"]`, visible en chips de categoría sin muestra de color; el selector de color usa `[data-slot="swatch"]`). Las formas son para no depender solo del color.
+
+**Rondas 1–2 revisadas (bloque 12).** Papelera, plantillas, periodos, archivo, importar `.ics`, festivos, copia y búsqueda comparten estructura: lista `ul.list` + `*-empty` con ilustración/texto, filas con `data-slot` (`accent`, `icon`, `title`, `meta`, `time`, `badge`, `chevron`) y sheets con cabecera/cuerpo/pie y tirador. `#sheet-ics[data-result="empty|ready"]` y `#sheet-search[data-result="idle|empty|results"]` están documentados en §5. El test `tests/dom-contract.test.js` lo comprueba.
+
 ## 3. Tema, tokens y categorías
 
 ### 3.1 Valores de `data-theme` en `<html>`
 
-`obsidian` (por defecto, también en `:root`) · `paper` · `slate-glass` · `sand` · `nordic-moss`. `styles/tokens.css` tiene **un bloque por tema con todos los tokens**. `paper` y `sand` son claros; los otros, oscuros.
+`obsidian` (por defecto, también en `:root`) · `paper` · `slate-glass` · `sand` · `nordic-moss`. `styles/tokens.css` tiene **un bloque por tema con todos los tokens**. `paper` y `sand` son claros; los otros, oscuros. Desde la ronda 3 el ajuste de usuario admite además `auto` (sigue al sistema con un tema para oscuro y otro para claro); en `<html>` `data-theme` siempre lleva el tema ya resuelto. También `data-accent` y `data-density-mode` (§2.11); `styles/tokens.css` define el acento por `html[data-accent]` y la densidad por `html[data-density-mode]`.
 
 ### 3.2 Tokens
 
@@ -395,6 +423,8 @@ Sprite de `<symbol id="icon-<nombre>" viewBox="0 0 24 24">`, trazo `currentColor
 Retirados (ya no los pide el JS): `exam`, `delivery`, `work`, `defense` (sustituidos por `cat-*`). Pueden permanecer en el sprite.
 
 Iconos **dinámicos** (el JS cambia `data-icon`): estado de sincronización (`cloud-off|cloud|sync|alert`), clase (`type-*`), categoría (`cat-*`, en timeline, filas, chips y `#next-card`), estado (`status-*`), excepción (`cancelled|moved|holiday`).
+**Ilustraciones de la ronda 3 (`illu-*`, 96×96, trazo `currentColor`; en el sprite hay placeholders sencillos que agy sustituye):** `illu-empty-today`, `illu-empty-calendar`, `illu-empty-radar`, `illu-empty-subjects`, `illu-empty-exceptions`, `illu-empty-categories`, `illu-empty-periods`, `illu-empty-templates`, `illu-empty-archive`, `illu-empty-trash`, `illu-onboarding-welcome`, `illu-onboarding-term`, `illu-onboarding-start`. Se usan por `[data-illustration]` (§2.11). No hay iconos `icon-*` nuevos en la ronda 3.
+
 PNG de la PWA: `assets/icons/icon-180.png`, `icon-192.png`, `icon-512.png` (mismo tamaño y nombre; sin transparencia el de 180).
 
 ---
@@ -426,6 +456,15 @@ PNG de la PWA: `assets/icons/icon-180.png`, `icon-192.png`, `icon-512.png` (mism
 | Búsqueda | `#sheet-search[data-result]` | `idle` (consulta corta) · `empty` | `results` |
 | Importar .ics | `#sheet-ics[data-result]` | `empty` | `ready` |
 | Sync | ver §2.8 | `off` | `idle`… |
+| Hoy · KPIs | `#kpi-strip [data-kpi][data-state]` | `empty` | `filled` |
+| Hoy · semana de gimnasio | `#gym-week[data-state]` | `empty` (`hidden` sin rutina) | `filled` |
+| Notas · resumen | `#grades-summary[data-state]` | `empty` (`hidden`) | `filled` |
+| Notas · asistencia | `#attendance-title`, `#attendance-list` | `hidden` | visible |
+| Carga | `#panel-today\|calendar\|radar[data-state]` | `loading` (`aria-busy`, esqueleto) | `ready` |
+| Tirar para sincronizar | `#pull-sync[data-state]` | `idle` (`hidden`) | `pulling` · `ready` · `syncing` |
+| Sync (ronda 3) | `html[data-sync]`, `#sync-status` | — | además `conflict` |
+| Onboarding | `#sheet-onboarding[data-step]` | `1` | `2` · `3` |
+| Calendario · vista | `#cal-view` `data-value` | `month` | `week` |
 
 | Situación | `html[data-sync]` | `#sync-status` | `data-connection` | Botones | `#btn-seed` |
 |---|---|---|---|---|---|
@@ -455,6 +494,12 @@ Son lo **único** que el JS escribe en `style`.
 | `--progress` | `[data-role="progress"]` de timeline y `tpl-event-row` | `0`–`100` | % de la checklist |
 | `--grade-pct` | `[data-role="bar"]` de `tpl-grade-card` | `0`–`100` | nota acumulada × 10 |
 | `--cal-weeks` | `#cal-grid` | `4`–`6` | filas del mes |
+| `--pct` | `<svg data-chart>` | `0`–`100` | valor del anillo (con `pathLength="100"`) |
+| `--pull` | `#pull-sync` | px | recorrido del gesto de tirar |
+| `--swipe-x` | filas con `[data-swipe]` | px (±) | desplazamiento del deslizamiento |
+| `--drag-y` | `.sheet` | px (≥ 0) | desplazamiento al arrastrar el sheet |
+| `--start`, `--span`, `--lane`, `--lanes` | `tpl-week-block` | minutos / índices | posición del bloque en la semana |
+| `--grid-minutes` | `#week-days` | minutos | alto de la rejilla horaria |
 | `--vv-height` | `<html>` | px | alto del `visualViewport` |
 | `--vv-offset` | `<html>` | px | desplazamiento del `visualViewport` (teclado) |
 
@@ -479,7 +524,7 @@ Previsualiza a 390×844 y 375×667 y respeta `env(safe-area-inset-*)`.
 ## 8. Comprobación de integridad tras el relevo
 
 ```bash
-git diff --stat pre-agy-2 -- js sw.js manifest.json index.html tests styles/debug.css
+git diff --stat pre-agy-3 -- js sw.js manifest.json index.html tests styles/debug.css
 ```
 
 Debe salir **vacío**. Además, `node --test` debe seguir pasando (`tests/dom-contract.test.js` verifica el contrato DOM, shell, subvistas, zonas de los sheets, plantillas y slots, `--cat-*` en los 5 temas, ausencia de emojis y rutas relativas).
