@@ -377,3 +377,44 @@ test('CC-008: boot-guard.js es un script clásico previo a main.js y #boot-error
 test('CC-018: el aviso tiene un botón de acción para «Deshacer»', () => {
   assert.match(html, /<div id="toast"[\s\S]*?<button type="button" data-role="action" hidden>/);
 });
+
+// Ronda 3 · bloque 12: pantallas de las rondas 1–2 con estructura homogénea (lista + vacío con ilustración y texto; filas con slots).
+
+test('rondas 1–2: cada lista de Ajustes tiene su vacío con ilustración, texto y estado', () => {
+  for (const name of ['periods', 'templates', 'archive', 'trash']) {
+    assert.ok(idsInHtml.has(`${name}-list`), `${name}-list`);
+    const empty = html.match(new RegExp(`<div id="${name}-empty"[^>]*>([\\s\\S]*?)</div>`));
+    assert.ok(empty, `${name}-empty`);
+    assert.match(empty[0], /data-state="empty"/, `${name}-empty: estado`);
+    assert.match(empty[1], /data-slot="illustration"/, `${name}-empty: ilustración`);
+    assert.match(empty[1], /data-role="text"/, `${name}-empty: texto`);
+  }
+});
+
+test('rondas 1–2: las filas de lista tienen raíz, acento y título con slot', () => {
+  for (const id of ['tpl-trash-row', 'tpl-template-row', 'tpl-search-row', 'tpl-period-row', 'tpl-archive-row', 'tpl-ics-map']) {
+    const tpl = templateOf(id);
+    assert.match(tpl, /data-role="root"/, `${id}: raíz`);
+    assert.match(tpl, /data-slot="title"/, `${id}: título`);
+  }
+  for (const id of ['tpl-trash-row', 'tpl-template-row', 'tpl-search-row', 'tpl-period-row', 'tpl-archive-row']) {
+    assert.match(templateOf(id), /data-slot="accent"/, `${id}: acento`);
+  }
+  for (const id of ['tpl-archive-count', 'tpl-ics-count']) {
+    const tpl = templateOf(id);
+    assert.match(tpl, /data-slot="label"/, `${id}: label`);
+    assert.match(tpl, /data-slot="value"/, `${id}: value`);
+  }
+});
+
+test('rondas 1–2: búsqueda, .ics y festivos son sheets con cabecera, cuerpo y pie, y la búsqueda declara sus estados', () => {
+  for (const id of ['sheet-search', 'sheet-ics', 'sheet-holidays', 'sheet-period', 'sheet-archive']) {
+    const sheet = html.match(new RegExp(`<section id="${id}"[\\s\\S]*?</section>`))?.[0] ?? '';
+    assert.match(sheet, /data-role="sheet-header"/, `${id}: cabecera`);
+    assert.match(sheet, /data-role="sheet-body"/, `${id}: cuerpo`);
+    assert.match(sheet, /data-role="sheet-footer"/, `${id}: pie`);
+    assert.match(sheet, /data-slot="grabber"/, `${id}: grabber`);
+  }
+  assert.match(html, /<section id="sheet-search"[^>]*data-result="idle"/);
+  assert.match(html, /data-role="search-empty" data-slot="empty"/);
+});
