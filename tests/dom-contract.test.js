@@ -423,7 +423,7 @@ test('rondas 1–2: búsqueda, .ics y festivos son sheets con cabecera, cuerpo y
 const contract = readFileSync(join(root, 'DESIGN_CONTRACT.md'), 'utf8');
 
 test('ronda 3: el contrato documenta ids, plantillas, ilustraciones, custom properties y formas nuevos', () => {
-  const ids = ['kpi-strip', 'gym-week', 'pull-sync', 'sheet-onboarding', 'sheet-shortcuts', 'shortcuts-list', 'cal-view', 'month-view', 'week-view', 'week-days', 'week-hours', 'detail-pane', 'theme-options', 'theme-auto', 'accent-options', 'density-options', 'grades-summary', 'attendance-list', 'meta-theme-color', 'btn-onboarding-create', 'btn-onboarding-seed', 'onboarding-term'];
+  const ids = ['kpi-strip', 'gym-week', 'pull-sync', 'sheet-onboarding', 'sheet-shortcuts', 'shortcuts-list', 'cal-view', 'month-view', 'week-view', 'week-days', 'week-hours', 'detail-pane', 'theme-options', 'theme-auto', 'accent-options', 'density-options', 'grades-summary', 'attendance-list', 'meta-theme-color', 'btn-onboarding-create', 'btn-onboarding-seed', 'onboarding-term', 'fab-quick', 'sheet-natural', 'form-natural'];
   for (const id of ids) assert.ok(contract.includes(id), `contrato: #${id}`);
   for (const tpl of ['tpl-shortcut-row', 'tpl-week-hour', 'tpl-week-day', 'tpl-week-block', 'tpl-attendance-card']) assert.ok(contract.includes(tpl), `contrato: ${tpl}`);
   for (const illu of [...sprite.matchAll(/<symbol id="(illu-[^"]+)"/g)].map((m) => m[1])) assert.ok(contract.includes(illu), `contrato: ${illu}`);

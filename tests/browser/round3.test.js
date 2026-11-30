@@ -625,3 +625,44 @@ test('bloque 11: marcadores del calendario y chips de categoría llevan data-sha
   noErrors(errors);
   await context.close();
 });
+
+test('añadir rápido (botón ⚡): una línea en lenguaje natural crea el evento con fecha, hora y categoría; el «+» no cambia', { skip: skip() }, async () => {
+  const { page, context, errors } = await app.newPage({ viewport: { width: 390, height: 800 }, query: '?now=2031-05-07T12:00' });
+  const plus = await page.locator('#fab-add').boundingBox();
+  const quick = await page.locator('#fab-quick').boundingBox();
+  assert.ok(quick.x < plus.x, 'el botón rápido está en el lado opuesto');
+  assert.ok(quick.x + quick.width <= plus.x, 'no se solapan');
+  await page.click('#fab-add');
+  await page.waitForSelector('#sheet-quickadd[data-state="open"]');
+  assert.equal(await page.locator('#sheet-natural').isVisible(), false);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#sheet-quickadd[data-state="closed"], #sheet-quickadd[hidden]', { state: 'attached' });
+
+  await page.click('#fab-quick');
+  await page.waitForSelector('#sheet-natural[data-state="open"]');
+  assert.equal(await page.getAttribute('#sheet-natural', 'data-result'), 'idle');
+  await page.fill('#form-natural [name="text"]', 'práctica de coche mañana a la 1:30');
+  assert.equal(await page.getAttribute('#sheet-natural', 'data-result'), 'ready');
+  assert.equal(await page.textContent('#sheet-natural [data-role="natural-title"]'), 'Práctica de coche');
+  assert.equal(await page.textContent('#sheet-natural [data-role="natural-when"]'), 'Mañana · 13:30');
+  await page.press('#form-natural [name="text"]', 'Enter');
+  await page.waitForSelector('#sheet-natural[data-state="closed"], #sheet-natural[hidden]', { state: 'attached' });
+  const [event] = await read(page, 'events');
+  assert.deepEqual([event.title, event.date, event.time], ['Práctica de coche', '2031-05-08', '13:30']);
+  assert.ok(event.categoryId);
+  assert.match(await page.textContent('#toast [data-role="text"]'), /Añadido: Práctica de coche · Mañana · 13:30/);
+
+  // Sin nada reconocible: va a la bandeja (sin fecha). Vacío: avisa y no guarda.
+  await page.click('#fab-quick');
+  await page.waitForSelector('#sheet-natural[data-state="open"]');
+  await page.click('#sheet-natural [data-role="submit"]');
+  assert.equal(await page.locator('#sheet-natural [data-role="error"]').isVisible(), true);
+  await page.fill('#form-natural [name="text"]', 'comprar pan');
+  await page.press('#form-natural [name="text"]', 'Enter');
+  await page.waitForFunction(async () => (await import('/js/state/store.js')).state.events.length === 2);
+  const pan = (await read(page, 'events')).find((e) => e.title === 'Comprar pan');
+  assert.ok(pan);
+  assert.equal(pan.date, null);
+  noErrors(errors);
+  await context.close();
+});

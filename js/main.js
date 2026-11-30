@@ -20,6 +20,7 @@ import { initSearch } from './views/search.js';
 import { initPeriodForm } from './views/periods.js';
 import { initIcsImport } from './views/icsimport.js';
 import { openers } from './views/openers.js';
+import { initNaturalAdd } from './views/naturaladd.js';
 import { initQuickAdd } from './views/quickadd.js';
 import { startSync } from './sync/service.js';
 import { initCalendar, renderCalendar } from './views/calendar.js';
@@ -142,6 +143,7 @@ async function boot() {
   openers.icsImport = initIcsImport();
   openers.holidays = initHolidays();
   openers.quickAdd = initQuickAdd();
+  openers.naturalAdd = initNaturalAdd();
   initSearch();
   initPeriodForm();
   initArchive();

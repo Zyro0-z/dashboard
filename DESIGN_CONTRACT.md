@@ -361,6 +361,8 @@ Mismas reglas de siempre: el JS solo usa `id`, `data-role`, plantillas, `data-*`
 
 **Forma por categoría (bloque 11).** `data-shape="circle|square|triangle|diamond|plus|hexagon"` = (color − 1) mod 6, en marcadores del calendario (`tpl-marker`, solo los que llevan categoría) y en chips con `data-cat` (`tpl-chip` ahora tiene `[data-slot="shape"]`, visible en chips de categoría sin muestra de color; el selector de color usa `[data-slot="swatch"]`). Las formas son para no depender solo del color.
 
+**Añadir rápido (bloque 13).** `#fab-quick` (botón flotante ⚡, `data-icon="bolt"`, `aria-label="Añadir rápido"`) en el lado opuesto al `#fab-add` (en `regular` junto a él); se oculta en Ajustes igual que el «+». Abre `#sheet-natural[data-result="idle|ready"]` con `#form-natural` (campo `name="text"`, `lang="es"`, `enterkeyhint="done"`), vista previa `[data-role="natural-preview"]` (`natural-title`, `natural-when`, `natural-category`) y `natural-hint`; pie con `cancel` y `submit` («Añadir»; Enter también guarda). Entiende «práctica de coche mañana a la 1:30»: día (hoy, mañana, pasado mañana, día de la semana, «el 15», «5 de diciembre», dd/mm, «en 3 días»), hora («a las 10», «17h30», «y media», «menos cuarto», «de 10 a 12», franjas), categoría y asignatura por nombre. Sin fecha reconocida va a la bandeja; solo con hora, a hoy. La voz es el dictado del teclado del iPhone (la API de reconocimiento de voz de Safari no funciona en apps instaladas). CSS en el último bloque de `styles/layout.css` (final, no `WIREFRAME-V3`).
+
 **Rondas 1–2 revisadas (bloque 12).** Papelera, plantillas, periodos, archivo, importar `.ics`, festivos, copia y búsqueda comparten estructura: lista `ul.list` + `*-empty` con ilustración/texto, filas con `data-slot` (`accent`, `icon`, `title`, `meta`, `time`, `badge`, `chevron`) y sheets con cabecera/cuerpo/pie y tirador. `#sheet-ics[data-result="empty|ready"]` y `#sheet-search[data-result="idle|empty|results"]` están documentados en §5. El test `tests/dom-contract.test.js` lo comprueba.
 
 ## 3. Tema, tokens y categorías
@@ -423,7 +425,7 @@ Sprite de `<symbol id="icon-<nombre>" viewBox="0 0 24 24">`, trazo `currentColor
 Retirados (ya no los pide el JS): `exam`, `delivery`, `work`, `defense` (sustituidos por `cat-*`). Pueden permanecer en el sprite.
 
 Iconos **dinámicos** (el JS cambia `data-icon`): estado de sincronización (`cloud-off|cloud|sync|alert`), clase (`type-*`), categoría (`cat-*`, en timeline, filas, chips y `#next-card`), estado (`status-*`), excepción (`cancelled|moved|holiday`).
-**Ilustraciones de la ronda 3 (`illu-*`, 96×96, trazo `currentColor`; en el sprite hay placeholders sencillos que agy sustituye):** `illu-empty-today`, `illu-empty-calendar`, `illu-empty-radar`, `illu-empty-subjects`, `illu-empty-exceptions`, `illu-empty-categories`, `illu-empty-periods`, `illu-empty-templates`, `illu-empty-archive`, `illu-empty-trash`, `illu-onboarding-welcome`, `illu-onboarding-term`, `illu-onboarding-start`. Se usan por `[data-illustration]` (§2.11). No hay iconos `icon-*` nuevos en la ronda 3.
+**Ilustraciones de la ronda 3 (`illu-*`, 96×96, trazo `currentColor`; en el sprite hay placeholders sencillos que agy sustituye):** `illu-empty-today`, `illu-empty-calendar`, `illu-empty-radar`, `illu-empty-subjects`, `illu-empty-exceptions`, `illu-empty-categories`, `illu-empty-periods`, `illu-empty-templates`, `illu-empty-archive`, `illu-empty-trash`, `illu-onboarding-welcome`, `illu-onboarding-term`, `illu-onboarding-start`. Se usan por `[data-illustration]` (§2.11). Único icono nuevo de la ronda 3: `icon-bolt` (botón de añadir rápido).
 
 PNG de la PWA: `assets/icons/icon-180.png`, `icon-192.png`, `icon-512.png` (mismo tamaño y nombre; sin transparencia el de 180).
 
@@ -464,6 +466,7 @@ PNG de la PWA: `assets/icons/icon-180.png`, `icon-192.png`, `icon-512.png` (mism
 | Tirar para sincronizar | `#pull-sync[data-state]` | `idle` (`hidden`) | `pulling` · `ready` · `syncing` |
 | Sync (ronda 3) | `html[data-sync]`, `#sync-status` | — | además `conflict` |
 | Onboarding | `#sheet-onboarding[data-step]` | `1` | `2` · `3` |
+| Añadir rápido | `#sheet-natural[data-result]` | `idle` (vista previa oculta) | `ready` |
 | Calendario · vista | `#cal-view` `data-value` | `month` | `week` |
 
 | Situación | `html[data-sync]` | `#sync-status` | `data-connection` | Botones | `#btn-seed` |

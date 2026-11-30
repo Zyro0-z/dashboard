@@ -700,6 +700,7 @@
   </aside>
 
   <button type="button" id="fab-add" aria-label="Nuevo evento"><span data-icon="add"></span></button>
+  <button type="button" id="fab-quick" aria-label="Añadir rápido"><span data-icon="bolt"></span></button>
 </div>
 
 <!-- ======================= SHEETS ======================= -->
@@ -756,6 +757,34 @@
     <p data-role="error" role="alert" hidden></p>
     <div class="sheet-actions">
       <button type="submit" form="form-quickadd" class="btn btn-primary" data-role="submit">Crear</button>
+    </div>
+  </footer>
+</section>
+
+<!-- Añadir rápido: una línea en lenguaje natural (escrita o dictada con el micrófono del teclado). data-result: idle | ready -->
+<section id="sheet-natural" class="sheet" role="dialog" aria-modal="true" aria-labelledby="natural-title" data-state="closed" data-result="idle" hidden>
+  <span data-slot="grabber" aria-hidden="true"></span>
+  <header class="sheet-header" data-role="sheet-header">
+    <h2 id="natural-title">Añadir rápido</h2>
+    <button type="button" class="icon-btn" data-role="close" aria-label="Cerrar"><span data-icon="close"></span></button>
+  </header>
+  <form id="form-natural" class="sheet-body" data-role="sheet-body" novalidate>
+    <label class="field">
+      <span class="field-label">Qué y cuándo</span>
+      <input type="text" name="text" maxlength="160" lang="es" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Práctica de coche mañana a la 1:30" data-autofocus>
+    </label>
+    <div data-role="natural-preview" data-slot="preview" aria-live="polite">
+      <p data-role="natural-title" data-slot="title"></p>
+      <p data-role="natural-when" data-slot="time" data-numeric></p>
+      <p data-role="natural-category" data-slot="meta" hidden></p>
+    </div>
+    <p data-role="natural-hint" data-slot="hint">Escribe o dicta con el micrófono del teclado</p>
+  </form>
+  <footer class="sheet-footer" data-role="sheet-footer">
+    <p data-role="error" role="alert" hidden></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn" data-role="cancel">Cancelar</button>
+      <button type="submit" form="form-natural" class="btn btn-primary" data-role="submit">Añadir</button>
     </div>
   </footer>
 </section>

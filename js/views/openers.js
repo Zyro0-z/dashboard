@@ -16,6 +16,8 @@ export const openers = {
   category: () => {},
   /** (trigger, {date, undated}) abre «Nuevo evento»; con `date` lo deja en esa fecha y con `undated` en la bandeja */
   quickAdd: () => {},
+  /** (trigger) abre «Añadir rápido» (una línea en lenguaje natural) */
+  naturalAdd: () => {},
   /** (trigger) abre «Añadir festivos» */
   holidays: () => {},
   /** (file: File, trigger) abre la vista previa de importación de un .ics */
