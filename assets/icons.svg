@@ -82,12 +82,12 @@
     <path d="M13.75 10.25a3.75 3.75 0 0 0-5.3 0l-2.7 2.7a3.75 3.75 0 0 0 5.3 5.3l1.45-1.45"/>
   </symbol>
 
-  <!-- Gimnasio -->
+  <!-- Gimnasio (AG-028: densidad óptica simplificada y legible a 17px) -->
   <symbol id="icon-gym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M8.5 12h7"/>
-    <rect x="5.5" y="7.5" width="3" height="9" rx="1"/>
-    <rect x="15.5" y="7.5" width="3" height="9" rx="1"/>
-    <path d="M3.25 9.75v4.5M20.75 9.75v4.5M3.25 12h2.25M18.5 12h2.25"/>
+    <path d="M7.5 12h9"/>
+    <rect x="4.5" y="7.5" width="3" height="9" rx="1.2"/>
+    <rect x="16.5" y="7.5" width="3" height="9" rx="1.2"/>
+    <path d="M2.5 10v4M21.5 10v4"/>
   </symbol>
   <symbol id="icon-rest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M19.25 14.5A7.5 7.5 0 1 1 9.5 4.75a6 6 0 0 0 9.75 9.75z"/>
@@ -353,57 +353,106 @@
     <path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>
   </symbol>
 
-  <!-- Ilustraciones (placeholders de wireframe para que agy las sustituya; 96x96, trazo currentColor; AG-035). Se piden con data-illustration="nombre" y se hidratan como <svg class="illustration">. -->
-  <symbol id="illu-empty-today" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="8" y="8" width="80" height="80" rx="22" stroke-dasharray="3 5"/>
-    <path d="M30 40h30v16a12 12 0 0 1-12 12h-6a12 12 0 0 1-12-12V40z"/><path d="M60 44h6a6 6 0 0 1 0 12h-6"/>
+  <!-- Ilustraciones editoriales multi-tono (96x96, currentColor + opacidades CSP-safe; AG-035) -->
+  <symbol id="illu-empty-today" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="48" cy="46" r="26" fill="currentColor" fill-opacity="0.08" stroke="none"/>
+    <circle cx="48" cy="46" r="22" stroke-opacity="0.28" stroke-dasharray="3 5"/>
+    <path d="M36 52a12 12 0 1 1 24 0" fill="currentColor" fill-opacity="0.14"/>
+    <path d="M48 22v5M29 31l3.5 3.5M67 31l-3.5 3.5" stroke-opacity="0.55"/>
+    <path d="M20 56h56"/>
+    <path d="M30 64h36" stroke-opacity="0.45"/>
+    <path d="M40 72h16" stroke-opacity="0.25"/>
   </symbol>
-  <symbol id="illu-empty-calendar" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="8" y="8" width="80" height="80" rx="22" stroke-dasharray="3 5"/>
-    <path d="M24 38h48M36 24v8M60 24v8"/><rect x="22" y="28" width="52" height="44" rx="8"/>
+
+  <symbol id="illu-empty-calendar" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="20" y="24" width="56" height="50" rx="12" fill="currentColor" fill-opacity="0.07"/>
+    <path d="M20 38h56"/>
+    <rect x="20" y="24" width="56" height="14" rx="12" fill="currentColor" fill-opacity="0.12" stroke="none"/>
+    <path d="M34 18v10M62 18v10"/>
+    <circle cx="34" cy="50" r="3" fill="currentColor" fill-opacity="0.45" stroke="none"/>
+    <circle cx="48" cy="50" r="3" fill="currentColor" fill-opacity="0.25" stroke="none"/>
+    <circle cx="62" cy="50" r="3" fill="currentColor" fill-opacity="0.25" stroke="none"/>
+    <path d="M34 62h28" stroke-opacity="0.45"/>
   </symbol>
-  <symbol id="illu-empty-radar" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="8" y="8" width="80" height="80" rx="22" stroke-dasharray="3 5"/>
-    <circle cx="48" cy="48" r="22"/><circle cx="48" cy="48" r="10"/><path d="M48 48l16-12"/>
+
+  <symbol id="illu-empty-radar" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="48" cy="48" r="30" fill="currentColor" fill-opacity="0.07" stroke-opacity="0.28"/>
+    <circle cx="48" cy="48" r="20" stroke-opacity="0.45" stroke-dasharray="4 4"/>
+    <circle cx="48" cy="48" r="12" fill="currentColor" fill-opacity="0.14"/>
+    <path d="M43 48.5l3.5 3.5 7-7.5"/>
   </symbol>
-  <symbol id="illu-empty-subjects" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="8" y="8" width="80" height="80" rx="22" stroke-dasharray="3 5"/>
-    <path d="M28 34h40v30H28z"/><path d="M28 34l20-10 20 10"/>
+
+  <symbol id="illu-empty-subjects" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="22" y="28" width="44" height="48" rx="8" fill="currentColor" fill-opacity="0.07" stroke-opacity="0.4"/>
+    <rect x="30" y="20" width="44" height="48" rx="8" fill="currentColor" fill-opacity="0.11"/>
+    <path d="M56 20v16l5-3.5 5 3.5V20" fill="currentColor" fill-opacity="0.22"/>
+    <path d="M39 46h20M39 54h13" stroke-opacity="0.5"/>
   </symbol>
-  <symbol id="illu-empty-exceptions" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="8" y="8" width="80" height="80" rx="22" stroke-dasharray="3 5"/>
-    <circle cx="48" cy="48" r="20"/><path d="M48 36v14l8 6"/>
+
+  <symbol id="illu-empty-exceptions" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="48" cy="48" r="28" fill="currentColor" fill-opacity="0.07" stroke-opacity="0.3"/>
+    <circle cx="48" cy="48" r="20" fill="currentColor" fill-opacity="0.09"/>
+    <path d="M48 36v12l8 5"/>
+    <path d="M22 48h6M68 48h6" stroke-opacity="0.4"/>
   </symbol>
-  <symbol id="illu-empty-categories" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="8" y="8" width="80" height="80" rx="22" stroke-dasharray="3 5"/>
-    <rect x="26" y="26" width="18" height="18" rx="5"/><rect x="52" y="26" width="18" height="18" rx="5"/><rect x="26" y="52" width="18" height="18" rx="5"/><rect x="52" y="52" width="18" height="18" rx="5"/>
+
+  <symbol id="illu-empty-categories" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="34" cy="34" r="12" fill="currentColor" fill-opacity="0.14"/>
+    <rect x="50" y="22" width="24" height="24" rx="6" fill="currentColor" fill-opacity="0.08"/>
+    <path d="M34 50l12 12-12 12-12-12z" fill="currentColor" fill-opacity="0.08"/>
+    <path d="M62 50l11 6.5v11L62 74l-11-6.5v-11z" fill="currentColor" fill-opacity="0.14"/>
   </symbol>
-  <symbol id="illu-empty-periods" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="8" y="8" width="80" height="80" rx="22" stroke-dasharray="3 5"/>
-    <rect x="24" y="30" width="48" height="36" rx="8"/><path d="M34 44h28M34 54h16"/>
+
+  <symbol id="illu-empty-periods" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="18" y="34" width="60" height="32" rx="10" fill="currentColor" fill-opacity="0.08"/>
+    <rect x="26" y="42" width="28" height="16" rx="6" fill="currentColor" fill-opacity="0.16" stroke="none"/>
+    <path d="M30 22v12M66 22v12" stroke-opacity="0.5"/>
+    <path d="M32 50h16M58 50h12" stroke-opacity="0.65"/>
+    <circle cx="28" cy="22" r="2.5" fill="currentColor" stroke="none"/>
+    <circle cx="68" cy="22" r="2.5" fill="currentColor" stroke="none"/>
   </symbol>
-  <symbol id="illu-empty-templates" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="8" y="8" width="80" height="80" rx="22" stroke-dasharray="3 5"/>
-    <path d="M32 24h24l8 8v40H32z"/><path d="M56 24v10h10M40 46h16M40 56h16"/>
+
+  <symbol id="illu-empty-templates" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="24" y="26" width="40" height="50" rx="8" fill="currentColor" fill-opacity="0.06" stroke-opacity="0.35"/>
+    <path d="M34 18h26l12 12v38a8 8 0 0 1-8 8H34a8 8 0 0 1-8-8V26a8 8 0 0 1 8-8z" fill="currentColor" fill-opacity="0.1"/>
+    <path d="M60 18v12h12"/>
+    <path d="M36 44h24M36 54h24M36 64h14" stroke-opacity="0.5"/>
   </symbol>
-  <symbol id="illu-empty-archive" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="8" y="8" width="80" height="80" rx="22" stroke-dasharray="3 5"/>
-    <rect x="24" y="30" width="48" height="12" rx="4"/><path d="M28 42v26h40V42M42 52h12"/>
+
+  <symbol id="illu-empty-archive" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="18" y="24" width="60" height="15" rx="6" fill="currentColor" fill-opacity="0.14"/>
+    <path d="M24 39v27a8 8 0 0 0 8 8h32a8 8 0 0 0 8-8V39" fill="currentColor" fill-opacity="0.07"/>
+    <rect x="40" y="49" width="16" height="6" rx="3" fill="currentColor" fill-opacity="0.2"/>
   </symbol>
-  <symbol id="illu-empty-trash" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="8" y="8" width="80" height="80" rx="22" stroke-dasharray="3 5"/>
-    <path d="M30 36h36M42 36v-6h12v6M34 36l3 32h22l3-32"/>
+
+  <symbol id="illu-empty-trash" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="48" cy="52" r="28" fill="currentColor" fill-opacity="0.06" stroke="none"/>
+    <path d="M26 34h44M38 34v-6a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v6"/>
+    <path d="M32 34l3 34a6 6 0 0 0 6 5.5h14a6 6 0 0 0 6-5.5l3-34" fill="currentColor" fill-opacity="0.1"/>
+    <path d="M43 46v16M53 46v16" stroke-opacity="0.5"/>
   </symbol>
-  <symbol id="illu-onboarding-welcome" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="8" y="8" width="80" height="80" rx="22" stroke-dasharray="3 5"/>
-    <circle cx="48" cy="48" r="22"/><path d="M48 32v16l10 6"/>
+
+  <symbol id="illu-onboarding-welcome" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="18" y="16" width="60" height="64" rx="16" fill="currentColor" fill-opacity="0.09"/>
+    <path d="M32 30v36" stroke-opacity="0.35"/>
+    <circle cx="32" cy="32" r="4" fill="currentColor"/>
+    <rect x="42" y="28" width="26" height="8" rx="4" fill="currentColor" fill-opacity="0.22" stroke="none"/>
+    <path d="M32 45l4 4-4 4-4-4z" fill="currentColor"/>
+    <rect x="42" y="45" width="20" height="8" rx="4" fill="currentColor" fill-opacity="0.14" stroke="none"/>
+    <circle cx="32" cy="64" r="3.5" fill="currentColor" fill-opacity="0.5"/>
+    <rect x="42" y="61" width="16" height="7" rx="3.5" fill="currentColor" fill-opacity="0.12" stroke="none"/>
   </symbol>
-  <symbol id="illu-onboarding-term" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="8" y="8" width="80" height="80" rx="22" stroke-dasharray="3 5"/>
-    <rect x="24" y="28" width="48" height="40" rx="8"/><path d="M24 42h48M40 22v10M56 22v10"/>
+
+  <symbol id="illu-onboarding-term" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="16" y="24" width="28" height="48" rx="9" fill="currentColor" fill-opacity="0.16"/>
+    <rect x="52" y="24" width="28" height="48" rx="9" fill="currentColor" fill-opacity="0.06" stroke-opacity="0.45"/>
+    <path d="M24 38h12M24 48h12M24 58h8"/>
+    <path d="M60 38h12M60 48h12" stroke-opacity="0.4"/>
   </symbol>
-  <symbol id="illu-onboarding-start" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="8" y="8" width="80" height="80" rx="22" stroke-dasharray="3 5"/>
-    <path d="M30 52l12 12 24-28"/><circle cx="48" cy="48" r="24"/>
+
+  <symbol id="illu-onboarding-start" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="48" cy="48" r="30" fill="currentColor" fill-opacity="0.08" stroke-opacity="0.3"/>
+    <circle cx="48" cy="48" r="20" fill="currentColor" fill-opacity="0.14"/>
+    <path d="M39 49l6.5 6.5 12-13.5"/>
   </symbol>
 </svg>
