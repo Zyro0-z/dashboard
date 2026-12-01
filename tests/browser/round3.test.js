@@ -663,6 +663,8 @@ test('añadir rápido (botón ⚡): una línea en lenguaje natural crea el event
   const pan = (await read(page, 'events')).find((e) => e.title === 'Comprar pan');
   assert.ok(pan);
   assert.equal(pan.date, null);
+  await page.click('#toast [data-role="action"]');
+  await page.waitForFunction(async () => (await import('/js/state/store.js')).state.events.length === 1);
   noErrors(errors);
   await context.close();
 });

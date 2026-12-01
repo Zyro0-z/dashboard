@@ -102,7 +102,9 @@ export function initNaturalAdd() {
     const saved = await attempt(sheet, () => store.saveEvent(record));
     if (!saved.ok) return;
     closeSheet('sheet-natural');
-    showToast(`Añadido: ${record.title} · ${whenLabel(record.date, record.time, now().date)}`);
+    showToast(`Añadido: ${record.title} · ${whenLabel(record.date, record.time, now().date)}`, {
+      action: { label: 'Deshacer', onClick: async () => (await store.deleteEvent(record.id))() },
+    });
   });
 
   role(sheet, 'cancel').addEventListener('click', () => closeSheet('sheet-natural'));

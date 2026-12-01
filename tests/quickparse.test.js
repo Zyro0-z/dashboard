@@ -84,3 +84,14 @@ test('categoría: «proyecto» es Trabajo, no Examen; una práctica de otra cosa
   assert.equal(parse('dentista el viernes').categoryId, 'cat-medical');
   assert.equal(parse('comprar pan').categoryId, null);
 });
+
+test('relativos: números en letra, fin de semana, «por la mañana» suelto y «viernes 4»', () => {
+  assert.equal(parse('examen dentro de dos semanas').date, '2026-12-14');
+  assert.equal(parse('examen en tres días').date, '2026-12-03');
+  assert.equal(parse('quedar el finde').date, '2026-12-05');
+  const morning = parse('mañana por la mañana examen');
+  assert.deepEqual([morning.title, morning.date], ['Examen', '2026-12-01']);
+  assert.deepEqual([parse('entrega el viernes 4').title, parse('entrega el viernes 4').date], ['Entrega', '2026-12-04']);
+  assert.equal(parse('examen el viernes 5').date, '2026-12-04');
+  assert.equal(parse('examen el viernes 5').title, 'Examen 5');
+});

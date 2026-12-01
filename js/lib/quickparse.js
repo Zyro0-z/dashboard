@@ -95,8 +95,9 @@ function parseDateWords(state, today) {
   if (take(state, /\bpasado\s+manana\b/)) return addDays(today, 2);
   if (take(state, /\b(?:hoy|esta\s+(?:tarde|noche|manana))\b/)) return today;
   if (take(state, /\bmanana\b/)) return addDays(today, 1);
-  m = take(state, /\b(?:dentro\s+de|en)\s+(\d{1,3})\s+(dias?|semanas?)\b/);
-  if (m) return addDays(today, Number(m[1]) * (m[2].startsWith('semana') ? 7 : 1));
+  m = take(state, /\b(?:dentro\s+de|en)\s+(\d{1,3}|una|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)\s+(dias?|semanas?)\b/);
+  if (m) return addDays(today, hourOf(m[1]) * (m[2].startsWith('semana') ? 7 : 1));
+  if (take(state, /\b(?:este\s+|el\s+)?(?:fin\s+de\s+semana|finde)\b/)) return nextWeekday(today, 6);
   if (take(state, /\b(?:la\s+)?(?:semana\s+que\s+viene|proxima\s+semana)\b/)) return addDays(today, 7);
   const named = /\b(?:el\s+)?(\d{1,2})\s+de\s+([a-z]+)(?:\s+(?:de\s+)?(\d{4}))?\b/.exec(state.folded);
   if (named && MONTHS[named[2]]) {
@@ -105,8 +106,24 @@ function parseDateWords(state, today) {
   }
   m = take(state, /\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b/);
   if (m) return resolveDayMonth(today, Number(m[1]), Number(m[2]), m[3] ? Number(m[3]) : null);
-  m = take(state, /\b(?:el\s+)?(?:(?:este|proximo|que\s+viene)\s+)?(lunes|martes|miercoles|jueves|viernes|sabado|domingo)(?:\s+que\s+viene)?\b/);
-  if (m) return nextWeekday(today, WEEKDAYS[m[1]]);
+  const weekdayRe = /\b(?:el\s+)?(?:(?:este|proximo|que\s+viene)\s+)?(lunes|martes|miercoles|jueves|viernes|sabado|domingo)(?:\s+que\s+viene)?\b/;
+  m = weekdayRe.exec(state.folded);
+  if (m) {
+    const weekday = WEEKDAYS[m[1]];
+    const after = /^\s+(\d{1,2})\b(?!\s*[:.h]\d|\s*(?:h|horas)\b)/.exec(state.folded.slice(m.index + m[0].length));
+    if (after) {
+      // «el viernes 4»: si el día del mes cae en ese día de la semana, es la fecha; si no, el número se queda en el título
+      for (let i = 0; i <= 60; i += 1) {
+        const day = addDays(today, i);
+        if (parseDate(day).d === Number(after[1]) && nextWeekday(addDays(day, -1), weekday) === day) {
+          cut(state, m.index, m.index + m[0].length + after[0].length);
+          return day;
+        }
+      }
+    }
+    cut(state, m.index, m.index + m[0].length);
+    return nextWeekday(today, weekday);
+  }
   m = take(state, /\bel\s+(\d{1,2})\b(?!\s*[:.h]\d)/);
   if (m) {
     const { y, m: month } = parseDate(today);
@@ -189,6 +206,8 @@ export function parseQuick(text, { today, categories = [], subjects = [] }) {
     Object.assign(result, clock);
     const left = /\b(?:por|de|en)\s+la\s+(?:manana|tarde|noche|madrugada)\b/.exec(state.folded);
     if (left) cut(state, left.index, left.index + left[0].length);
+  } else if (hintMatch) {
+    cut(state, hintMatch.index, hintMatch.index + hintMatch[0].length);
   }
   result.date = parseDateWords(state, today);
 
